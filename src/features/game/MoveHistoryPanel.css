@@ -9,11 +9,17 @@
     0 8px 10px -6px rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(12px);
   overflow: hidden;
-  height: 100%;
-  min-height: 280px;
-  max-height: 600px;
+  flex: 1;
+  min-height: 220px;
+  max-height: min(560px, calc(68vh + 20px));
   width: 100%;
   color: #f1f5f9;
+}
+
+@media (max-width: 1024px) {
+  .move-history-panel {
+    max-height: 360px;
+  }
 }
 
 .move-history-panel__header {

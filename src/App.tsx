@@ -3,6 +3,7 @@ import type { Color, Move } from "./domain/chess/types";
 import type { TimeProvider } from "./domain/clock/types";
 import { PersistenceService } from "./domain/persistence/PersistenceService";
 import { Header } from "./components/Header";
+import { AboutModal } from "./components/AboutModal";
 import { ConfirmationModal } from "./components/ConfirmationModal";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import {
@@ -21,6 +22,7 @@ import {
   PlayerPanel,
   NewGameModal,
   MoveHistoryPanel,
+  GameActionDock,
   GameResultModal,
   GameRecoveryModal,
   PgnImportModal,
@@ -87,6 +89,7 @@ const AppContent: React.FC<AppContentProps> = ({
     useState<boolean>(false);
   const [isShortcutsModalOpen, setIsShortcutsModalOpen] =
     useState<boolean>(false);
+  const [isAboutModalOpen, setIsAboutModalOpen] = useState<boolean>(false);
   const [hasDismissedResultModal, setHasDismissedResultModal] =
     useState<boolean>(false);
   const { prefersReducedMotion, toggleReducedMotion } = useReducedMotion();
@@ -605,7 +608,16 @@ const AppContent: React.FC<AppContentProps> = ({
     isSettingsModalOpen ||
     isResultModalOpen ||
     isRecoveryModalOpen ||
-    isShortcutsModalOpen;
+    isShortcutsModalOpen ||
+    isAboutModalOpen;
+
+  const hasCriticalStatus =
+    (gameStatus.isCheck &&
+      gameStatus.state !== "checkmate" &&
+      !gameStatus.isOver) ||
+    gameStatus.state === "checkmate" ||
+    gameStatus.state === "resigned" ||
+    gameStatus.inDraw;
 
   useGlobalShortcuts({
     enabled: !isAnyModalOpen,
@@ -638,6 +650,7 @@ const AppContent: React.FC<AppContentProps> = ({
       <Header
         onOpenSettings={() => setIsSettingsModalOpen(true)}
         onOpenShortcuts={() => setIsShortcutsModalOpen(true)}
+        onOpenAbout={() => setIsAboutModalOpen(true)}
       />
       <main className="main-content">
         <div className="board-section" data-testid="board-section">
@@ -650,7 +663,12 @@ const AppContent: React.FC<AppContentProps> = ({
             />
           )}
 
-          <div className="board-status-bar" data-testid="board-status-bar">
+          <div
+            className={`board-status-bar ${
+              hasCriticalStatus ? "board-status-bar--alert" : ""
+            }`}
+            data-testid="board-status-bar"
+          >
             <div className="status-group">
               <span
                 className="turn-badge"
@@ -805,182 +823,40 @@ const AppContent: React.FC<AppContentProps> = ({
             timeControl={clock.timeControl}
             isGameOver={sessionState.isGameOver}
           />
-
-          <div className="board-controls" data-testid="board-controls">
-            <button
-              type="button"
-              className="btn-control"
-              data-testid="btn-flip-board"
-              onClick={toggleOrientation}
-            >
-              Flip Board ({orientation === "w" ? "White" : "Black"})
-            </button>
-            <button
-              type="button"
-              className="btn-control"
-              data-testid="btn-toggle-motion"
-              onClick={() => {
-                const nextMotion = !(
-                  settings.reducedMotion || prefersReducedMotion
-                );
-                toggleReducedMotion();
-                setReducedMotion(nextMotion);
-              }}
-              aria-pressed={settings.reducedMotion || prefersReducedMotion}
-            >
-              Motion:{" "}
-              {settings.reducedMotion || prefersReducedMotion
-                ? "Reduced"
-                : "Standard"}
-            </button>
-            <button
-              type="button"
-              className="btn-control"
-              data-testid="btn-undo-move"
-              onClick={handleUndo}
-              disabled={
-                sessionState.moveHistory.length === 0 || sessionState.isGameOver
-              }
-              title={
-                sessionState.isGameOver
-                  ? "Cannot undo: game has concluded"
-                  : "Undo last move"
-              }
-            >
-              Undo
-            </button>
-            <button
-              type="button"
-              className="btn-control btn-control--warning"
-              data-testid="btn-restart-game"
-              onClick={() => setIsRestartModalOpen(true)}
-              title="Restart game to initial position"
-            >
-              Restart
-            </button>
-            <button
-              type="button"
-              className="btn-control btn-control--danger"
-              data-testid="btn-resign-game"
-              onClick={() => setIsResignModalOpen(true)}
-              disabled={sessionState.isGameOver}
-              title={
-                sessionState.isGameOver
-                  ? "Game already concluded"
-                  : `Resign as ${activeResigningPlayer}`
-              }
-            >
-              Resign
-            </button>
-            <button
-              type="button"
-              className="btn-control"
-              data-testid="btn-offer-draw"
-              onClick={handleOfferDraw}
-              disabled={sessionState.isGameOver}
-              title={
-                sessionState.isGameOver
-                  ? "Game already concluded"
-                  : `Offer draw to ${targetPlayerName}`
-              }
-            >
-              Offer Draw
-            </button>
-            {sessionState.isGameOver && (
-              <button
-                type="button"
-                className="btn-control btn-control--accent"
-                data-testid="btn-view-result"
-                onClick={() => setHasDismissedResultModal(false)}
-                title="View game result summary"
-              >
-                View Result
-              </button>
-            )}
-            <button
-              type="button"
-              className="btn-control"
-              data-testid="btn-export-pgn"
-              onClick={() => setIsExportModalOpen(true)}
-              title="Export game moves to PGN format"
-            >
-              Export PGN
-            </button>
-            <button
-              type="button"
-              className="btn-control"
-              data-testid="btn-import-pgn"
-              onClick={() => setIsImportModalOpen(true)}
-              title="Import and load game from PGN"
-            >
-              Import PGN
-            </button>
-            <button
-              type="button"
-              className="btn-control"
-              data-testid="btn-fen-workflow"
-              onClick={() => setIsFenModalOpen(true)}
-              title="Inspect, copy, or load FEN position"
-            >
-              FEN
-            </button>
-            <button
-              type="button"
-              className="btn-control"
-              data-testid="btn-reset-game"
-              onClick={handleOpenNewGame}
-            >
-              New Game
-            </button>
-          </div>
         </div>
 
         <div className="sidebar-section" data-testid="sidebar-section">
+          <GameActionDock
+            orientation={orientation}
+            isGameOver={sessionState.isGameOver}
+            canUndo={sessionState.moveHistory.length > 0}
+            reducedMotion={settings.reducedMotion || prefersReducedMotion}
+            activeResigningPlayer={activeResigningPlayer}
+            targetPlayerName={targetPlayerName}
+            onNewGame={handleOpenNewGame}
+            onUndo={handleUndo}
+            onOfferDraw={handleOfferDraw}
+            onResign={() => setIsResignModalOpen(true)}
+            onFlipBoard={toggleOrientation}
+            onRestart={() => setIsRestartModalOpen(true)}
+            onExportPgn={() => setIsExportModalOpen(true)}
+            onImportPgn={() => setIsImportModalOpen(true)}
+            onOpenFen={() => setIsFenModalOpen(true)}
+            onToggleMotion={() => {
+              const nextMotion = !(
+                settings.reducedMotion || prefersReducedMotion
+              );
+              toggleReducedMotion();
+              setReducedMotion(nextMotion);
+            }}
+            onViewResult={() => setHasDismissedResultModal(false)}
+          />
+
           <MoveHistoryPanel
             moveHistory={sessionState.moveHistory}
             capturedPieces={sessionState.capturedPieces}
             players={sessionState.players}
           />
-
-          <div className="hero-card">
-            <h1 className="hero-title" data-testid="app-title">
-              ChessForge
-            </h1>
-            <p className="hero-subtitle" data-testid="hero-subtitle">
-              A high-performance, local-first chess desktop application
-              engineered with Tauri v2, React 19, and Stockfish WASM.
-            </p>
-
-            <div className="metrics-grid" data-testid="metrics-grid">
-              <div className="metric-item" data-testid="metric-memory">
-                <span className="metric-value">&lt; 150 MB</span>
-                <span className="metric-label">Memory Footprint</span>
-              </div>
-              <div className="metric-item" data-testid="metric-fps">
-                <span className="metric-value">60 FPS</span>
-                <span className="metric-label">Render Budget</span>
-              </div>
-              <div className="metric-item" data-testid="metric-local">
-                <span className="metric-value">100% Local</span>
-                <span className="metric-label">Zero Telemetry</span>
-              </div>
-            </div>
-
-            <div className="feature-list" data-testid="feature-list">
-              <span className="feature-badge" data-testid="feature-tauri">
-                Tauri v2 Desktop Shell
-              </span>
-              <span className="feature-badge" data-testid="feature-react">
-                React 19 Frontend
-              </span>
-              <span className="feature-badge" data-testid="feature-domain">
-                Decoupled Domain
-              </span>
-              <span className="feature-badge" data-testid="feature-stockfish">
-                Stockfish Engine Bridge
-              </span>
-            </div>
-          </div>
         </div>
 
         <NewGameModal
@@ -1101,6 +977,11 @@ const AppContent: React.FC<AppContentProps> = ({
         <ShortcutsModal
           isOpen={isShortcutsModalOpen}
           onClose={() => setIsShortcutsModalOpen(false)}
+        />
+
+        <AboutModal
+          isOpen={isAboutModalOpen}
+          onClose={() => setIsAboutModalOpen(false)}
         />
       </main>
     </div>

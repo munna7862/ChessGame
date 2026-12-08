@@ -93,9 +93,9 @@
   justify-content: center;
   align-items: center;
   width: 100%;
-  max-width: min(85vw, 85vh, 600px);
+  max-width: min(85vw, 66vh, 560px);
   aspect-ratio: 1 / 1;
-  padding: 8px;
+  padding: 0;
   box-sizing: border-box;
 }
 

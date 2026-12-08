@@ -5,7 +5,7 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  padding: 0.35rem 0.75rem;
+  padding: 0.2rem 0.65rem;
   border-radius: 8px;
   background: var(--color-surface-subtle, #1e293b);
   border: 2px solid var(--color-border-subtle, #334155);
@@ -32,7 +32,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
-  min-height: 1.1rem;
+  min-height: 0.95rem;
 }
 
 .clock-display__time-row {
@@ -51,12 +51,12 @@
     Consolas,
     monospace
   );
-  font-size: 1.4rem;
+  font-size: 1.25rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.05em;
   color: var(--color-text-primary, #f8fafc);
-  line-height: 1.1;
+  line-height: 1.05;
 }
 
 /* Active Clock State */
