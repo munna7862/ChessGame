@@ -4,11 +4,13 @@ import { StatusBadge } from "./StatusBadge";
 export interface HeaderProps {
   readonly onOpenSettings?: (() => void) | undefined;
   readonly onOpenShortcuts?: (() => void) | undefined;
+  readonly onOpenAbout?: (() => void) | undefined;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   onOpenSettings,
   onOpenShortcuts,
+  onOpenAbout,
 }) => {
   return (
     <header
@@ -17,8 +19,8 @@ export const Header: React.FC<HeaderProps> = ({
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        padding: "0.75rem 1.5rem",
-        backgroundColor: "rgba(15, 23, 42, 0.8)",
+        padding: "0.4rem 1.25rem",
+        backgroundColor: "rgba(15, 23, 42, 0.85)",
         backdropFilter: "blur(8px)",
         WebkitBackdropFilter: "blur(8px)",
         borderBottom: "1px solid rgba(148, 163, 184, 0.15)",
@@ -108,6 +110,32 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <span aria-hidden="true">⚙️</span>
             <span>Settings</span>
+          </button>
+        )}
+        {onOpenAbout && (
+          <button
+            type="button"
+            className="btn-control"
+            data-testid="btn-open-about"
+            onClick={onOpenAbout}
+            aria-label="About ChessForge"
+            title="About ChessForge"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "0.35rem",
+              padding: "0.35rem 0.75rem",
+              fontSize: "0.85rem",
+              fontWeight: 600,
+              backgroundColor: "rgba(30, 41, 59, 0.7)",
+              border: "1px solid rgba(148, 163, 184, 0.2)",
+              borderRadius: "6px",
+              color: "#f8fafc",
+              cursor: "pointer",
+            }}
+          >
+            <span aria-hidden="true">ℹ️</span>
+            <span>About</span>
           </button>
         )}
       </div>

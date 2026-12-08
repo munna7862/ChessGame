@@ -13,10 +13,19 @@ describe("ChessForge Bootstrap Layout & Board UI (TC-BOOT-05, TC-PIECE-23, TC-SE
     localStorage.clear();
   });
 
-  it("renders the root application container and title", () => {
+  it("renders the root application container and moves hero metrics into AboutModal", () => {
     render(<App />);
     expect(screen.getByTestId("chessforge-app")).toBeInTheDocument();
+    expect(screen.getByTestId("game-action-dock")).toBeInTheDocument();
+    expect(screen.queryByTestId("about-modal")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("metric-memory")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("btn-open-about"));
+    expect(screen.getByTestId("about-modal")).toBeInTheDocument();
     expect(screen.getByTestId("app-title")).toHaveTextContent("ChessForge");
+
+    fireEvent.click(screen.getByTestId("btn-done-about"));
+    expect(screen.queryByTestId("about-modal")).not.toBeInTheDocument();
   });
 
   it("renders the Header with branding and version tag", () => {
@@ -38,8 +47,9 @@ describe("ChessForge Bootstrap Layout & Board UI (TC-BOOT-05, TC-PIECE-23, TC-SE
     expect(badge).toHaveTextContent("Engine Connected");
   });
 
-  it("displays local-first and performance metrics with standard testids", () => {
+  it("displays local-first and performance metrics inside AboutModal", () => {
     render(<App />);
+    fireEvent.click(screen.getByTestId("btn-open-about"));
     expect(screen.getByTestId("metric-memory")).toHaveTextContent("< 150 MB");
     expect(screen.getByTestId("metric-fps")).toHaveTextContent("60 FPS");
     expect(screen.getByTestId("metric-local")).toHaveTextContent("100% Local");

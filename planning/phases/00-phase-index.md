@@ -71,6 +71,11 @@ and release readiness
 11 Windows Release Installer, packaging,
 distribution and v1.0
 release
+
+12 UI Studio Refresh & Studio layout, SVG icons,
+Interactive Polish app themes, drag-and-drop,
+ply scrubbing, arrows &
+eval bar
 ------------------------------------------------------------------------
 
 ## Dependency flow
@@ -97,6 +102,8 @@ release
 10 <─────┘
  ↓
 11
+ ↓
+12
 ```
 
 Phase 03 is the critical domain foundation. Phase 04 can begin once the

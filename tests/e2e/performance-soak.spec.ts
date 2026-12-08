@@ -31,7 +31,10 @@ test.describe("ChessForge Desktop Performance & Reliability Soak Suite", () => {
 
     // Verify key indicators and zero JS error state
     await expect(page.getByTestId("engine-status-badge")).toBeVisible();
+    await expect(page.getByTestId("game-action-dock")).toBeVisible();
+    await page.getByTestId("btn-open-about").click();
     await expect(page.getByTestId("metric-memory")).toContainText("< 150 MB");
+    await page.getByTestId("btn-close-about").click();
   });
 
   test("TC-PERF-02: should execute rapid move sequences with responsive UI frame budget", async ({

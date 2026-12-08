@@ -64,4 +64,76 @@ test.describe("ChessForge Board Layout & Coordinate System (Phase 04 · Sprint 0
     await expect(indicator).toBeVisible();
     await expect(indicator).toContainText("Selected: e2");
   });
+
+  test("TC-P12S01-07: fits 1200x800 studio layout with zero vertical page scroll", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1200, height: 800 });
+
+    await expect(page.getByTestId("app-header")).toBeVisible();
+    await expect(page.getByTestId("player-panel-b")).toBeVisible();
+    await expect(page.getByTestId("chess-board")).toBeVisible();
+    await expect(page.getByTestId("player-panel-w")).toBeVisible();
+    await expect(page.getByTestId("game-action-dock")).toBeVisible();
+    await expect(page.getByTestId("move-history-panel")).toBeVisible();
+
+    const layoutMetrics = await page.evaluate(() => {
+      const boardRect = document
+        .querySelector('[data-testid="chess-board"]')
+        ?.getBoundingClientRect();
+      const sidebarRect = document
+        .querySelector('[data-testid="sidebar-section"]')
+        ?.getBoundingClientRect();
+      return {
+        scrollHeight: document.documentElement.scrollHeight,
+        innerHeight: window.innerHeight,
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+        boardRight: boardRect?.right ?? 0,
+        sidebarLeft: sidebarRect?.left ?? 0,
+      };
+    });
+
+    expect(layoutMetrics.scrollHeight).toBeLessThanOrEqual(
+      layoutMetrics.innerHeight
+    );
+    expect(layoutMetrics.scrollWidth).toBeLessThanOrEqual(
+      layoutMetrics.innerWidth
+    );
+    // Sidebar renders in right rail beside the board at 1200x800
+    expect(layoutMetrics.sidebarLeft).toBeGreaterThanOrEqual(
+      layoutMetrics.boardRight
+    );
+  });
+
+  test("TC-P12S01-08: collapses sidebar below board cleanly at 800x600 without horizontal overflow", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 800, height: 600 });
+
+    await expect(page.getByTestId("chess-board")).toBeVisible();
+    await expect(page.getByTestId("game-action-dock")).toBeVisible();
+
+    const stackedMetrics = await page.evaluate(() => {
+      const boardSection = document
+        .querySelector('[data-testid="board-section"]')
+        ?.getBoundingClientRect();
+      const sidebarSection = document
+        .querySelector('[data-testid="sidebar-section"]')
+        ?.getBoundingClientRect();
+      return {
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+        boardBottom: boardSection?.bottom ?? 0,
+        sidebarTop: sidebarSection?.top ?? 0,
+      };
+    });
+
+    expect(stackedMetrics.scrollWidth).toBeLessThanOrEqual(
+      stackedMetrics.innerWidth
+    );
+    expect(stackedMetrics.sidebarTop).toBeGreaterThanOrEqual(
+      stackedMetrics.boardBottom - 1
+    );
+  });
 });

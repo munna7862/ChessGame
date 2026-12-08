@@ -46,9 +46,18 @@ test.describe("ChessForge Desktop Webview Launch Smoke Tests", () => {
     await expect(statusBadge).toContainText("Local Engine Ready");
   });
 
-  test("TC-E2E-04: should render hero card with performance metrics and feature stack", async ({
+  test("TC-E2E-04: should render performance metrics and feature stack inside AboutModal", async ({
     page,
   }) => {
+    // Hero card is retired from main gameplay sidebar
+    await expect(page.getByTestId("about-modal")).not.toBeVisible();
+    await expect(page.getByTestId("metric-memory")).not.toBeVisible();
+    await expect(page.getByTestId("game-action-dock")).toBeVisible();
+
+    // Open AboutModal from Header
+    await page.getByTestId("btn-open-about").click();
+    await expect(page.getByTestId("about-modal")).toBeVisible();
+
     // Title & subtitle
     const appTitle = page.getByTestId("app-title");
     await expect(appTitle).toBeVisible();
@@ -78,11 +87,27 @@ test.describe("ChessForge Desktop Webview Launch Smoke Tests", () => {
     await expect(page.getByTestId("feature-react")).toBeVisible();
     await expect(page.getByTestId("feature-domain")).toBeVisible();
     await expect(page.getByTestId("feature-stockfish")).toBeVisible();
+
+    await page.getByTestId("btn-close-about").click();
+    await expect(page.getByTestId("about-modal")).not.toBeVisible();
   });
 
   test("TC-E2E-09: should maintain desktop layout responsiveness across viewport sizes", async ({
     page,
   }) => {
+    // Test default studio desktop (1200x800) with zero vertical page scroll
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await expect(page.getByTestId("chessforge-app")).toBeVisible();
+    await expect(page.getByTestId("app-header")).toBeVisible();
+    await expect(page.getByTestId("game-action-dock")).toBeVisible();
+    await expect(page.getByTestId("move-history-panel")).toBeVisible();
+    const overflow1200 = await page.evaluate(() => ({
+      vertical: document.documentElement.scrollHeight > window.innerHeight,
+      horizontal: document.documentElement.scrollWidth > window.innerWidth,
+    }));
+    expect(overflow1200.vertical).toBe(false);
+    expect(overflow1200.horizontal).toBe(false);
+
     // Test standard desktop (1440x900)
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect(page.getByTestId("chessforge-app")).toBeVisible();
@@ -91,11 +116,11 @@ test.describe("ChessForge Desktop Webview Launch Smoke Tests", () => {
     // Test compact desktop / small window (1024x768)
     await page.setViewportSize({ width: 1024, height: 768 });
     await expect(page.getByTestId("chessforge-app")).toBeVisible();
-    await expect(page.getByTestId("app-title")).toBeVisible();
+    await expect(page.getByTestId("chess-board")).toBeVisible();
 
     // Test wide screen (1920x1080)
     await page.setViewportSize({ width: 1920, height: 1080 });
     await expect(page.getByTestId("chessforge-app")).toBeVisible();
-    await expect(page.getByTestId("metrics-grid")).toBeVisible();
+    await expect(page.getByTestId("move-history-panel")).toBeVisible();
   });
 });
