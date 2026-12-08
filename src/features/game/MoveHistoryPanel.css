@@ -11,7 +11,7 @@
   overflow: hidden;
   flex: 1;
   min-height: 220px;
-  max-height: min(560px, calc(68vh + 20px));
+  max-height: min(540px, calc(66vh + 10px));
   width: 100%;
   color: #f1f5f9;
 }
