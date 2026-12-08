@@ -7,6 +7,7 @@ import {
 } from "../errors";
 import {
   BoardThemeSchema,
+  CoordinateStyleSchema,
   DEFAULT_PERSISTED_SETTINGS,
   PartialPersistedSettingsSchema,
   PersistedSettingsSchema,
@@ -99,6 +100,13 @@ export function sanitizeSettings(raw: unknown): PersistedSettings {
     ? showCoordinatesParsed.data
     : defaults.showCoordinates;
 
+  const coordinateStyleParsed = CoordinateStyleSchema.safeParse(
+    record.coordinateStyle
+  );
+  const coordinateStyle = coordinateStyleParsed.success
+    ? coordinateStyleParsed.data
+    : defaults.coordinateStyle;
+
   const showLegalMovesParsed =
     PersistedSettingsSchema.shape.showLegalMoves.safeParse(
       record.showLegalMoves
@@ -150,6 +158,7 @@ export function sanitizeSettings(raw: unknown): PersistedSettings {
     uiTheme,
     pieceSet,
     showCoordinates,
+    coordinateStyle,
     showLegalMoves,
     showLastMove,
     soundEnabled,

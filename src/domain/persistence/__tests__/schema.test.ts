@@ -30,6 +30,7 @@ describe("Persistence Schema & Validation (TC-PERSIST-04 & TC-PERSIST-05)", () =
         uiTheme: "midnight-slate",
         pieceSet: "modern",
         showCoordinates: false,
+        coordinateStyle: "inside",
         showLegalMoves: true,
         showLastMove: true,
         soundEnabled: false,

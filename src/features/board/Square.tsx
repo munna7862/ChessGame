@@ -20,10 +20,15 @@ export const Square: React.FC<SquareProps> = ({
   legalTargetType = "move",
   isCheck = false,
   isCheckmate = false,
+  isDragOrigin = false,
+  isDragHover = false,
+  moveOffsetX,
+  moveOffsetY,
   disabled = false,
   tabIndex,
   children,
   onClick,
+  onPointerDown,
   onKeyDown,
   onFocus,
   onBlur,
@@ -52,6 +57,12 @@ export const Square: React.FC<SquareProps> = ({
     e.preventDefault();
     if (!disabled && onClick) {
       onClick(square);
+    }
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!disabled && onPointerDown) {
+      onPointerDown(e, square);
     }
   };
 
@@ -124,6 +135,16 @@ export const Square: React.FC<SquareProps> = ({
       data-is-last-move-from={isLastMoveFrom ? "true" : undefined}
       data-is-last-move-to={isLastMoveTo ? "true" : undefined}
       data-is-capture-effect={isCaptureEffect ? "true" : undefined}
+      data-is-drag-origin={isDragOrigin ? "true" : undefined}
+      data-is-drag-hover={isDragHover ? "true" : undefined}
+      style={
+        moveOffsetX !== undefined || moveOffsetY !== undefined
+          ? ({
+              "--move-from-x": moveOffsetX ?? "0%",
+              "--move-from-y": moveOffsetY ?? "0%",
+            } as React.CSSProperties)
+          : undefined
+      }
       className={clsx(
         "chess-square",
         `square-${resolvedColor}`,
@@ -137,12 +158,15 @@ export const Square: React.FC<SquareProps> = ({
           "is-capture-target": isLegalTarget && legalTargetType === "capture",
           "is-check": effectiveCheck,
           "is-checkmate": isCheckmate,
+          "is-drag-origin": isDragOrigin,
+          "is-drag-hover": isDragHover,
           "is-disabled": disabled,
           "has-piece": Boolean(piece),
         },
         className
       )}
       onClick={handleClick}
+      onPointerDown={handlePointerDown}
       onKeyDown={handleKeyDown}
       onFocus={handleFocus}
       onBlur={handleBlur}

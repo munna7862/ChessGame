@@ -42,6 +42,7 @@ export interface BoardInteractionState {
   readonly pendingPromotion: PendingPromotion | null;
   readonly announcement: string | null;
   readonly handleSquareClick: (square: Square) => void;
+  readonly handlePieceDrop: (from: Square, to: Square) => void;
   readonly handlePromotionSelect: (pieceType: PromotionPieceType) => void;
   readonly handlePromotionCancel: () => void;
   readonly clearSelection: (announce?: boolean) => void;
@@ -152,7 +153,20 @@ export function useBoardInteraction({
   }, []);
 
   const setLastMove = useCallback((move: LastMoveState | null) => {
-    setLastMoveState(move);
+    setLastMoveState((prev) => {
+      if (
+        move &&
+        prev &&
+        prev.from === move.from &&
+        prev.to === move.to &&
+        prev.san === move.san &&
+        prev.viaDrag &&
+        move.viaDrag === undefined
+      ) {
+        return { ...move, viaDrag: prev.viaDrag };
+      }
+      return move;
+    });
   }, []);
 
   const handlePromotionCancel = useCallback(() => {
@@ -374,6 +388,93 @@ export function useBoardInteraction({
     ]
   );
 
+  const handlePieceDrop = useCallback(
+    (from: Square, to: Square) => {
+      if (isGameOver) {
+        clearSelection(false);
+        setPendingPromotion(null);
+        return;
+      }
+
+      if (pendingPromotion || from === to) {
+        return;
+      }
+
+      const dests = computeLegalDestinations(from, game);
+      const legalDest = dests.get(to);
+      if (!legalDest) {
+        clearSelection(false);
+        return;
+      }
+
+      const fromPiece = game.getPiece(from);
+      const isPawnPromotion =
+        fromPiece?.type === "p" &&
+        ((fromPiece.color === "w" && to[1] === "8") ||
+          (fromPiece.color === "b" && to[1] === "1"));
+
+      if (isPawnPromotion && fromPiece) {
+        setSelectedSquare(from);
+        setLegalDestinations(dests);
+        setPendingPromotion({
+          from,
+          to,
+          color: fromPiece.color,
+        });
+        setAnnouncement(
+          `Pawn promotion dialog opened on ${to}. Choose Queen, Rook, Bishop, or Knight.`
+        );
+        return;
+      }
+
+      const moveInput: MoveInput = {
+        from,
+        to,
+        ...(legalDest.move?.promotion
+          ? { promotion: legalDest.move.promotion }
+          : {}),
+      };
+
+      const moveResult = game.makeMove(moveInput);
+      if (moveResult.success) {
+        const executedMove = moveResult.data;
+        const isCapture = Boolean(
+          executedMove.captured || executedMove.isEnPassant
+        );
+
+        setLastMoveState({
+          from,
+          to,
+          isCapture,
+          san: executedMove.san,
+          viaDrag: true,
+        });
+        setFocusedSquare(to);
+        const movePiece = executedMove.piece
+          ? getPieceAriaLabel(executedMove.piece)
+          : "Piece";
+        const captureText = executedMove.captured
+          ? `, captured ${getPieceAriaLabel(executedMove.captured)} on ${executedMove.to}`
+          : "";
+        const checkText = executedMove.isCheckmate
+          ? ", checkmate"
+          : executedMove.isCheck
+            ? ", check"
+            : "";
+        setAnnouncement(
+          `${movePiece} moved from ${executedMove.from} to ${executedMove.to}${captureText}${checkText}.`
+        );
+
+        clearSelection(false);
+        onMoveExecuted?.(executedMove);
+      } else {
+        clearSelection(false);
+        setAnnouncement("Move failed.");
+      }
+    },
+    [isGameOver, pendingPromotion, game, clearSelection, onMoveExecuted]
+  );
+
   return {
     selectedSquare,
     focusedSquare,
@@ -386,6 +487,7 @@ export function useBoardInteraction({
     pendingPromotion,
     announcement,
     handleSquareClick,
+    handlePieceDrop,
     handlePromotionSelect,
     handlePromotionCancel,
     clearSelection,

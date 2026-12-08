@@ -6,6 +6,7 @@ import { InMemoryPersistenceAdapter } from "../adapters/InMemoryPersistenceAdapt
 import {
   DEFAULT_PERSISTED_SETTINGS,
   type BoardTheme,
+  type CoordinateStyle,
   type PieceSet,
   type UiTheme,
   type PartialPersistedSettings,
@@ -20,6 +21,7 @@ describe("Phase 08 · Sprint 05: Settings Property Invariants (TC-SET-18 - fast-
     "obsidian-dark",
     "daylight-paper",
   ];
+  const coordinateStyles: CoordinateStyle[] = ["inside", "framed"];
   const pieceSets: PieceSet[] = ["standard", "classic", "modern"];
 
   const arbitraryValidPatch = fc.record(
@@ -28,6 +30,7 @@ describe("Phase 08 · Sprint 05: Settings Property Invariants (TC-SET-18 - fast-
       uiTheme: fc.constantFrom(...uiThemes),
       pieceSet: fc.constantFrom(...pieceSets),
       showCoordinates: fc.boolean(),
+      coordinateStyle: fc.constantFrom(...coordinateStyles),
       showLegalMoves: fc.boolean(),
       showLastMove: fc.boolean(),
       soundEnabled: fc.boolean(),
@@ -56,6 +59,7 @@ describe("Phase 08 · Sprint 05: Settings Property Invariants (TC-SET-18 - fast-
             // Verify all bounds and invariants
             expect(boardThemes).toContain(current.boardTheme);
             expect(uiThemes).toContain(current.uiTheme);
+            expect(coordinateStyles).toContain(current.coordinateStyle);
             expect(pieceSets).toContain(current.pieceSet);
             expect(typeof current.showCoordinates).toBe("boolean");
             expect(typeof current.showLegalMoves).toBe("boolean");

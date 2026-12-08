@@ -10,6 +10,7 @@ const baseSettings: PersistedSettings = {
   uiTheme: "midnight-slate",
   pieceSet: "standard",
   showCoordinates: true,
+  coordinateStyle: "inside",
   showLegalMoves: true,
   showLastMove: true,
   soundEnabled: true,

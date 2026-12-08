@@ -136,4 +136,57 @@ test.describe("ChessForge Board Layout & Coordinate System (Phase 04 · Sprint 0
       stackedMetrics.boardBottom - 1
     );
   });
+
+  test("TC-P12S03-08: supports pointer drag-and-drop move and framed coordinate bezel at 1200x800", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1200, height: 800 });
+
+    // Drag White pawn from e2 to e4 using mouse pointer
+    const e2Box = await page.getByTestId("board-square-e2").boundingBox();
+    const e4Box = await page.getByTestId("board-square-e4").boundingBox();
+    expect(e2Box).not.toBeNull();
+    expect(e4Box).not.toBeNull();
+
+    if (e2Box && e4Box) {
+      await page.mouse.move(
+        e2Box.x + e2Box.width / 2,
+        e2Box.y + e2Box.height / 2
+      );
+      await page.mouse.down();
+      await page.mouse.move(
+        e4Box.x + e4Box.width / 2,
+        e4Box.y + e4Box.height / 2,
+        { steps: 8 }
+      );
+      await expect(page.getByTestId("board-drag-ghost")).toBeVisible();
+      await page.mouse.up();
+    }
+
+    await expect(
+      page.getByTestId("board-square-e4").locator('[data-testid="piece-wp"]')
+    ).toBeVisible();
+    await expect(page.getByTestId("turn-indicator")).toContainText(
+      "Black to move"
+    );
+
+    // Enable framed coordinate bezel and verify zero vertical overflow at 1200x800
+    await page.getByTestId("btn-open-settings").click();
+    await page.getByTestId("tab-gameplay").click();
+    await page.getByTestId("coordinate-style-framed").click();
+    await page.getByTestId("btn-done-settings").click();
+
+    await expect(page.getByTestId("chess-board-framed-bezel")).toBeVisible();
+    await expect(page.getByTestId("chess-board")).toHaveAttribute(
+      "data-coordinate-style",
+      "framed"
+    );
+
+    const overflow = await page.evaluate(() => ({
+      vertical: document.documentElement.scrollHeight > window.innerHeight,
+      horizontal: document.documentElement.scrollWidth > window.innerWidth,
+    }));
+    expect(overflow.vertical).toBe(false);
+    expect(overflow.horizontal).toBe(false);
+  });
 });

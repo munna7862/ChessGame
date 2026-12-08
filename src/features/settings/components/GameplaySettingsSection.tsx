@@ -5,6 +5,7 @@ export const GameplaySettingsSection: React.FC = () => {
   const {
     settings,
     setShowCoordinates,
+    setCoordinateStyle,
     setShowLegalMoves,
     setShowLastMove,
     setAutoQueen,
@@ -37,6 +38,53 @@ export const GameplaySettingsSection: React.FC = () => {
           >
             <span className="toggle-handle" />
           </button>
+        </div>
+
+        <div className="settings-toggle-item">
+          <div className="settings-toggle-text">
+            <label className="settings-toggle-label">Coordinate Layout</label>
+            <span className="settings-toggle-desc">
+              Place coordinates inside corner squares or in an outer studio
+              bezel frame
+            </span>
+          </div>
+          <div
+            className="settings-segmented"
+            role="radiogroup"
+            aria-label="Coordinate Layout"
+            data-testid="coordinate-style-group"
+          >
+            <button
+              type="button"
+              role="radio"
+              aria-checked={settings.coordinateStyle === "inside"}
+              disabled={!settings.showCoordinates}
+              className={`settings-segmented__btn ${
+                settings.coordinateStyle === "inside"
+                  ? "settings-segmented__btn--active"
+                  : ""
+              }`}
+              data-testid="coordinate-style-inside"
+              onClick={() => setCoordinateStyle("inside")}
+            >
+              Inside
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={settings.coordinateStyle === "framed"}
+              disabled={!settings.showCoordinates}
+              className={`settings-segmented__btn ${
+                settings.coordinateStyle === "framed"
+                  ? "settings-segmented__btn--active"
+                  : ""
+              }`}
+              data-testid="coordinate-style-framed"
+              onClick={() => setCoordinateStyle("framed")}
+            >
+              Framed
+            </button>
+          </div>
         </div>
 
         <div className="settings-toggle-item">

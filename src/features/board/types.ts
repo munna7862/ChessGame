@@ -10,7 +10,11 @@ import type {
   Move,
   PromotionPieceType,
 } from "../../domain/chess/types";
-import type { BoardTheme, PieceSet } from "../../domain/persistence/schema";
+import type {
+  BoardTheme,
+  CoordinateStyle,
+  PieceSet,
+} from "../../domain/persistence/schema";
 
 /**
  * Board orientation perspective ('w' for White at bottom, 'b' for Black at bottom).
@@ -35,6 +39,7 @@ export interface LastMoveState {
   readonly to: Square;
   readonly isCapture?: boolean | undefined;
   readonly san?: string | undefined;
+  readonly viaDrag?: boolean | undefined;
 }
 
 /**
@@ -97,10 +102,17 @@ export interface SquareProps {
   readonly legalTargetType?: LegalTargetType | undefined;
   readonly isCheck?: boolean | undefined;
   readonly isCheckmate?: boolean | undefined;
+  readonly isDragOrigin?: boolean | undefined;
+  readonly isDragHover?: boolean | undefined;
+  readonly moveOffsetX?: string | undefined;
+  readonly moveOffsetY?: string | undefined;
   readonly disabled?: boolean | undefined;
   readonly tabIndex?: number | undefined;
   readonly children?: React.ReactNode | undefined;
   readonly onClick?: ((square: Square) => void) | undefined;
+  readonly onPointerDown?:
+    | ((event: React.PointerEvent<HTMLDivElement>, square: Square) => void)
+    | undefined;
   readonly onKeyDown?:
     ((event: React.KeyboardEvent, square: Square) => void) | undefined;
   readonly onFocus?: ((square: Square) => void) | undefined;
@@ -160,6 +172,7 @@ export interface BoardProps {
   readonly onPromotionCancel?: (() => void) | undefined;
   readonly disabled?: boolean | undefined;
   readonly showCoordinates?: boolean | undefined;
+  readonly coordinateStyle?: CoordinateStyle | undefined;
   readonly showLegalMoves?: boolean | undefined;
   readonly showLastMove?: boolean | undefined;
   readonly theme?: BoardTheme | undefined;
@@ -167,6 +180,7 @@ export interface BoardProps {
   readonly reducedMotion?: boolean | undefined;
   readonly animateMoves?: boolean | undefined;
   readonly onSquareClick?: ((square: Square) => void) | undefined;
+  readonly onPieceDrop?: ((from: Square, to: Square) => void) | undefined;
   readonly onSquareFocus?: ((square: Square) => void) | undefined;
   readonly onClearSelection?: (() => void) | undefined;
   readonly announcement?: string | null | undefined;
