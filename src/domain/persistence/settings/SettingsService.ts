@@ -62,6 +62,8 @@ export class SettingsService {
       pieceSet: validPatch.pieceSet ?? this.currentSettings.pieceSet,
       showCoordinates:
         validPatch.showCoordinates ?? this.currentSettings.showCoordinates,
+      coordinateStyle:
+        validPatch.coordinateStyle ?? this.currentSettings.coordinateStyle,
       showLegalMoves:
         validPatch.showLegalMoves ?? this.currentSettings.showLegalMoves,
       showLastMove:

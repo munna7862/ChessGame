@@ -4,6 +4,7 @@ import {
   PersistedSettingsSchema,
   PartialPersistedSettingsSchema,
   BoardThemeSchema,
+  CoordinateStyleSchema,
   UiThemeSchema,
   PieceSetSchema,
 } from "../schema";
@@ -36,6 +37,7 @@ describe("Phase 08 · Sprint 05: Settings Schema & Validation (TC-SET-01 to TC-S
       uiTheme: "walnut-study",
       pieceSet: "modern",
       showCoordinates: false,
+      coordinateStyle: "framed",
       showLegalMoves: false,
       showLastMove: true,
       soundEnabled: false,
@@ -66,10 +68,13 @@ describe("Phase 08 · Sprint 05: Settings Schema & Validation (TC-SET-01 to TC-S
     };
     const parsed = PersistedSettingsSchema.parse(v1LegacySettings);
     expect(parsed.uiTheme).toBe("midnight-slate");
+    expect(parsed.coordinateStyle).toBe("inside");
     expect(parsed.boardTheme).toBe("wood");
 
     expect(UiThemeSchema.safeParse("daylight-paper").success).toBe(true);
     expect(UiThemeSchema.safeParse("neon-pink").success).toBe(false);
+    expect(CoordinateStyleSchema.safeParse("framed").success).toBe(true);
+    expect(CoordinateStyleSchema.safeParse("outer-glow").success).toBe(false);
   });
 
   it("TC-SET-03: rejects invalid boardTheme and pieceSet enum values", () => {

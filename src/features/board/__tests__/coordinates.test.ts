@@ -9,6 +9,8 @@ import {
   getFilesForOrientation,
   getGridSquares,
   getNextSquare,
+  getMoveDeltaInSquares,
+  getSquareFromPoint,
 } from "../coordinates";
 
 import type { BoardOrientation } from "../types";
@@ -267,6 +269,31 @@ describe("Board Coordinates & Geometry (Phase 04 · Sprint 01)", () => {
         }),
         { numRuns: 500, seed: 101 }
       );
+    });
+  });
+
+  describe("Drag-and-Drop & Arrival Delta Helpers (TC-P12S03)", () => {
+    it("computes screen-grid arrival delta for White and Black orientations", () => {
+      expect(getMoveDeltaInSquares("e2", "e4", "w")).toEqual({ dx: 0, dy: 2 });
+      expect(getMoveDeltaInSquares("e2", "e4", "b")).toEqual({ dx: 0, dy: -2 });
+      expect(getMoveDeltaInSquares("g1", "f3", "w")).toEqual({ dx: 1, dy: 2 });
+    });
+
+    it("resolves algebraic squares from pointer coordinates and returns null outside bounds", () => {
+      const rect = {
+        left: 0,
+        top: 0,
+        right: 400,
+        bottom: 400,
+        width: 400,
+        height: 400,
+      };
+      expect(getSquareFromPoint(25, 25, rect, "w")).toBe("a8");
+      expect(getSquareFromPoint(225, 325, rect, "w")).toBe("e2");
+      expect(getSquareFromPoint(225, 225, rect, "w")).toBe("e4");
+      expect(getSquareFromPoint(225, 325, rect, "b")).toBe("d7");
+      expect(getSquareFromPoint(-5, 200, rect, "w")).toBeNull();
+      expect(getSquareFromPoint(405, 200, rect, "w")).toBeNull();
     });
   });
 });

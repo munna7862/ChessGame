@@ -1,6 +1,7 @@
 import { createContext } from "react";
 import type {
   BoardTheme,
+  CoordinateStyle,
   UiTheme,
   PieceSet,
   PersistedSettings,
@@ -21,6 +22,7 @@ export interface SettingsContextValue {
   readonly setUiTheme: (theme: UiTheme) => void;
   readonly setPieceSet: (pieceSet: PieceSet) => void;
   readonly setShowCoordinates: (show: boolean) => void;
+  readonly setCoordinateStyle: (style: CoordinateStyle) => void;
   readonly setShowLegalMoves: (show: boolean) => void;
   readonly setShowLastMove: (show: boolean) => void;
   readonly setSoundEnabled: (enabled: boolean) => void;

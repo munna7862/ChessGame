@@ -205,3 +205,52 @@ export function getNextSquare(
 
   return fileRankToSquare(clampedFile, clampedRank) ?? currentSquare;
 }
+
+/**
+ * Compute screen-grid delta in square units from destination back to origin
+ * so arrival transitions slide smoothly from `from` to `to`.
+ */
+export function getMoveDeltaInSquares(
+  from: Square,
+  to: Square,
+  orientation: BoardOrientation = "w"
+): { dx: number; dy: number } {
+  const fromPos = getRowColForSquare(from, orientation);
+  const toPos = getRowColForSquare(to, orientation);
+  return {
+    dx: fromPos.col - toPos.col,
+    dy: fromPos.row - toPos.row,
+  };
+}
+
+/**
+ * Resolve the chessboard algebraic square underneath client coordinates
+ * given the board grid's bounding rectangle and orientation.
+ */
+export function getSquareFromPoint(
+  clientX: number,
+  clientY: number,
+  rect: Pick<DOMRect, "left" | "top" | "right" | "bottom" | "width" | "height">,
+  orientation: BoardOrientation = "w"
+): Square | null {
+  if (rect.width <= 0 || rect.height <= 0) {
+    return null;
+  }
+  if (
+    clientX < rect.left ||
+    clientX >= rect.right ||
+    clientY < rect.top ||
+    clientY >= rect.bottom
+  ) {
+    return null;
+  }
+  const col = Math.max(
+    0,
+    Math.min(7, Math.floor(((clientX - rect.left) / rect.width) * 8))
+  );
+  const row = Math.max(
+    0,
+    Math.min(7, Math.floor(((clientY - rect.top) / rect.height) * 8))
+  );
+  return getSquareAtRowCol(row, col, orientation);
+}

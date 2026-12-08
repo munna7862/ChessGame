@@ -360,6 +360,45 @@
   outline-offset: 2px;
 }
 
+.settings-segmented {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  background: var(--surface-pill, rgba(15, 23, 42, 0.7));
+  border: 1px solid var(--border-default, rgba(148, 163, 184, 0.2));
+  border-radius: 8px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.settings-segmented__btn {
+  padding: 0.3rem 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary, #94a3b8);
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.settings-segmented__btn:hover:not(:disabled) {
+  color: var(--text-primary, #f8fafc);
+}
+
+.settings-segmented__btn--active {
+  background: var(--accent-primary, #38bdf8);
+  color: var(--accent-on-primary, #0f172a);
+}
+
+.settings-segmented__btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 /* Slider Controls */
 .settings-slider-item {
   display: flex;

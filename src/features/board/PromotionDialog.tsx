@@ -1,6 +1,10 @@
-import React, { useEffect, useRef, useCallback } from "react";
+import React, { useEffect, useRef, useCallback, useMemo } from "react";
 import clsx from "clsx";
-import type { PromotionPieceType } from "../../domain/chess/types";
+import {
+  isValidSquare,
+  squareToFileRank,
+  type PromotionPieceType,
+} from "../../domain/chess/types";
 import { Piece } from "./Piece";
 import type { PromotionDialogProps } from "./types";
 import "./PromotionDialog.css";
@@ -23,6 +27,7 @@ export const PromotionDialog: React.FC<PromotionDialogProps> = ({
   color,
   pieceSet = "standard",
   targetSquare,
+  orientation = "w",
   onSelect,
   onCancel,
   disabled = false,
@@ -38,6 +43,33 @@ export const PromotionDialog: React.FC<PromotionDialogProps> = ({
       firstButton.focus();
     }
   }, []);
+
+  const anchorMetrics = useMemo(() => {
+    const validTarget =
+      targetSquare && isValidSquare(targetSquare) ? targetSquare : null;
+    const coords = validTarget ? squareToFileRank(validTarget) : null;
+    const col = coords
+      ? orientation === "w"
+        ? coords.file
+        : 7 - coords.file
+      : 3;
+    const rankChar = validTarget ? validTarget[1] : color === "w" ? "8" : "1";
+    const isTopEdge = orientation === "w" ? rankChar === "8" : rankChar === "1";
+
+    const anchorStyle: React.CSSProperties = {
+      position: "absolute",
+      ...(isTopEdge ? { top: "2%" } : { bottom: "2%" }),
+      ...(col <= 3
+        ? { left: `${(col / 8) * 100}%` }
+        : { right: `${((7 - col) / 8) * 100}%` }),
+    };
+
+    return {
+      vertical: isTopEdge ? "top" : "bottom",
+      file: validTarget ? validTarget[0] : "d",
+      anchorStyle,
+    };
+  }, [targetSquare, orientation, color]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -103,6 +135,9 @@ export const PromotionDialog: React.FC<PromotionDialogProps> = ({
         data-testid="promotion-dialog"
         data-color={color}
         data-target-square={targetSquare}
+        data-anchor-vertical={anchorMetrics.vertical}
+        data-anchor-file={anchorMetrics.file}
+        style={anchorMetrics.anchorStyle}
         className="promotion-dialog-card"
         onKeyDown={handleKeyDown}
       >

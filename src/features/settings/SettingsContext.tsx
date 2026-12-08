@@ -7,6 +7,7 @@ import React, {
 } from "react";
 import type {
   BoardTheme,
+  CoordinateStyle,
   UiTheme,
   PieceSet,
   PersistedSettings,
@@ -107,6 +108,13 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
     [updateSettings]
   );
 
+  const setCoordinateStyle = useCallback(
+    (coordinateStyle: CoordinateStyle) => {
+      updateSettings({ coordinateStyle });
+    },
+    [updateSettings]
+  );
+
   const setShowLegalMoves = useCallback(
     (showLegalMoves: boolean) => {
       updateSettings({ showLegalMoves });
@@ -166,6 +174,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       setUiTheme,
       setPieceSet,
       setShowCoordinates,
+      setCoordinateStyle,
       setShowLegalMoves,
       setShowLastMove,
       setSoundEnabled,
@@ -183,6 +192,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       setUiTheme,
       setPieceSet,
       setShowCoordinates,
+      setCoordinateStyle,
       setShowLegalMoves,
       setShowLastMove,
       setSoundEnabled,

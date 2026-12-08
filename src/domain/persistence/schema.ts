@@ -30,6 +30,12 @@ export const UiThemeSchema = z.enum([
 export type UiTheme = z.infer<typeof UiThemeSchema>;
 
 /**
+ * Coordinate label placement styles supported by ChessForge.
+ */
+export const CoordinateStyleSchema = z.enum(["inside", "framed"]);
+export type CoordinateStyle = z.infer<typeof CoordinateStyleSchema>;
+
+/**
  * Piece visual sets supported by ChessForge.
  */
 export const PieceSetSchema = z.enum(["standard", "classic", "modern"]);
@@ -43,6 +49,7 @@ export const PersistedSettingsSchema = z.object({
   uiTheme: UiThemeSchema.default("midnight-slate"),
   pieceSet: PieceSetSchema.default("standard"),
   showCoordinates: z.boolean().default(true),
+  coordinateStyle: CoordinateStyleSchema.default("inside"),
   showLegalMoves: z.boolean().default(true),
   showLastMove: z.boolean().default(true),
   soundEnabled: z.boolean().default(true),
@@ -143,6 +150,7 @@ export const DEFAULT_PERSISTED_SETTINGS: Readonly<PersistedSettings> =
     uiTheme: "midnight-slate",
     pieceSet: "standard",
     showCoordinates: true,
+    coordinateStyle: "inside",
     showLegalMoves: true,
     showLastMove: true,
     soundEnabled: true,

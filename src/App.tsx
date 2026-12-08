@@ -199,6 +199,7 @@ const AppContent: React.FC<AppContentProps> = ({
     setAnnouncement,
     clearSelection,
     handleSquareClick,
+    handlePieceDrop,
     handlePromotionSelect,
     handlePromotionCancel,
     setLastMove,
@@ -789,11 +790,13 @@ const AppContent: React.FC<AppContentProps> = ({
             theme={settings.boardTheme}
             pieceSet={settings.pieceSet}
             showCoordinates={settings.showCoordinates}
+            coordinateStyle={settings.coordinateStyle}
             showLegalMoves={settings.showLegalMoves}
             showLastMove={settings.showLastMove}
             reducedMotion={settings.reducedMotion || prefersReducedMotion}
             disabled={isGameOver || isInputDisabled}
             onSquareClick={handleSquareClick}
+            onPieceDrop={handlePieceDrop}
           />
 
           <PlayerPanel
