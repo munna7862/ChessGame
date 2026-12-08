@@ -7,6 +7,8 @@ import type {
   DesignTokens,
   BoardThemeId,
   BoardThemeTokenValues,
+  UiThemeId,
+  UiThemeTokenValues,
 } from "./types";
 
 export const DESIGN_TOKENS: DesignTokens = Object.freeze({
@@ -180,6 +182,113 @@ export const DESIGN_TOKENS: DesignTokens = Object.freeze({
       squareDarkText: "#cbd5e1",
     }),
   }),
+
+  uiThemes: Object.freeze({
+    "midnight-slate": Object.freeze({
+      surfaceBase: "#0f172a",
+      surfaceBgGradient:
+        "radial-gradient(circle at 50% 0%, #1e293b 0%, #0f172a 75%)",
+      surfaceRaised: "#1e293b",
+      surfaceHeader: "rgba(15, 23, 42, 0.85)",
+      surfaceCard: "rgba(30, 41, 59, 0.82)",
+      surfaceDialog: "#1e293b",
+      surfaceSunken: "rgba(15, 23, 42, 0.65)",
+      surfaceAccent: "#334155",
+      textPrimary: "#f8fafc",
+      textSecondary: "#94a3b8",
+      textMuted: "#94a3b8",
+      textInverse: "#0f172a",
+      accentPrimary: "#38bdf8",
+      accentPrimaryHover: "#0ea5e9",
+      accentOnPrimary: "#0f172a",
+      borderSubtle: "rgba(148, 163, 184, 0.14)",
+      borderDefault: "rgba(148, 163, 184, 0.22)",
+      borderStrong: "rgba(148, 163, 184, 0.35)",
+      borderInteractive: "rgba(56, 189, 248, 0.45)",
+      colorSuccess: "#34d399",
+      colorWarning: "#fbbf24",
+      colorDanger: "#f87171",
+      colorInfo: "#38bdf8",
+    }),
+    "walnut-study": Object.freeze({
+      surfaceBase: "#1a130e",
+      surfaceBgGradient:
+        "radial-gradient(circle at 50% 0%, #2d2118 0%, #1a130e 75%)",
+      surfaceRaised: "#261b14",
+      surfaceHeader: "rgba(26, 19, 14, 0.9)",
+      surfaceCard: "rgba(38, 27, 20, 0.88)",
+      surfaceDialog: "#261b14",
+      surfaceSunken: "rgba(20, 14, 10, 0.72)",
+      surfaceAccent: "#3b2a1f",
+      textPrimary: "#f5efe6",
+      textSecondary: "#d4c3b0",
+      textMuted: "#b59e88",
+      textInverse: "#1a130e",
+      accentPrimary: "#fbbf24",
+      accentPrimaryHover: "#f59e0b",
+      accentOnPrimary: "#1a130e",
+      borderSubtle: "rgba(212, 195, 176, 0.15)",
+      borderDefault: "rgba(212, 195, 176, 0.24)",
+      borderStrong: "rgba(212, 195, 176, 0.38)",
+      borderInteractive: "rgba(251, 191, 36, 0.48)",
+      colorSuccess: "#4ade80",
+      colorWarning: "#fbbf24",
+      colorDanger: "#fb7185",
+      colorInfo: "#fbbf24",
+    }),
+    "obsidian-dark": Object.freeze({
+      surfaceBase: "#09090b",
+      surfaceBgGradient:
+        "radial-gradient(circle at 50% 0%, #18181b 0%, #09090b 75%)",
+      surfaceRaised: "#141417",
+      surfaceHeader: "rgba(9, 9, 11, 0.92)",
+      surfaceCard: "rgba(20, 20, 23, 0.9)",
+      surfaceDialog: "#141417",
+      surfaceSunken: "rgba(9, 9, 11, 0.78)",
+      surfaceAccent: "#27272a",
+      textPrimary: "#fafafa",
+      textSecondary: "#a1a1aa",
+      textMuted: "#8f8f99",
+      textInverse: "#09090b",
+      accentPrimary: "#60a5fa",
+      accentPrimaryHover: "#3b82f6",
+      accentOnPrimary: "#09090b",
+      borderSubtle: "rgba(161, 161, 170, 0.14)",
+      borderDefault: "rgba(161, 161, 170, 0.24)",
+      borderStrong: "rgba(161, 161, 170, 0.38)",
+      borderInteractive: "rgba(96, 165, 250, 0.48)",
+      colorSuccess: "#34d399",
+      colorWarning: "#fbbf24",
+      colorDanger: "#f87171",
+      colorInfo: "#60a5fa",
+    }),
+    "daylight-paper": Object.freeze({
+      surfaceBase: "#f4f5f7",
+      surfaceBgGradient:
+        "radial-gradient(circle at 50% 0%, #ffffff 0%, #eaeef4 80%)",
+      surfaceRaised: "#ffffff",
+      surfaceHeader: "rgba(255, 255, 255, 0.92)",
+      surfaceCard: "rgba(255, 255, 255, 0.96)",
+      surfaceDialog: "#ffffff",
+      surfaceSunken: "#e5e9f0",
+      surfaceAccent: "#dfe4ec",
+      textPrimary: "#0f172a",
+      textSecondary: "#334155",
+      textMuted: "#475569",
+      textInverse: "#ffffff",
+      accentPrimary: "#0369a1",
+      accentPrimaryHover: "#075985",
+      accentOnPrimary: "#ffffff",
+      borderSubtle: "rgba(15, 23, 42, 0.12)",
+      borderDefault: "rgba(15, 23, 42, 0.22)",
+      borderStrong: "rgba(15, 23, 42, 0.35)",
+      borderInteractive: "rgba(3, 105, 161, 0.5)",
+      colorSuccess: "#047857",
+      colorWarning: "#b45309",
+      colorDanger: "#b91c1c",
+      colorInfo: "#0369a1",
+    }),
+  }),
 });
 
 /**
@@ -190,6 +299,15 @@ export function getBoardThemeTokens(
 ): BoardThemeTokenValues {
   return (
     DESIGN_TOKENS.boardThemes[themeId] ?? DESIGN_TOKENS.boardThemes.classic
+  );
+}
+
+/**
+ * Accessor helper to retrieve UI surface theme token values by Theme ID
+ */
+export function getUiThemeTokens(themeId: UiThemeId): UiThemeTokenValues {
+  return (
+    DESIGN_TOKENS.uiThemes[themeId] ?? DESIGN_TOKENS.uiThemes["midnight-slate"]
   );
 }
 

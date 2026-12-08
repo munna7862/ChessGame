@@ -1,5 +1,6 @@
 import React, { useRef } from "react";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
+import { ShortcutsIcon } from "../../components/icons/AppIcons";
 import "./ShortcutsModal.css";
 
 export interface ShortcutsModalProps {
@@ -71,8 +72,8 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({
       >
         <header className="modal-header">
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <span aria-hidden="true" style={{ fontSize: "1.2rem" }}>
-              ⌨️
+            <span aria-hidden="true" className="shortcuts-header-icon">
+              <ShortcutsIcon size={18} />
             </span>
             <h2 id="shortcuts-modal-title" className="modal-title">
               Keyboard Shortcuts &amp; Accessibility

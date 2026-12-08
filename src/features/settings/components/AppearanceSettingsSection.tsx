@@ -1,6 +1,54 @@
 import React from "react";
-import type { BoardTheme, PieceSet } from "../../../domain/persistence/schema";
+import type {
+  BoardTheme,
+  PieceSet,
+  UiTheme,
+} from "../../../domain/persistence/schema";
 import { useSettings } from "../useSettings";
+
+interface UiThemeOption {
+  id: UiTheme;
+  name: string;
+  baseColor: string;
+  surfaceColor: string;
+  accentColor: string;
+  description: string;
+}
+
+const UI_THEME_OPTIONS: readonly UiThemeOption[] = [
+  {
+    id: "midnight-slate",
+    name: "Midnight Slate",
+    baseColor: "#0f172a",
+    surfaceColor: "#1e293b",
+    accentColor: "#38bdf8",
+    description: "Default deep slate studio with crisp cyan accents",
+  },
+  {
+    id: "walnut-study",
+    name: "Walnut Study",
+    baseColor: "#1a130e",
+    surfaceColor: "#261b14",
+    accentColor: "#fbbf24",
+    description: "Warm espresso oak study with soft amber highlights",
+  },
+  {
+    id: "obsidian-dark",
+    name: "Obsidian Dark",
+    baseColor: "#09090b",
+    surfaceColor: "#141417",
+    accentColor: "#60a5fa",
+    description: "Ultra-clean graphite OLED studio for minimal glare",
+  },
+  {
+    id: "daylight-paper",
+    name: "Daylight Paper",
+    baseColor: "#f4f5f7",
+    surfaceColor: "#ffffff",
+    accentColor: "#0369a1",
+    description: "High-contrast warm daylight surface for bright rooms",
+  },
+];
 
 interface ThemeOption {
   id: BoardTheme;
@@ -84,10 +132,68 @@ const PIECE_SET_OPTIONS: readonly PieceSetOption[] = [
 ];
 
 export const AppearanceSettingsSection: React.FC = () => {
-  const { settings, setBoardTheme, setPieceSet } = useSettings();
+  const { settings, setBoardTheme, setUiTheme, setPieceSet } = useSettings();
 
   return (
     <div className="settings-section" data-testid="settings-section-appearance">
+      <div className="settings-group">
+        <div className="settings-group-header">
+          <label className="settings-group-title">App Surface Theme</label>
+          <span className="settings-group-subtitle">
+            Style the desktop window, sidebars, clocks, and dialogs
+          </span>
+        </div>
+
+        <div
+          className="theme-grid"
+          role="radiogroup"
+          aria-label="App Surface Theme"
+          data-testid="ui-theme-selector-grid"
+        >
+          {UI_THEME_OPTIONS.map((uiTheme) => {
+            const isSelected = settings.uiTheme === uiTheme.id;
+            return (
+              <button
+                key={uiTheme.id}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                className={`theme-card ${isSelected ? "theme-card--selected" : ""}`}
+                data-testid={`ui-theme-option-${uiTheme.id}`}
+                onClick={() => setUiTheme(uiTheme.id)}
+              >
+                <div
+                  className="ui-theme-swatch"
+                  aria-hidden="true"
+                  style={{ backgroundColor: uiTheme.baseColor }}
+                >
+                  <span
+                    className="ui-theme-swatch__panel"
+                    style={{ backgroundColor: uiTheme.surfaceColor }}
+                  />
+                  <span
+                    className="ui-theme-swatch__accent"
+                    style={{ backgroundColor: uiTheme.accentColor }}
+                  />
+                </div>
+                <div className="theme-card-info">
+                  <span className="theme-card-name">{uiTheme.name}</span>
+                  <span className="theme-card-desc">{uiTheme.description}</span>
+                </div>
+                {isSelected && (
+                  <span
+                    className="theme-card-badge"
+                    data-testid={`ui-theme-badge-selected-${uiTheme.id}`}
+                  >
+                    Active
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <div className="settings-group">
         <div className="settings-group-header">
           <label className="settings-group-title">Board Visual Theme</label>

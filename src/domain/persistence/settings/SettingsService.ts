@@ -58,6 +58,7 @@ export class SettingsService {
     const validPatch = validationResult.data;
     const merged: PersistedSettings = {
       boardTheme: validPatch.boardTheme ?? this.currentSettings.boardTheme,
+      uiTheme: validPatch.uiTheme ?? this.currentSettings.uiTheme,
       pieceSet: validPatch.pieceSet ?? this.currentSettings.pieceSet,
       showCoordinates:
         validPatch.showCoordinates ?? this.currentSettings.showCoordinates,

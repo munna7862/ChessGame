@@ -1,5 +1,18 @@
 import React from "react";
 import type { BoardOrientation } from "../board";
+import {
+  DrawOfferIcon,
+  ExportPgnIcon,
+  FenIcon,
+  FlipBoardIcon,
+  ImportPgnIcon,
+  MotionIcon,
+  NewGameIcon,
+  ResignIcon,
+  RestartIcon,
+  TrophyIcon,
+  UndoIcon,
+} from "../../components/icons/AppIcons";
 import "./GameActionDock.css";
 
 export interface GameActionDockProps {
@@ -63,7 +76,8 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
           data-testid="btn-reset-game"
           onClick={onNewGame}
         >
-          New Game
+          <NewGameIcon size={14} />
+          <span>New Game</span>
         </button>
         <button
           type="button"
@@ -75,7 +89,8 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
             isGameOver ? "Cannot undo: game has concluded" : "Undo last move"
           }
         >
-          Undo
+          <UndoIcon size={14} />
+          <span>Undo</span>
         </button>
         <button
           type="button"
@@ -89,7 +104,8 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
               : `Offer draw to ${targetPlayerName}`
           }
         >
-          Offer Draw
+          <DrawOfferIcon size={14} />
+          <span>Offer Draw</span>
         </button>
         <button
           type="button"
@@ -103,7 +119,8 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
               : `Resign as ${activeResigningPlayer}`
           }
         >
-          Resign
+          <ResignIcon size={14} />
+          <span>Resign</span>
         </button>
       </div>
 
@@ -115,7 +132,8 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
           onClick={onViewResult}
           title="View game result summary"
         >
-          View Result
+          <TrophyIcon size={15} />
+          <span>View Result</span>
         </button>
       )}
 
@@ -131,7 +149,8 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
           data-testid="btn-flip-board"
           onClick={onFlipBoard}
         >
-          Flip Board ({orientation === "w" ? "White" : "Black"})
+          <FlipBoardIcon size={13} />
+          <span>Flip Board ({orientation === "w" ? "White" : "Black"})</span>
         </button>
         <button
           type="button"
@@ -140,7 +159,8 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
           onClick={onRestart}
           title="Restart game to initial position"
         >
-          Restart
+          <RestartIcon size={13} />
+          <span>Restart</span>
         </button>
         <button
           type="button"
@@ -149,7 +169,8 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
           onClick={onExportPgn}
           title="Export game moves to PGN format"
         >
-          Export PGN
+          <ExportPgnIcon size={13} />
+          <span>Export PGN</span>
         </button>
         <button
           type="button"
@@ -158,7 +179,8 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
           onClick={onImportPgn}
           title="Import and load game from PGN"
         >
-          Import PGN
+          <ImportPgnIcon size={13} />
+          <span>Import PGN</span>
         </button>
         <button
           type="button"
@@ -167,7 +189,8 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
           onClick={onOpenFen}
           title="Inspect, copy, or load FEN position"
         >
-          FEN
+          <FenIcon size={13} />
+          <span>FEN</span>
         </button>
         <button
           type="button"
@@ -176,7 +199,8 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
           onClick={onToggleMotion}
           aria-pressed={reducedMotion}
         >
-          Motion: {reducedMotion ? "Reduced" : "Standard"}
+          <MotionIcon size={13} />
+          <span>Motion: {reducedMotion ? "Reduced" : "Standard"}</span>
         </button>
       </div>
     </section>

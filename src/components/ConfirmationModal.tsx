@@ -1,5 +1,6 @@
 import React, { useRef } from "react";
 import { useFocusTrap } from "../hooks/useFocusTrap";
+import { BoltIcon, InfoIcon, WarningIcon } from "./icons/AppIcons";
 import "./ConfirmationModal.css";
 
 export interface ConfirmationModalProps {
@@ -66,7 +67,13 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
       >
         <header className="modal-header confirm-header">
           <div className="confirm-icon-wrapper" aria-hidden="true">
-            {variant === "danger" ? "⚠️" : variant === "warning" ? "⚡" : "ℹ️"}
+            {variant === "danger" ? (
+              <WarningIcon size={18} />
+            ) : variant === "warning" ? (
+              <BoltIcon size={18} />
+            ) : (
+              <InfoIcon size={18} />
+            )}
           </div>
           <h2 id="confirm-dialog-title" className="modal-title">
             {title}

@@ -2,6 +2,7 @@ import React from "react";
 import type { Color } from "../../domain/chess/types";
 import type { TimeControl } from "../../domain/clock/types";
 import { formatTimeRemaining } from "../../domain/clock/timeControl";
+import { FlagIcon, WarningIcon } from "../../components/icons/AppIcons";
 import "./ClockDisplay.css";
 
 export interface ClockDisplayProps {
@@ -112,7 +113,8 @@ export const ClockDisplay: React.FC<ClockDisplayProps> = ({
               data-testid={`clock-low-badge-${color}`}
               title="Low time remaining"
             >
-              ⚠️ LOW
+              <WarningIcon size={11} />
+              <span>LOW</span>
             </span>
           )}
 
@@ -122,7 +124,8 @@ export const ClockDisplay: React.FC<ClockDisplayProps> = ({
               data-testid={`clock-flag-badge-${color}`}
               title="Time expired"
             >
-              🚩 FLAGGED
+              <FlagIcon size={11} />
+              <span>FLAGGED</span>
             </span>
           )}
 

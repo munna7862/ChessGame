@@ -280,6 +280,7 @@ describe("Phase 11 · Sprint 05: Upgrade & Uninstall Validation Suite (TC-LIFE-0
       updatedAt: Date.now(),
       settings: {
         boardTheme: "midnight",
+        uiTheme: "midnight-slate",
         pieceSet: "standard",
         showCoordinates: false,
         showLegalMoves: false,

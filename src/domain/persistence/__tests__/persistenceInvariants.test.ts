@@ -8,6 +8,12 @@ import type { PersistedSettings, PersistedStateV1 } from "../schema";
 describe("Persistence Property-Based Invariants (TC-PERSIST-16 - fast-check)", () => {
   const settingsArbitrary = fc.record<PersistedSettings>({
     boardTheme: fc.constantFrom("classic", "wood", "slate", "ocean"),
+    uiTheme: fc.constantFrom(
+      "midnight-slate",
+      "walnut-study",
+      "obsidian-dark",
+      "daylight-paper"
+    ),
     pieceSet: fc.constantFrom("standard", "classic", "modern"),
     showCoordinates: fc.boolean(),
     showLegalMoves: fc.boolean(),

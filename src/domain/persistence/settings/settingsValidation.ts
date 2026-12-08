@@ -11,6 +11,7 @@ import {
   PartialPersistedSettingsSchema,
   PersistedSettingsSchema,
   PieceSetSchema,
+  UiThemeSchema,
   type PartialPersistedSettings,
   type PersistedSettings,
 } from "../schema";
@@ -82,6 +83,9 @@ export function sanitizeSettings(raw: unknown): PersistedSettings {
     ? boardThemeParsed.data
     : defaults.boardTheme;
 
+  const uiThemeParsed = UiThemeSchema.safeParse(record.uiTheme);
+  const uiTheme = uiThemeParsed.success ? uiThemeParsed.data : defaults.uiTheme;
+
   const pieceSetParsed = PieceSetSchema.safeParse(record.pieceSet);
   const pieceSet = pieceSetParsed.success
     ? pieceSetParsed.data
@@ -143,6 +147,7 @@ export function sanitizeSettings(raw: unknown): PersistedSettings {
 
   return {
     boardTheme,
+    uiTheme,
     pieceSet,
     showCoordinates,
     showLegalMoves,

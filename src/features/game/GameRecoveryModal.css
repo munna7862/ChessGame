@@ -1,7 +1,7 @@
 .game-recovery-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(10, 15, 29, 0.75);
+  background-color: var(--surface-backdrop, rgba(10, 15, 29, 0.75));
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   display: flex;
@@ -14,16 +14,14 @@
 
 .game-recovery-dialog {
   position: relative;
-  background: #1e293b;
-  border: 1px solid rgba(56, 189, 248, 0.3);
+  background: var(--surface-dialog, #1e293b);
+  border: 1px solid var(--border-interactive, rgba(56, 189, 248, 0.3));
   border-radius: 1rem;
   padding: 2rem;
   width: 100%;
   max-width: 480px;
-  box-shadow:
-    0 0 30px rgba(56, 189, 248, 0.15),
-    0 20px 25px -5px rgba(0, 0, 0, 0.6);
-  color: #f8fafc;
+  box-shadow: var(--shadow-xl);
+  color: var(--text-primary, #f8fafc);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -37,7 +35,7 @@
   right: 1rem;
   background: transparent;
   border: none;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
   font-size: 1.5rem;
   line-height: 1;
   cursor: pointer;
@@ -47,12 +45,12 @@
 }
 
 .game-recovery-close-btn:hover {
-  color: #f8fafc;
-  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary, #f8fafc);
+  background: var(--state-hover-bg, rgba(255, 255, 255, 0.08));
 }
 
 .game-recovery-close-btn:focus-visible {
-  outline: 2px solid #38bdf8;
+  outline: 2px solid var(--accent-primary, #38bdf8);
   outline-offset: 2px;
 }
 
@@ -70,21 +68,21 @@
   margin: 0 0 0.5rem 0;
   font-size: 1.5rem;
   font-weight: 700;
-  color: #f8fafc;
+  color: var(--text-primary, #f8fafc);
   letter-spacing: -0.025em;
 }
 
 .game-recovery-subtitle {
   margin: 0;
   font-size: 0.95rem;
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
   line-height: 1.4;
 }
 
 .game-recovery-summary-card {
   width: 100%;
-  background: rgba(15, 23, 42, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--surface-sunken, rgba(15, 23, 42, 0.6));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
   border-radius: 0.75rem;
   padding: 1rem 1.25rem;
   margin-bottom: 1.5rem;
@@ -103,13 +101,13 @@
 }
 
 .game-recovery-label {
-  color: #94a3b8;
+  color: var(--text-secondary, #94a3b8);
   font-weight: 500;
   white-space: nowrap;
 }
 
 .game-recovery-value {
-  color: #f1f5f9;
+  color: var(--text-primary, #f1f5f9);
   font-weight: 600;
   text-align: right;
   overflow: hidden;

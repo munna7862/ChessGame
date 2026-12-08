@@ -5,7 +5,11 @@ import { AppearanceSettingsSection } from "../components/AppearanceSettingsSecti
 import { PersistenceService } from "../../../domain/persistence/PersistenceService";
 import { InMemoryPersistenceAdapter } from "../../../domain/persistence/adapters/InMemoryPersistenceAdapter";
 import { SettingsService } from "../../../domain/persistence/settings/SettingsService";
-import type { BoardTheme, PieceSet } from "../../../domain/persistence/schema";
+import type {
+  BoardTheme,
+  PieceSet,
+  UiTheme,
+} from "../../../domain/persistence/schema";
 
 describe("AppearanceSettingsSection Component (TC-THM-08, TC-THM-09)", () => {
   let adapter: InMemoryPersistenceAdapter;
@@ -36,6 +40,13 @@ describe("AppearanceSettingsSection Component (TC-THM-08, TC-THM-09)", () => {
   ];
 
   const ALL_PIECE_SETS: readonly PieceSet[] = ["standard", "classic", "modern"];
+
+  const ALL_UI_THEMES: readonly UiTheme[] = [
+    "midnight-slate",
+    "walnut-study",
+    "obsidian-dark",
+    "daylight-paper",
+  ];
 
   it("renders all 6 board themes with interactive radio buttons and previews", () => {
     renderSection();
@@ -94,4 +105,27 @@ describe("AppearanceSettingsSection Component (TC-THM-08, TC-THM-09)", () => {
       ).toHaveTextContent("Active");
     }
   );
+
+  it("TC-P12S02-07: renders all 4 UI surface themes and applies data-ui-theme on selection", () => {
+    renderSection();
+
+    const uiThemeGrid = screen.getByTestId("ui-theme-selector-grid");
+    expect(uiThemeGrid).toBeInTheDocument();
+
+    for (const uiTheme of ALL_UI_THEMES) {
+      const option = screen.getByTestId(`ui-theme-option-${uiTheme}`);
+      expect(option).toBeInTheDocument();
+      expect(option).toHaveAttribute("role", "radio");
+
+      fireEvent.click(option);
+      expect(settingsService.getSettings().uiTheme).toBe(uiTheme);
+      expect(option).toHaveAttribute("aria-checked", "true");
+      expect(
+        screen.getByTestId(`ui-theme-badge-selected-${uiTheme}`)
+      ).toHaveTextContent("Active");
+      expect(document.documentElement.getAttribute("data-ui-theme")).toBe(
+        uiTheme
+      );
+    }
+  });
 });

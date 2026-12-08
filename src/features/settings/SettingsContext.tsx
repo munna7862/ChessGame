@@ -7,6 +7,7 @@ import React, {
 } from "react";
 import type {
   BoardTheme,
+  UiTheme,
   PieceSet,
   PersistedSettings,
   PartialPersistedSettings,
@@ -61,6 +62,12 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
     soundService.setVolume(settings.volume);
   }, [settings.soundEnabled, settings.volume]);
 
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.setAttribute("data-ui-theme", settings.uiTheme);
+    }
+  }, [settings.uiTheme]);
+
   const updateSettings = useCallback(
     (patch: PartialPersistedSettings) => {
       return settingsService.updateSettings(patch);
@@ -75,6 +82,13 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
   const setBoardTheme = useCallback(
     (boardTheme: BoardTheme) => {
       updateSettings({ boardTheme });
+    },
+    [updateSettings]
+  );
+
+  const setUiTheme = useCallback(
+    (uiTheme: UiTheme) => {
+      updateSettings({ uiTheme });
     },
     [updateSettings]
   );
@@ -149,6 +163,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       updateSettings,
       resetSettings,
       setBoardTheme,
+      setUiTheme,
       setPieceSet,
       setShowCoordinates,
       setShowLegalMoves,
@@ -165,6 +180,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       updateSettings,
       resetSettings,
       setBoardTheme,
+      setUiTheme,
       setPieceSet,
       setShowCoordinates,
       setShowLegalMoves,

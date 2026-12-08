@@ -15,12 +15,12 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
     switch (status) {
       case "online":
       case "ready":
-        return "#34d399";
+        return "var(--color-success, #34d399)";
       case "evaluating":
-        return "#38bdf8";
+        return "var(--accent-primary, #38bdf8)";
       case "idle":
       default:
-        return "#fbbf24";
+        return "var(--color-warning, #fbbf24)";
     }
   };
 
@@ -33,11 +33,11 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
         gap: "0.5rem",
         padding: "0.25rem 0.75rem",
         borderRadius: "9999px",
-        backgroundColor: "rgba(30, 41, 59, 0.8)",
-        border: "1px solid rgba(148, 163, 184, 0.2)",
+        backgroundColor: "var(--surface-pill, rgba(30, 41, 59, 0.8))",
+        border: "1px solid var(--border-default, rgba(148, 163, 184, 0.2))",
         fontSize: "0.75rem",
         fontWeight: 500,
-        color: "#f8fafc",
+        color: "var(--text-primary, #f8fafc)",
       }}
     >
       <span

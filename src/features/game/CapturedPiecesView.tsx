@@ -1,38 +1,26 @@
 import React from "react";
 import type { PieceType } from "../../domain/chess/types";
+import type { PieceSet } from "../../domain/persistence/schema";
+import {
+  PIECE_SET_SVG_MAP,
+  STANDARD_PIECE_SVG_MAP,
+} from "../board/assets/pieceSvgMap";
 import { sortCapturedPieces } from "./moveHistoryUtils";
 import "./CapturedPiecesView.css";
 
 export interface CapturedPiecesViewProps {
   readonly capturedPieces: readonly PieceType[];
   readonly capturingColor: "w" | "b";
+  readonly pieceSet?: PieceSet | undefined;
   readonly materialAdvantage?: number | undefined;
   readonly className?: string | undefined;
   readonly testId?: string | undefined;
 }
 
-const PIECE_UNICODE: Record<"w" | "b", Record<PieceType, string>> = {
-  w: {
-    p: "♙",
-    n: "♘",
-    b: "♗",
-    r: "♖",
-    q: "♕",
-    k: "♔",
-  },
-  b: {
-    p: "♟",
-    n: "♞",
-    b: "♝",
-    r: "♜",
-    q: "♛",
-    k: "♚",
-  },
-};
-
 export const CapturedPiecesView: React.FC<CapturedPiecesViewProps> = ({
   capturedPieces,
   capturingColor,
+  pieceSet = "standard",
   materialAdvantage,
   className = "",
   testId,
@@ -55,16 +43,23 @@ export const CapturedPiecesView: React.FC<CapturedPiecesViewProps> = ({
       } captured pieces`}
     >
       <div className="captured-pieces-tray__list">
-        {sortedPieces.map((piece, idx) => (
-          <span
-            key={`${piece}-${idx}`}
-            className={`captured-pieces-tray__glyph captured-pieces-tray__glyph--${pieceColor}`}
-            data-testid={`captured-piece-${piece}`}
-            title={`Captured ${piece.toUpperCase()}`}
-          >
-            {PIECE_UNICODE[pieceColor][piece]}
-          </span>
-        ))}
+        {sortedPieces.map((piece, idx) => {
+          const SvgPiece =
+            PIECE_SET_SVG_MAP[pieceSet]?.[pieceColor]?.[piece] ??
+            STANDARD_PIECE_SVG_MAP[pieceColor]?.[piece];
+
+          return (
+            <span
+              key={`${piece}-${idx}`}
+              className={`captured-pieces-tray__glyph captured-pieces-tray__glyph--${pieceColor}`}
+              data-testid={`captured-piece-${piece}`}
+              data-piece-set={pieceSet}
+              title={`Captured ${piece.toUpperCase()}`}
+            >
+              <SvgPiece className="captured-pieces-tray__svg" />
+            </span>
+          );
+        })}
       </div>
 
       {materialAdvantage !== undefined && materialAdvantage > 0 && (

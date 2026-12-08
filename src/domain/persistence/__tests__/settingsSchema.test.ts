@@ -4,6 +4,7 @@ import {
   PersistedSettingsSchema,
   PartialPersistedSettingsSchema,
   BoardThemeSchema,
+  UiThemeSchema,
   PieceSetSchema,
 } from "../schema";
 import {
@@ -32,6 +33,7 @@ describe("Phase 08 · Sprint 05: Settings Schema & Validation (TC-SET-01 to TC-S
   it("TC-SET-02: validates a full valid custom settings object", () => {
     const custom = {
       boardTheme: "wood",
+      uiTheme: "walnut-study",
       pieceSet: "modern",
       showCoordinates: false,
       showLegalMoves: false,
@@ -47,6 +49,27 @@ describe("Phase 08 · Sprint 05: Settings Schema & Validation (TC-SET-01 to TC-S
     if (isOk(result)) {
       expect(result.data).toEqual(custom);
     }
+  });
+
+  it("TC-P12S02-04: parses v1.0.0 settings missing uiTheme with midnight-slate default and rejects invalid uiTheme", () => {
+    const v1LegacySettings = {
+      boardTheme: "wood",
+      pieceSet: "classic",
+      showCoordinates: true,
+      showLegalMoves: true,
+      showLastMove: true,
+      soundEnabled: true,
+      autoQueen: false,
+      engineDifficulty: 4,
+      reducedMotion: false,
+      volume: 75,
+    };
+    const parsed = PersistedSettingsSchema.parse(v1LegacySettings);
+    expect(parsed.uiTheme).toBe("midnight-slate");
+    expect(parsed.boardTheme).toBe("wood");
+
+    expect(UiThemeSchema.safeParse("daylight-paper").success).toBe(true);
+    expect(UiThemeSchema.safeParse("neon-pink").success).toBe(false);
   });
 
   it("TC-SET-03: rejects invalid boardTheme and pieceSet enum values", () => {

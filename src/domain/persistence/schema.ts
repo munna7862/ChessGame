@@ -19,6 +19,17 @@ export const BoardThemeSchema = z.enum([
 export type BoardTheme = z.infer<typeof BoardThemeSchema>;
 
 /**
+ * UI surface themes supported by ChessForge.
+ */
+export const UiThemeSchema = z.enum([
+  "midnight-slate",
+  "walnut-study",
+  "obsidian-dark",
+  "daylight-paper",
+]);
+export type UiTheme = z.infer<typeof UiThemeSchema>;
+
+/**
  * Piece visual sets supported by ChessForge.
  */
 export const PieceSetSchema = z.enum(["standard", "classic", "modern"]);
@@ -29,6 +40,7 @@ export type PieceSet = z.infer<typeof PieceSetSchema>;
  */
 export const PersistedSettingsSchema = z.object({
   boardTheme: BoardThemeSchema.default("classic"),
+  uiTheme: UiThemeSchema.default("midnight-slate"),
   pieceSet: PieceSetSchema.default("standard"),
   showCoordinates: z.boolean().default(true),
   showLegalMoves: z.boolean().default(true),
@@ -128,6 +140,7 @@ export type VersionHeader = z.infer<typeof VersionHeaderSchema>;
 export const DEFAULT_PERSISTED_SETTINGS: Readonly<PersistedSettings> =
   Object.freeze({
     boardTheme: "classic",
+    uiTheme: "midnight-slate",
     pieceSet: "standard",
     showCoordinates: true,
     showLegalMoves: true,

@@ -124,6 +124,35 @@ export interface BoardThemeTokenValues {
 export type BoardThemeId =
   "classic" | "wood" | "slate" | "ocean" | "emerald" | "midnight";
 
+export type UiThemeId =
+  "midnight-slate" | "walnut-study" | "obsidian-dark" | "daylight-paper";
+
+export interface UiThemeTokenValues {
+  readonly surfaceBase: string;
+  readonly surfaceBgGradient: string;
+  readonly surfaceRaised: string;
+  readonly surfaceHeader: string;
+  readonly surfaceCard: string;
+  readonly surfaceDialog: string;
+  readonly surfaceSunken: string;
+  readonly surfaceAccent: string;
+  readonly textPrimary: string;
+  readonly textSecondary: string;
+  readonly textMuted: string;
+  readonly textInverse: string;
+  readonly accentPrimary: string;
+  readonly accentPrimaryHover: string;
+  readonly accentOnPrimary: string;
+  readonly borderSubtle: string;
+  readonly borderDefault: string;
+  readonly borderStrong: string;
+  readonly borderInteractive: string;
+  readonly colorSuccess: string;
+  readonly colorWarning: string;
+  readonly colorDanger: string;
+  readonly colorInfo: string;
+}
+
 export type PieceSetId = "standard" | "classic" | "modern";
 
 export interface DesignTokens {
@@ -134,4 +163,5 @@ export interface DesignTokens {
   readonly borders: BorderTokens;
   readonly semantics: SemanticStatusTokens;
   readonly boardThemes: Record<BoardThemeId, BoardThemeTokenValues>;
+  readonly uiThemes: Record<UiThemeId, UiThemeTokenValues>;
 }
