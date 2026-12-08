@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import type { Move } from "../../domain/chess/types";
+import type { PieceSet } from "../../domain/persistence/schema";
 import type { CapturedPieces, PlayerConfig } from "./types";
 import {
   groupMovesIntoPairs,
@@ -11,6 +12,7 @@ import "./MoveHistoryPanel.css";
 export interface MoveHistoryPanelProps {
   readonly moveHistory: readonly Move[];
   readonly capturedPieces?: CapturedPieces | undefined;
+  readonly pieceSet?: PieceSet | undefined;
   readonly players?:
     | {
         readonly w: PlayerConfig;
@@ -25,6 +27,7 @@ export interface MoveHistoryPanelProps {
 export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
   moveHistory,
   capturedPieces,
+  pieceSet = "standard",
   players,
   activePlyIndex,
   onSelectMove,
@@ -90,6 +93,7 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
               <CapturedPiecesView
                 capturedPieces={capturedPieces.white}
                 capturingColor="w"
+                pieceSet={pieceSet}
                 materialAdvantage={
                   materialBalance?.leader === "w"
                     ? materialBalance.diff
@@ -105,6 +109,7 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
               <CapturedPiecesView
                 capturedPieces={capturedPieces.black}
                 capturingColor="b"
+                pieceSet={pieceSet}
                 materialAdvantage={
                   materialBalance?.leader === "b"
                     ? materialBalance.diff

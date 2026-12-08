@@ -7,6 +7,7 @@ import type { PersistedSettings } from "../../../domain/persistence";
 
 const baseSettings: PersistedSettings = {
   boardTheme: "classic",
+  uiTheme: "midnight-slate",
   pieceSet: "standard",
   showCoordinates: true,
   showLegalMoves: true,

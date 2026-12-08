@@ -1,6 +1,7 @@
 import { createContext } from "react";
 import type {
   BoardTheme,
+  UiTheme,
   PieceSet,
   PersistedSettings,
   PartialPersistedSettings,
@@ -17,6 +18,7 @@ export interface SettingsContextValue {
   ) => Result<PersistedSettings, PersistenceError>;
   readonly resetSettings: () => Result<PersistedSettings, PersistenceError>;
   readonly setBoardTheme: (theme: BoardTheme) => void;
+  readonly setUiTheme: (theme: UiTheme) => void;
   readonly setPieceSet: (pieceSet: PieceSet) => void;
   readonly setShowCoordinates: (show: boolean) => void;
   readonly setShowLegalMoves: (show: boolean) => void;

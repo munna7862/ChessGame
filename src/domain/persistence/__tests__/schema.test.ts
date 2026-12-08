@@ -27,6 +27,7 @@ describe("Persistence Schema & Validation (TC-PERSIST-04 & TC-PERSIST-05)", () =
       updatedAt: 1700000000000,
       settings: {
         boardTheme: "wood",
+        uiTheme: "midnight-slate",
         pieceSet: "modern",
         showCoordinates: false,
         showLegalMoves: true,

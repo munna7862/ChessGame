@@ -1,6 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { DESIGN_TOKENS, getBoardThemeTokens } from "../tokens";
-import type { BoardThemeId } from "../types";
+import {
+  DESIGN_TOKENS,
+  getBoardThemeTokens,
+  getUiThemeTokens,
+} from "../tokens";
+import type { BoardThemeId, UiThemeId } from "../types";
 
 /**
  * Calculates relative luminance according to WCAG 2.1 specs
@@ -92,6 +96,60 @@ describe("Board Themes & Contrast Invariants (TC-THM-01, TC-THM-02)", () => {
         theme.squareDarkText
       );
       expect(darkSquareTextRatio).toBeGreaterThanOrEqual(2.0);
+    }
+  });
+});
+
+describe("UI Surface Themes & WCAG AA Contrast Invariants (TC-P12S02-01, TC-P12S02-02)", () => {
+  const ALL_UI_THEME_IDS: readonly UiThemeId[] = [
+    "midnight-slate",
+    "walnut-study",
+    "obsidian-dark",
+    "daylight-paper",
+  ];
+
+  it("defines all 4 UI surface themes in DESIGN_TOKENS.uiThemes and falls back cleanly", () => {
+    expect(Object.isFrozen(DESIGN_TOKENS.uiThemes)).toBe(true);
+    for (const themeId of ALL_UI_THEME_IDS) {
+      const theme = DESIGN_TOKENS.uiThemes[themeId];
+      expect(theme).toBeDefined();
+      expect(Object.isFrozen(theme)).toBe(true);
+      expect(theme.surfaceBase).toMatch(/^#[0-9a-fA-F]{6}$/);
+      expect(theme.surfaceRaised).toMatch(/^#[0-9a-fA-F]{6}$/);
+      expect(theme.surfaceDialog).toMatch(/^#[0-9a-fA-F]{6}$/);
+      expect(theme.textPrimary).toMatch(/^#[0-9a-fA-F]{6}$/);
+      expect(theme.textSecondary).toMatch(/^#[0-9a-fA-F]{6}$/);
+      expect(theme.accentPrimary).toMatch(/^#[0-9a-fA-F]{6}$/);
+    }
+
+    const fallback = getUiThemeTokens("unknown-theme" as unknown as UiThemeId);
+    expect(fallback).toEqual(DESIGN_TOKENS.uiThemes["midnight-slate"]);
+  });
+
+  it("enforces WCAG AA (>= 4.5:1) contrast for primary, secondary, and accent colors across all 4 UI themes", () => {
+    for (const themeId of ALL_UI_THEME_IDS) {
+      const theme = DESIGN_TOKENS.uiThemes[themeId];
+
+      expect(
+        getContrastRatio(theme.textPrimary, theme.surfaceBase)
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        getContrastRatio(theme.textPrimary, theme.surfaceRaised)
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        getContrastRatio(theme.textPrimary, theme.surfaceDialog)
+      ).toBeGreaterThanOrEqual(4.5);
+
+      expect(
+        getContrastRatio(theme.textSecondary, theme.surfaceBase)
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        getContrastRatio(theme.textSecondary, theme.surfaceRaised)
+      ).toBeGreaterThanOrEqual(4.5);
+
+      expect(
+        getContrastRatio(theme.accentPrimary, theme.surfaceRaised)
+      ).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

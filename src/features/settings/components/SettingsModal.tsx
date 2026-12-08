@@ -6,6 +6,13 @@ import { AudioMotionSettingsSection } from "./AudioMotionSettingsSection";
 import { EngineSettingsSection } from "./EngineSettingsSection";
 import { ResetSettingsConfirmModal } from "./ResetSettingsConfirmModal";
 import { useSettings } from "../useSettings";
+import {
+  ChessPawnIcon,
+  EnginePlayerIcon,
+  PaletteIcon,
+  SettingsIcon,
+  SoundMotionIcon,
+} from "../../../components/icons/AppIcons";
 import "./SettingsModal.css";
 
 export type SettingsTab = "appearance" | "gameplay" | "audio_motion" | "engine";
@@ -73,7 +80,7 @@ const SettingsModalContent: React.FC<SettingsModalContentProps> = ({
           <header className="modal-header settings-header">
             <div className="settings-header-title-group">
               <span className="settings-header-icon" aria-hidden="true">
-                ⚙️
+                <SettingsIcon size={18} />
               </span>
               <h2 id="settings-dialog-title" className="modal-title">
                 Preferences & Settings
@@ -108,7 +115,8 @@ const SettingsModalContent: React.FC<SettingsModalContentProps> = ({
               data-testid="tab-appearance"
               onClick={() => setActiveTab("appearance")}
             >
-              🎨 Appearance
+              <PaletteIcon size={14} />
+              <span>Appearance</span>
             </button>
             <button
               type="button"
@@ -122,7 +130,8 @@ const SettingsModalContent: React.FC<SettingsModalContentProps> = ({
               data-testid="tab-gameplay"
               onClick={() => setActiveTab("gameplay")}
             >
-              ♟️ Gameplay
+              <ChessPawnIcon size={14} />
+              <span>Gameplay</span>
             </button>
             <button
               type="button"
@@ -136,7 +145,8 @@ const SettingsModalContent: React.FC<SettingsModalContentProps> = ({
               data-testid="tab-audio-motion"
               onClick={() => setActiveTab("audio_motion")}
             >
-              🔊 Sound & Motion
+              <SoundMotionIcon size={14} />
+              <span>Sound &amp; Motion</span>
             </button>
             <button
               type="button"
@@ -150,7 +160,8 @@ const SettingsModalContent: React.FC<SettingsModalContentProps> = ({
               data-testid="tab-engine"
               onClick={() => setActiveTab("engine")}
             >
-              🤖 AI Engine
+              <EnginePlayerIcon size={14} />
+              <span>AI Engine</span>
             </button>
           </nav>
 

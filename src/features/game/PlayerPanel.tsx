@@ -1,9 +1,14 @@
 import React from "react";
 import type { PieceType } from "../../domain/chess/types";
+import type { PieceSet } from "../../domain/persistence/schema";
 import type { TimeControl } from "../../domain/clock/types";
 import type { PlayerConfig } from "./types";
 import { CapturedPiecesView } from "./CapturedPiecesView";
 import { ClockDisplay } from "../clock/ClockDisplay";
+import {
+  EnginePlayerIcon,
+  HumanPlayerIcon,
+} from "../../components/icons/AppIcons";
 import "./PlayerPanel.css";
 
 export interface PlayerPanelProps {
@@ -12,6 +17,7 @@ export interface PlayerPanelProps {
   readonly isThinking?: boolean | undefined;
   readonly isCheck?: boolean | undefined;
   readonly capturedPieces?: readonly PieceType[] | undefined;
+  readonly pieceSet?: PieceSet | undefined;
   readonly materialAdvantage?: number | undefined;
   readonly position?: "top" | "bottom" | undefined;
   readonly timeRemainingMs?: number | undefined;
@@ -27,6 +33,7 @@ export const PlayerPanel: React.FC<PlayerPanelProps> = ({
   isThinking = false,
   isCheck = false,
   capturedPieces = [],
+  pieceSet = "standard",
   materialAdvantage,
   position = "bottom",
   timeRemainingMs,
@@ -80,7 +87,12 @@ export const PlayerPanel: React.FC<PlayerPanelProps> = ({
               className={`player-panel__type-badge player-panel__type-badge--${player.type}`}
               data-testid={`player-type-${player.color}`}
             >
-              {player.type === "engine" ? "AI" : "Human"}
+              {player.type === "engine" ? (
+                <EnginePlayerIcon size={11} />
+              ) : (
+                <HumanPlayerIcon size={11} />
+              )}
+              <span>{player.type === "engine" ? "AI" : "Human"}</span>
             </span>
           </div>
         </div>
@@ -96,6 +108,7 @@ export const PlayerPanel: React.FC<PlayerPanelProps> = ({
             <CapturedPiecesView
               capturedPieces={capturedPieces}
               capturingColor={player.color}
+              pieceSet={pieceSet}
               materialAdvantage={materialAdvantage}
               testId={`captured-tray-${player.color}`}
             />

@@ -7,17 +7,25 @@ import {
   DEFAULT_PERSISTED_SETTINGS,
   type BoardTheme,
   type PieceSet,
+  type UiTheme,
   type PartialPersistedSettings,
 } from "../schema";
 import { isOk } from "../errors";
 
 describe("Phase 08 · Sprint 05: Settings Property Invariants (TC-SET-18 - fast-check)", () => {
   const boardThemes: BoardTheme[] = ["classic", "wood", "slate", "ocean"];
+  const uiThemes: UiTheme[] = [
+    "midnight-slate",
+    "walnut-study",
+    "obsidian-dark",
+    "daylight-paper",
+  ];
   const pieceSets: PieceSet[] = ["standard", "classic", "modern"];
 
   const arbitraryValidPatch = fc.record(
     {
       boardTheme: fc.constantFrom(...boardThemes),
+      uiTheme: fc.constantFrom(...uiThemes),
       pieceSet: fc.constantFrom(...pieceSets),
       showCoordinates: fc.boolean(),
       showLegalMoves: fc.boolean(),
@@ -47,6 +55,7 @@ describe("Phase 08 · Sprint 05: Settings Property Invariants (TC-SET-18 - fast-
             const current = service.getSettings();
             // Verify all bounds and invariants
             expect(boardThemes).toContain(current.boardTheme);
+            expect(uiThemes).toContain(current.uiTheme);
             expect(pieceSets).toContain(current.pieceSet);
             expect(typeof current.showCoordinates).toBe("boolean");
             expect(typeof current.showLegalMoves).toBe("boolean");

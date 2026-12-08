@@ -3,7 +3,7 @@
 .fen-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.75);
+  background: var(--surface-backdrop, rgba(15, 23, 42, 0.75));
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   display: flex;
@@ -24,17 +24,15 @@
 }
 
 .fen-modal {
-  background: var(--bg-surface, #1e293b);
-  border: 1px solid var(--border-color, #334155);
+  background: var(--surface-dialog, #1e293b);
+  border: 1px solid var(--border-default, #334155);
   border-radius: 12px;
   width: 100%;
   max-width: 640px;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  box-shadow:
-    0 25px 50px -12px rgba(0, 0, 0, 0.5),
-    0 0 0 1px rgba(255, 255, 255, 0.05);
+  box-shadow: var(--shadow-xl);
   animation: fenModalSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   overflow: hidden;
   color: var(--text-primary, #f8fafc);
@@ -56,8 +54,8 @@
   justify-content: space-between;
   align-items: flex-start;
   padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid var(--border-color, #334155);
-  background: var(--bg-elevated, #243248);
+  border-bottom: 1px solid var(--border-default, #334155);
+  background: var(--surface-raised, #243248);
 }
 
 .fen-modal-title-group {
@@ -106,8 +104,8 @@
 
 /* Current FEN Box */
 .fen-current-box {
-  background: var(--bg-subtle, #0f172a);
-  border: 1px solid var(--border-color, #334155);
+  background: var(--surface-sunken, #0f172a);
+  border: 1px solid var(--border-default, #334155);
   border-radius: 8px;
   padding: 0.875rem 1rem;
   display: flex;

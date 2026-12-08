@@ -128,4 +128,47 @@ test.describe("ChessForge Settings Persistence E2E Workflow (TC-E2E-11)", () => 
 
     await page.getByTestId("btn-done-settings").click();
   });
+
+  test("TC-P12S02-08: switches App Surface Theme to daylight-paper, persists across reload, and resets cleanly", async ({
+    page,
+  }) => {
+    const appContainer = page.getByTestId("chessforge-app");
+    await expect(appContainer).toHaveAttribute(
+      "data-ui-theme",
+      "midnight-slate"
+    );
+
+    // Select Daylight Paper UI surface theme
+    await page.getByTestId("btn-open-settings").click();
+    await page.getByTestId("ui-theme-option-daylight-paper").click();
+    await expect(
+      page.getByTestId("ui-theme-badge-selected-daylight-paper")
+    ).toBeVisible();
+    await page.getByTestId("btn-done-settings").click();
+
+    await expect(appContainer).toHaveAttribute(
+      "data-ui-theme",
+      "daylight-paper"
+    );
+
+    // Verify persistence across page reload
+    await page.reload();
+    await expect(page.getByTestId("chessforge-app")).toHaveAttribute(
+      "data-ui-theme",
+      "daylight-paper"
+    );
+
+    // Reset to defaults restores midnight-slate
+    await page.getByTestId("btn-open-settings").click();
+    await page.getByTestId("btn-reset-settings").click();
+    await page.getByTestId("btn-confirm-reset-settings").click();
+    await expect(
+      page.getByTestId("ui-theme-badge-selected-midnight-slate")
+    ).toBeVisible();
+    await page.getByTestId("btn-done-settings").click();
+    await expect(page.getByTestId("chessforge-app")).toHaveAttribute(
+      "data-ui-theme",
+      "midnight-slate"
+    );
+  });
 });

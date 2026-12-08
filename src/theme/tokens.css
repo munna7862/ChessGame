@@ -67,17 +67,33 @@
    * 3. Surface Hierarchy & Elevations
    * ------------------------------------------------------------------------- */
   --surface-base: #0f172a; /* Deep slate background */
+  --surface-bg-gradient: radial-gradient(
+    circle at 50% 0%,
+    #1e293b 0%,
+    #0f172a 75%
+  );
   --surface-raised: #1e293b; /* Container panels, headers */
+  --surface-header: rgba(15, 23, 42, 0.85);
   --surface-card: rgba(30, 41, 59, 0.75); /* Frosted cards */
   --surface-dialog: #1e293b; /* Modals and dialog windows */
   --surface-sunken: rgba(15, 23, 42, 0.6); /* Inset controls and status bars */
   --surface-accent: #334155; /* Hover surfaces and active buttons */
+  --surface-backdrop: rgba(15, 23, 42, 0.75);
+  --surface-pill: rgba(30, 41, 59, 0.8);
 
   /* Legacy surface aliases for backward compatibility */
   --bg-primary: var(--surface-base);
   --bg-secondary: var(--surface-raised);
   --bg-card: var(--surface-card);
   --bg-accent: var(--surface-accent);
+  --bg-surface: var(--surface-dialog);
+  --color-surface: var(--surface-dialog);
+  --color-surface-subtle: var(--surface-raised);
+  --color-border: var(--border-default);
+  --color-border-subtle: var(--border-default);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-accent-primary: var(--accent-primary);
 
   /* Text Colors */
   --text-primary: #f8fafc;
@@ -123,6 +139,9 @@
   /* -------------------------------------------------------------------------
    * 5. Brand, State & Semantic Colors
    * ------------------------------------------------------------------------- */
+  --accent-primary: #38bdf8;
+  --accent-primary-hover: #0ea5e9;
+  --accent-on-primary: #0f172a;
   --accent-cyan: #38bdf8;
   --accent-emerald: #34d399;
   --accent-amber: #fbbf24;
@@ -242,6 +261,162 @@
   --square-light-text: #334155;
   --square-dark-bg: #334155;
   --square-dark-text: #cbd5e1;
+}
+
+/* ---------------------------------------------------------------------------
+ * 7b. UI Surface Themes (Phase 12 · Sprint 02)
+ * --------------------------------------------------------------------------- */
+
+[data-ui-theme="midnight-slate"] {
+  --surface-base: #0f172a;
+  --surface-bg-gradient: radial-gradient(
+    circle at 50% 0%,
+    #1e293b 0%,
+    #0f172a 75%
+  );
+  --surface-raised: #1e293b;
+  --surface-header: rgba(15, 23, 42, 0.85);
+  --surface-card: rgba(30, 41, 59, 0.82);
+  --surface-dialog: #1e293b;
+  --surface-sunken: rgba(15, 23, 42, 0.65);
+  --surface-accent: #334155;
+  --surface-backdrop: rgba(15, 23, 42, 0.75);
+  --surface-pill: rgba(30, 41, 59, 0.8);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #94a3b8;
+  --text-inverse: #0f172a;
+  --accent-primary: #38bdf8;
+  --accent-primary-hover: #0ea5e9;
+  --accent-on-primary: #0f172a;
+  --accent-cyan: #38bdf8;
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --border-default: rgba(148, 163, 184, 0.22);
+  --border-strong: rgba(148, 163, 184, 0.35);
+  --border-interactive: rgba(56, 189, 248, 0.45);
+  --state-hover-bg: rgba(51, 65, 85, 0.9);
+  --state-active-bg: rgba(56, 189, 248, 0.2);
+}
+
+[data-ui-theme="walnut-study"] {
+  --surface-base: #1a130e;
+  --surface-bg-gradient: radial-gradient(
+    circle at 50% 0%,
+    #2d2118 0%,
+    #1a130e 75%
+  );
+  --surface-raised: #261b14;
+  --surface-header: rgba(26, 19, 14, 0.9);
+  --surface-card: rgba(38, 27, 20, 0.88);
+  --surface-dialog: #261b14;
+  --surface-sunken: rgba(20, 14, 10, 0.72);
+  --surface-accent: #3b2a1f;
+  --surface-backdrop: rgba(18, 12, 8, 0.78);
+  --surface-pill: rgba(46, 33, 24, 0.85);
+  --text-primary: #f5efe6;
+  --text-secondary: #d4c3b0;
+  --text-muted: #b59e88;
+  --text-inverse: #1a130e;
+  --accent-primary: #fbbf24;
+  --accent-primary-hover: #f59e0b;
+  --accent-on-primary: #1a130e;
+  --accent-cyan: #fbbf24;
+  --border-subtle: rgba(212, 195, 176, 0.15);
+  --border-default: rgba(212, 195, 176, 0.24);
+  --border-strong: rgba(212, 195, 176, 0.38);
+  --border-interactive: rgba(251, 191, 36, 0.48);
+  --color-info: #fbbf24;
+  --color-info-bg: rgba(251, 191, 36, 0.16);
+  --color-info-border: rgba(251, 191, 36, 0.38);
+  --state-hover-bg: rgba(68, 49, 36, 0.9);
+  --state-active-bg: rgba(251, 191, 36, 0.2);
+}
+
+[data-ui-theme="obsidian-dark"] {
+  --surface-base: #09090b;
+  --surface-bg-gradient: radial-gradient(
+    circle at 50% 0%,
+    #18181b 0%,
+    #09090b 75%
+  );
+  --surface-raised: #141417;
+  --surface-header: rgba(9, 9, 11, 0.92);
+  --surface-card: rgba(20, 20, 23, 0.9);
+  --surface-dialog: #141417;
+  --surface-sunken: rgba(9, 9, 11, 0.78);
+  --surface-accent: #27272a;
+  --surface-backdrop: rgba(0, 0, 0, 0.82);
+  --surface-pill: rgba(24, 24, 27, 0.9);
+  --text-primary: #fafafa;
+  --text-secondary: #a1a1aa;
+  --text-muted: #8f8f99;
+  --text-inverse: #09090b;
+  --accent-primary: #60a5fa;
+  --accent-primary-hover: #3b82f6;
+  --accent-on-primary: #09090b;
+  --accent-cyan: #60a5fa;
+  --border-subtle: rgba(161, 161, 170, 0.14);
+  --border-default: rgba(161, 161, 170, 0.24);
+  --border-strong: rgba(161, 161, 170, 0.38);
+  --border-interactive: rgba(96, 165, 250, 0.48);
+  --color-info: #60a5fa;
+  --color-info-bg: rgba(96, 165, 250, 0.16);
+  --color-info-border: rgba(96, 165, 250, 0.38);
+  --state-hover-bg: rgba(39, 39, 42, 0.95);
+  --state-active-bg: rgba(96, 165, 250, 0.2);
+}
+
+[data-ui-theme="daylight-paper"] {
+  --surface-base: #f4f5f7;
+  --surface-bg-gradient: radial-gradient(
+    circle at 50% 0%,
+    #ffffff 0%,
+    #eaeef4 80%
+  );
+  --surface-raised: #ffffff;
+  --surface-header: rgba(255, 255, 255, 0.92);
+  --surface-card: rgba(255, 255, 255, 0.96);
+  --surface-dialog: #ffffff;
+  --surface-sunken: #e5e9f0;
+  --surface-accent: #dfe4ec;
+  --surface-backdrop: rgba(15, 23, 42, 0.45);
+  --surface-pill: #eef2f7;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #475569;
+  --text-inverse: #ffffff;
+  --accent-primary: #0369a1;
+  --accent-primary-hover: #075985;
+  --accent-on-primary: #ffffff;
+  --accent-cyan: #0369a1;
+  --border-subtle: rgba(15, 23, 42, 0.12);
+  --border-default: rgba(15, 23, 42, 0.22);
+  --border-strong: rgba(15, 23, 42, 0.35);
+  --border-interactive: rgba(3, 105, 161, 0.5);
+  --color-success: #047857;
+  --color-success-bg: rgba(4, 120, 87, 0.12);
+  --color-success-border: rgba(4, 120, 87, 0.32);
+  --color-warning: #b45309;
+  --color-warning-bg: rgba(180, 83, 9, 0.12);
+  --color-warning-border: rgba(180, 83, 9, 0.32);
+  --color-danger: #b91c1c;
+  --color-danger-bg: rgba(185, 28, 28, 0.12);
+  --color-danger-border: rgba(185, 28, 28, 0.35);
+  --color-info: #0369a1;
+  --color-info-bg: rgba(3, 105, 161, 0.12);
+  --color-info-border: rgba(3, 105, 161, 0.35);
+  --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.06);
+  --shadow-md:
+    0 4px 6px -1px rgba(15, 23, 42, 0.08), 0 2px 4px -2px rgba(15, 23, 42, 0.06);
+  --shadow-lg:
+    0 10px 15px -3px rgba(15, 23, 42, 0.12),
+    0 4px 6px -4px rgba(15, 23, 42, 0.08);
+  --shadow-xl:
+    0 20px 25px -5px rgba(15, 23, 42, 0.16),
+    0 8px 10px -6px rgba(15, 23, 42, 0.1);
+  --shadow-glass: 0 8px 24px 0 rgba(15, 23, 42, 0.09);
+  --state-hover-bg: #e2e8f0;
+  --state-active-bg: rgba(3, 105, 161, 0.14);
 }
 
 /* ---------------------------------------------------------------------------

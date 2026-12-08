@@ -2,11 +2,9 @@
   max-width: 440px;
   width: 90%;
   border-radius: 12px;
-  background: var(--color-surface, #1e293b);
-  border: 1px solid var(--color-border, #334155);
-  box-shadow:
-    0 20px 25px -5px rgba(0, 0, 0, 0.5),
-    0 8px 10px -6px rgba(0, 0, 0, 0.5);
+  background: var(--surface-dialog, #1e293b);
+  border: 1px solid var(--border-default, #334155);
+  box-shadow: var(--shadow-xl);
   animation: confirm-appear 0.15s ease-out;
 }
 
@@ -30,16 +28,20 @@
 }
 
 .confirm-icon-wrapper {
-  font-size: 1.35rem;
+  display: inline-flex;
+  align-items: center;
   line-height: 1;
+  color: var(--accent-primary, #38bdf8);
 }
 
+.confirm-dialog--danger .confirm-icon-wrapper,
 .confirm-dialog--danger .confirm-header .modal-title {
-  color: #f87171;
+  color: var(--color-danger, #f87171);
 }
 
+.confirm-dialog--warning .confirm-icon-wrapper,
 .confirm-dialog--warning .confirm-header .modal-title {
-  color: #fbbf24;
+  color: var(--color-warning, #fbbf24);
 }
 
 .confirm-body {

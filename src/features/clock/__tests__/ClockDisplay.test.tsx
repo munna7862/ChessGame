@@ -113,10 +113,11 @@ describe("ClockDisplay Component (TC-CLK-UI-01 to TC-CLK-UI-08)", () => {
     expect(container).toHaveClass("clock-display--low-time");
     expect(container).toHaveAttribute("data-low-time", "true");
 
-    // Non-color badge verification
+    // Non-color badge verification (inline SVG icon + label)
     const lowBadge = screen.getByTestId("clock-low-badge-w");
     expect(lowBadge).toBeInTheDocument();
-    expect(lowBadge).toHaveTextContent("⚠️ LOW");
+    expect(lowBadge).toHaveTextContent("LOW");
+    expect(lowBadge.querySelector("svg")).not.toBeNull();
   });
 
   it("TC-CLK-UI-07: renders expired state and flagged badge when remaining time is 0", () => {
@@ -138,7 +139,8 @@ describe("ClockDisplay Component (TC-CLK-UI-01 to TC-CLK-UI-08)", () => {
 
     const flagBadge = screen.getByTestId("clock-flag-badge-b");
     expect(flagBadge).toBeInTheDocument();
-    expect(flagBadge).toHaveTextContent("🚩 FLAGGED");
+    expect(flagBadge).toHaveTextContent("FLAGGED");
+    expect(flagBadge.querySelector("svg")).not.toBeNull();
   });
 
   it("TC-CLK-UI-08: provides accessible role=timer, descriptive aria-label, and untimed status", () => {

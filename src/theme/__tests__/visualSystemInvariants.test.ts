@@ -73,6 +73,14 @@ describe("Visual System & CSS Invariants (Phase 09 · Sprint 01)", () => {
     expect(tokensCssContent).toContain('[data-board-theme="ocean"]');
   });
 
+  it("declares all 4 UI surface themes in tokens.css with [data-ui-theme] selectors (TC-P12S02-03)", () => {
+    expect(tokensCssContent).toContain('[data-ui-theme="midnight-slate"]');
+    expect(tokensCssContent).toContain('[data-ui-theme="walnut-study"]');
+    expect(tokensCssContent).toContain('[data-ui-theme="obsidian-dark"]');
+    expect(tokensCssContent).toContain('[data-ui-theme="daylight-paper"]');
+    expect(tokensCssContent).toContain("@media (forced-colors: active)");
+  });
+
   it("includes focus ring and accessibility tokens in tokens.css (TC-TOK-16)", () => {
     expect(tokensCssContent).toContain("--focus-ring");
     expect(tokensCssContent).toContain("--focus-ring-offset");

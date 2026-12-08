@@ -639,7 +639,11 @@ const AppContent: React.FC<AppContentProps> = ({
   });
 
   return (
-    <div className="app-container" data-testid="chessforge-app">
+    <div
+      className="app-container"
+      data-testid="chessforge-app"
+      data-ui-theme={settings.uiTheme}
+    >
       <a
         href="#main-chessboard"
         className="skip-link"
@@ -750,6 +754,7 @@ const AppContent: React.FC<AppContentProps> = ({
               !sessionState.isGameOver
             }
             capturedPieces={topPlayerCaptures}
+            pieceSet={settings.pieceSet}
             materialAdvantage={topMaterialAdvantage}
             position="top"
             timeRemainingMs={
@@ -808,6 +813,7 @@ const AppContent: React.FC<AppContentProps> = ({
               !sessionState.isGameOver
             }
             capturedPieces={bottomPlayerCaptures}
+            pieceSet={settings.pieceSet}
             materialAdvantage={bottomMaterialAdvantage}
             position="bottom"
             timeRemainingMs={
@@ -855,6 +861,7 @@ const AppContent: React.FC<AppContentProps> = ({
           <MoveHistoryPanel
             moveHistory={sessionState.moveHistory}
             capturedPieces={sessionState.capturedPieces}
+            pieceSet={settings.pieceSet}
             players={sessionState.players}
           />
         </div>

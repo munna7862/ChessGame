@@ -3,30 +3,34 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.35rem 0.75rem;
-  background: rgba(30, 41, 59, 0.85);
+  background: var(--surface-card, rgba(30, 41, 59, 0.85));
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(148, 163, 184, 0.15);
+  border: 1px solid var(--border-default, rgba(148, 163, 184, 0.15));
   border-radius: 8px;
-  color: #f8fafc;
-  font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: var(--text-primary, #f8fafc);
+  font-family: var(
+    --font-sans,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif
+  );
   transition: all 0.2s ease-in-out;
-  box-shadow:
-    0 4px 6px -1px rgba(0, 0, 0, 0.1),
-    0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow-sm);
   width: 100%;
   box-sizing: border-box;
 }
 
 .player-panel--active-turn {
-  border-color: #38bdf8;
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
-  background: rgba(30, 41, 59, 0.95);
+  border-color: var(--accent-primary, #38bdf8);
+  box-shadow: 0 0 12px var(--color-info-bg, rgba(56, 189, 248, 0.25));
+  background: var(--surface-raised, rgba(30, 41, 59, 0.95));
 }
 
 .player-panel--in-check {
-  border-color: #f43f5e;
-  box-shadow: 0 0 12px rgba(244, 63, 94, 0.3);
+  border-color: var(--color-danger, #f43f5e);
+  box-shadow: 0 0 12px var(--color-danger-bg, rgba(244, 63, 94, 0.3));
 }
 
 .player-panel__main {
@@ -75,7 +79,7 @@
 .player-panel__name {
   font-size: 0.9375rem;
   font-weight: 600;
-  color: #f1f5f9;
+  color: var(--text-primary, #f1f5f9);
   max-width: 180px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -84,14 +88,17 @@
 
 .player-panel__rating {
   font-size: 0.75rem;
-  color: #94a3b8;
-  background: rgba(15, 23, 42, 0.6);
+  color: var(--text-secondary, #94a3b8);
+  background: var(--surface-sunken, rgba(15, 23, 42, 0.6));
   padding: 0.125rem 0.375rem;
   border-radius: 4px;
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  border: 1px solid var(--border-default, rgba(148, 163, 184, 0.2));
 }
 
 .player-panel__type-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
   font-size: 0.6875rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -101,15 +108,15 @@
 }
 
 .player-panel__type-badge--human {
-  background: rgba(34, 197, 94, 0.15);
-  color: #4ade80;
-  border: 1px solid rgba(74, 222, 128, 0.3);
+  background: var(--color-success-bg, rgba(34, 197, 94, 0.15));
+  color: var(--color-success, #4ade80);
+  border: 1px solid var(--color-success-border, rgba(74, 222, 128, 0.3));
 }
 
 .player-panel__type-badge--engine {
-  background: rgba(168, 85, 247, 0.15);
-  color: #c084fc;
-  border: 1px solid rgba(192, 132, 252, 0.3);
+  background: var(--color-info-bg, rgba(168, 85, 247, 0.15));
+  color: var(--accent-primary, #c084fc);
+  border: 1px solid var(--color-info-border, rgba(192, 132, 252, 0.3));
 }
 
 .player-panel__meta {
@@ -127,7 +134,7 @@
 
 .player-panel__captured-piece {
   font-size: 0.8125rem;
-  color: #cbd5e1;
+  color: var(--text-secondary, #cbd5e1);
   opacity: 0.85;
 }
 
@@ -137,9 +144,9 @@
   text-transform: uppercase;
   padding: 0.1875rem 0.5rem;
   border-radius: 4px;
-  background: rgba(56, 189, 248, 0.15);
-  color: #38bdf8;
-  border: 1px solid rgba(56, 189, 248, 0.3);
+  background: var(--color-info-bg, rgba(56, 189, 248, 0.15));
+  color: var(--accent-primary, #38bdf8);
+  border: 1px solid var(--color-info-border, rgba(56, 189, 248, 0.3));
   animation: pulse-glow 2s infinite ease-in-out;
 }
 
@@ -149,9 +156,9 @@
   text-transform: uppercase;
   padding: 0.1875rem 0.5rem;
   border-radius: 4px;
-  background: rgba(244, 63, 94, 0.2);
-  color: #fb7185;
-  border: 1px solid rgba(244, 63, 94, 0.4);
+  background: var(--color-danger-bg, rgba(244, 63, 94, 0.2));
+  color: var(--color-danger, #fb7185);
+  border: 1px solid var(--color-danger-border, rgba(244, 63, 94, 0.4));
 }
 
 .player-panel__thinking-indicator {
@@ -160,9 +167,9 @@
   text-transform: uppercase;
   padding: 0.1875rem 0.5rem;
   border-radius: 4px;
-  background: rgba(168, 85, 247, 0.2);
-  color: #d8b4fe;
-  border: 1px solid rgba(168, 85, 247, 0.4);
+  background: var(--color-info-bg, rgba(168, 85, 247, 0.2));
+  color: var(--accent-primary, #d8b4fe);
+  border: 1px solid var(--color-info-border, rgba(168, 85, 247, 0.4));
   animation: thinking-pulse 1.2s infinite ease-in-out;
 }
 
@@ -172,7 +179,6 @@
     opacity: 0.7;
     transform: scale(0.98);
   }
-
   50% {
     opacity: 1;
     transform: scale(1.02);
@@ -184,7 +190,6 @@
   100% {
     opacity: 0.8;
   }
-
   50% {
     opacity: 1;
   }
