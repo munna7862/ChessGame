@@ -37,7 +37,8 @@ Commit
 | 09 UX & Accessibility     |            6 |
 | 10 Quality Engineering    |            7 |
 | 11 Windows Release        |            6 |
-| **Total**                 |       **64** |
+| 12 UI Studio Refresh      |            6 |
+| **Total**                 |       **70** |
 
 ## How to use
 
