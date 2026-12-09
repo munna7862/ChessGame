@@ -209,3 +209,46 @@ export const BoltIcon: React.FC<IconProps> = ({ size = 18, className }) => (
     <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" />
   </svg>
 );
+
+export const FirstPlyIcon: React.FC<IconProps> = ({ size = 14, className }) => (
+  <svg {...baseSvgProps(size, className)}>
+    <path d="M6 5v14" />
+    <path d="m18 18-7-6 7-6v12Z" />
+  </svg>
+);
+
+export const PrevPlyIcon: React.FC<IconProps> = ({ size = 14, className }) => (
+  <svg {...baseSvgProps(size, className)}>
+    <path d="m15 18-6-6 6-6" />
+  </svg>
+);
+
+export const NextPlyIcon: React.FC<IconProps> = ({ size = 14, className }) => (
+  <svg {...baseSvgProps(size, className)}>
+    <path d="m9 18 6-6-6-6" />
+  </svg>
+);
+
+export const LastPlyIcon: React.FC<IconProps> = ({ size = 14, className }) => (
+  <svg {...baseSvgProps(size, className)}>
+    <path d="M18 5v14" />
+    <path d="m6 6 7 6-7 6V6Z" />
+  </svg>
+);
+
+export const CheckCircleIcon: React.FC<IconProps> = ({
+  size = 16,
+  className,
+}) => (
+  <svg {...baseSvgProps(size, className)}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="m9 12 2 2 4-4" />
+  </svg>
+);
+
+export const CloseIcon: React.FC<IconProps> = ({ size = 14, className }) => (
+  <svg {...baseSvgProps(size, className)}>
+    <path d="M18 6 6 18" />
+    <path d="m6 6 12 12" />
+  </svg>
+);
