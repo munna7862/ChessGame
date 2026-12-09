@@ -1,4 +1,13 @@
-import type { Move, PieceType } from "../../domain/chess/types";
+import { createChessAdapter } from "../../domain/chess/adapters/chessJsAdapter";
+import { FEN_START_POSITION, validateFen } from "../../domain/chess/fen";
+import type { ChessGame } from "../../domain/chess/ports";
+import type {
+  Move,
+  PieceType,
+  Position,
+  Square,
+} from "../../domain/chess/types";
+import type { LastMoveState } from "../board/types";
 import type { CapturedPieces } from "./types";
 
 export const PIECE_VALUES: Record<PieceType, number> = Object.freeze({
@@ -116,4 +125,118 @@ export function groupMovesIntoPairs(history: readonly Move[]): MovePair[] {
   }
 
   return pairs;
+}
+
+export interface PlySnapshot {
+  readonly plyIndex: number;
+  readonly position: Position;
+  readonly lastMove: LastMoveState | null;
+  readonly checkSquare: Square | null;
+  readonly isCheckmate: boolean;
+}
+
+function findCheckKingSquare(position: Position): Square | null {
+  if (!position.isCheck) {
+    return null;
+  }
+  for (let rankIdx = 0; rankIdx < 8; rankIdx += 1) {
+    for (let fileIdx = 0; fileIdx < 8; fileIdx += 1) {
+      const piece = position.board[rankIdx]?.[fileIdx];
+      if (piece && piece.type === "k" && piece.color === position.turn) {
+        const fileChar = String.fromCharCode(97 + fileIdx);
+        const rankChar = String(8 - rankIdx);
+        return `${fileChar}${rankChar}` as Square;
+      }
+    }
+  }
+  return null;
+}
+
+function createSafeChessAdapter(fen: string): ChessGame {
+  const trimmed = fen.trim();
+  if (trimmed && validateFen(trimmed).isValid) {
+    try {
+      return createChessAdapter(trimmed);
+    } catch {
+      return createChessAdapter(FEN_START_POSITION);
+    }
+  }
+  return createChessAdapter(FEN_START_POSITION);
+}
+
+function buildSnapshotFromAdapter(
+  adapter: ChessGame,
+  plyIndex: number,
+  lastMove: LastMoveState | null
+): PlySnapshot {
+  const position = adapter.getPosition();
+  const status = adapter.getStatus();
+  return {
+    plyIndex,
+    position,
+    lastMove,
+    checkSquare: findCheckKingSquare(position),
+    isCheckmate: status.state === "checkmate",
+  };
+}
+
+/**
+ * Reconstructs a read-only board Position and LastMoveState snapshot for any historical ply
+ * (-1 = initial position, 0..N-1 = state after move[plyIndex]) via the domain ChessGame adapter.
+ */
+export function derivePositionAtPly(
+  moveHistory: readonly Move[],
+  initialFen: string | undefined,
+  plyIndex: number
+): PlySnapshot {
+  const resolvedStartFen =
+    initialFen?.trim() || moveHistory[0]?.beforeFen || FEN_START_POSITION;
+
+  if (moveHistory.length === 0) {
+    const adapter = createSafeChessAdapter(resolvedStartFen);
+    return buildSnapshotFromAdapter(adapter, -1, null);
+  }
+
+  const normalizedInput = Number.isFinite(plyIndex)
+    ? Math.trunc(plyIndex)
+    : moveHistory.length - 1;
+  const effectivePly = Math.max(
+    -1,
+    Math.min(moveHistory.length - 1, normalizedInput)
+  );
+
+  if (effectivePly === -1) {
+    const adapter = createSafeChessAdapter(resolvedStartFen);
+    return buildSnapshotFromAdapter(adapter, -1, null);
+  }
+
+  const targetMove = moveHistory[effectivePly]!;
+  const lastMove: LastMoveState = {
+    from: targetMove.from,
+    to: targetMove.to,
+    isCapture: Boolean(targetMove.captured || targetMove.isEnPassant),
+    san: targetMove.san,
+  };
+
+  if (targetMove.afterFen && validateFen(targetMove.afterFen).isValid) {
+    try {
+      const adapter = createChessAdapter(targetMove.afterFen);
+      return buildSnapshotFromAdapter(adapter, effectivePly, lastMove);
+    } catch {
+      // Fallback to sequential replay if afterFen fails adapter initialization
+    }
+  }
+
+  const replayAdapter = createSafeChessAdapter(resolvedStartFen);
+  for (let i = 0; i <= effectivePly; i += 1) {
+    const move = moveHistory[i];
+    if (!move) break;
+    replayAdapter.makeMove({
+      from: move.from,
+      to: move.to,
+      promotion: move.promotion,
+    });
+  }
+
+  return buildSnapshotFromAdapter(replayAdapter, effectivePly, lastMove);
 }

@@ -1,5 +1,6 @@
 import React, { useState, useRef, useCallback, useMemo } from "react";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
+import { useOptionalToast } from "../../components/toastContext";
 import { validateFen } from "../../domain/chess/fen";
 import { FenFileService } from "../../domain/persistence/FenFileService";
 import { STANDARD_FEN_PRESETS } from "./fenPresets";
@@ -31,6 +32,7 @@ const FenModalContent: React.FC<FenModalContentProps> = ({
 }) => {
   const [defaultFileService] = useState(() => new FenFileService());
   const fileService = injectedFileService ?? defaultFileService;
+  const { showToast } = useOptionalToast();
 
   const [inputFen, setInputFen] = useState<string>(currentFen);
   const [copyCurrentFeedback, setCopyCurrentFeedback] =
@@ -83,18 +85,20 @@ const FenModalContent: React.FC<FenModalContentProps> = ({
     const success = await fileService.copyToClipboard(currentFen);
     if (success) {
       setCopyCurrentFeedback(true);
+      showToast("FEN copied to clipboard.", { variant: "success" });
       setTimeout(() => setCopyCurrentFeedback(false), 2000);
     }
-  }, [fileService, currentFen]);
+  }, [fileService, currentFen, showToast]);
 
   const handleCopyInputFen = useCallback(async () => {
     if (!inputFen.trim()) return;
     const success = await fileService.copyToClipboard(inputFen.trim());
     if (success) {
       setCopyInputFeedback(true);
+      showToast("FEN copied to clipboard.", { variant: "success" });
       setTimeout(() => setCopyInputFeedback(false), 2000);
     }
-  }, [fileService, inputFen]);
+  }, [fileService, inputFen, showToast]);
 
   const handlePasteFromClipboard = useCallback(async () => {
     const text = await fileService.readFromClipboard();
@@ -114,9 +118,10 @@ const FenModalContent: React.FC<FenModalContentProps> = ({
     const success = fileService.downloadFenFile(filename, inputFen.trim());
     if (success) {
       setDownloadFeedback(true);
+      showToast("FEN file exported.", { variant: "success" });
       setTimeout(() => setDownloadFeedback(false), 2000);
     }
-  }, [fileService, validation.isValid, inputFen]);
+  }, [fileService, validation.isValid, inputFen, showToast]);
 
   const handleSelectPreset = (fen: string) => {
     setInputFen(fen);

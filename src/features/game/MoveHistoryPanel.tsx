@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import type { Move } from "../../domain/chess/types";
 import type { PieceSet } from "../../domain/persistence/schema";
 import type { CapturedPieces, PlayerConfig } from "./types";
@@ -7,6 +7,12 @@ import {
   calculateMaterialAdvantage,
 } from "./moveHistoryUtils";
 import { CapturedPiecesView } from "./CapturedPiecesView";
+import {
+  FirstPlyIcon,
+  LastPlyIcon,
+  NextPlyIcon,
+  PrevPlyIcon,
+} from "../../components/icons/AppIcons";
 import "./MoveHistoryPanel.css";
 
 export interface MoveHistoryPanelProps {
@@ -19,8 +25,10 @@ export interface MoveHistoryPanelProps {
         readonly b: PlayerConfig;
       }
     | undefined;
-  readonly activePlyIndex?: number | undefined;
+  readonly activePlyIndex?: number | null | undefined;
+  readonly isReviewingHistory?: boolean | undefined;
   readonly onSelectMove?: ((plyIndex: number) => void) | undefined;
+  readonly onJumpToLive?: (() => void) | undefined;
   readonly className?: string | undefined;
 }
 
@@ -30,7 +38,9 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
   pieceSet = "standard",
   players,
   activePlyIndex,
+  isReviewingHistory = false,
   onSelectMove,
+  onJumpToLive,
   className = "",
 }) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -38,14 +48,69 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
 
   const movePairs = groupMovesIntoPairs(moveHistory);
   const totalMoves = moveHistory.length;
-  const currentPly = activePlyIndex ?? (totalMoves > 0 ? totalMoves - 1 : -1);
+  const currentPly =
+    activePlyIndex !== undefined && activePlyIndex !== null
+      ? activePlyIndex
+      : totalMoves > 0
+        ? totalMoves - 1
+        : -1;
+  const isAtStart = totalMoves === 0 || currentPly <= -1;
+  const isAtLive = totalMoves === 0 || currentPly >= totalMoves - 1;
 
   const materialBalance = capturedPieces
     ? calculateMaterialAdvantage(capturedPieces)
     : null;
 
-  // Auto-scroll to the latest move row whenever new moves are added
+  const handleJumpLive = useCallback(() => {
+    if (onJumpToLive) {
+      onJumpToLive();
+    } else if (totalMoves > 0) {
+      onSelectMove?.(totalMoves - 1);
+    }
+  }, [onJumpToLive, onSelectMove, totalMoves]);
+
+  const handlePanelKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLElement>) => {
+      if (totalMoves === 0) return;
+
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        e.stopPropagation();
+        if (currentPly > -1) {
+          onSelectMove?.(currentPly - 1);
+        }
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        e.stopPropagation();
+        if (currentPly < totalMoves - 1) {
+          onSelectMove?.(currentPly + 1);
+        }
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        e.stopPropagation();
+        if (currentPly > -1) {
+          onSelectMove?.(-1);
+        }
+      } else if (e.key === "End") {
+        e.preventDefault();
+        e.stopPropagation();
+        if (currentPly < totalMoves - 1) {
+          handleJumpLive();
+        }
+      }
+    },
+    [totalMoves, currentPly, onSelectMove, handleJumpLive]
+  );
+
+  // Auto-scroll to the active move row (or top when inspecting start position)
   useEffect(() => {
+    if (currentPly < 0) {
+      if (scrollContainerRef.current) {
+        scrollContainerRef.current.scrollTop = 0;
+      }
+      return;
+    }
+
     if (
       activeRowRef.current &&
       typeof activeRowRef.current.scrollIntoView === "function"
@@ -69,17 +134,95 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
       data-testid="move-history-panel"
       role="region"
       aria-label="Move history and game review"
+      onKeyDown={handlePanelKeyDown}
     >
       <div className="move-history-panel__header">
         <div className="move-history-panel__title-row">
           <h2 className="move-history-panel__title">Move History</h2>
-          <span
-            className="move-history-panel__count-badge"
-            data-testid="move-count-badge"
-          >
-            {totalMoves} {totalMoves === 1 ? "ply" : "plies"}
-          </span>
+          <div className="move-history-panel__header-actions">
+            <div
+              className="move-history-panel__transport"
+              data-testid="move-history-transport"
+              role="toolbar"
+              aria-label="Move history playback controls"
+            >
+              <button
+                type="button"
+                className="move-history-panel__transport-btn"
+                data-testid="btn-history-start"
+                aria-label="Jump to start position"
+                title="Start position (Home)"
+                disabled={isAtStart}
+                onClick={() => onSelectMove?.(-1)}
+              >
+                <FirstPlyIcon size={14} />
+              </button>
+              <button
+                type="button"
+                className="move-history-panel__transport-btn"
+                data-testid="btn-history-prev"
+                aria-label="Previous move"
+                title="Previous move (Left Arrow)"
+                disabled={isAtStart}
+                onClick={() => onSelectMove?.(Math.max(-1, currentPly - 1))}
+              >
+                <PrevPlyIcon size={14} />
+              </button>
+              <button
+                type="button"
+                className="move-history-panel__transport-btn"
+                data-testid="btn-history-next"
+                aria-label="Next move"
+                title="Next move (Right Arrow)"
+                disabled={isAtLive}
+                onClick={() =>
+                  onSelectMove?.(Math.min(totalMoves - 1, currentPly + 1))
+                }
+              >
+                <NextPlyIcon size={14} />
+              </button>
+              <button
+                type="button"
+                className="move-history-panel__transport-btn"
+                data-testid="btn-history-live"
+                aria-label="Jump to live position"
+                title="Live position (End)"
+                disabled={isAtLive}
+                onClick={handleJumpLive}
+              >
+                <LastPlyIcon size={14} />
+              </button>
+            </div>
+            <span
+              className="move-history-panel__count-badge"
+              data-testid="move-count-badge"
+            >
+              {totalMoves} {totalMoves === 1 ? "ply" : "plies"}
+            </span>
+          </div>
         </div>
+
+        {isReviewingHistory && (
+          <div
+            className="move-history-panel__review-banner"
+            data-testid="history-review-banner"
+            role="status"
+          >
+            <span className="move-history-panel__review-label">
+              {currentPly < 0
+                ? "Reviewing start position"
+                : `Reviewing ply ${currentPly + 1} of ${totalMoves}`}
+            </span>
+            <button
+              type="button"
+              className="move-history-panel__jump-live-btn"
+              data-testid="btn-jump-to-live"
+              onClick={handleJumpLive}
+            >
+              Jump to Live
+            </button>
+          </div>
+        )}
 
         {capturedPieces && (
           <div

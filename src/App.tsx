@@ -1,11 +1,19 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
-import type { Color, Move } from "./domain/chess/types";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+} from "react";
+import type { Color, Move, Square } from "./domain/chess/types";
 import type { TimeProvider } from "./domain/clock/types";
 import { PersistenceService } from "./domain/persistence/PersistenceService";
 import { Header } from "./components/Header";
 import { AboutModal } from "./components/AboutModal";
 import { ConfirmationModal } from "./components/ConfirmationModal";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { ToastProvider } from "./components/Toast";
+import { useToast } from "./components/toastContext";
 import {
   Board,
   useBoardInteraction,
@@ -13,6 +21,7 @@ import {
   useGlobalShortcuts,
   ShortcutsModal,
   type BoardOrientation,
+  type LegalDestination,
 } from "./features/board";
 import { useEngineOpponent, EngineErrorBanner } from "./features/engine";
 import { useClock } from "./features/clock";
@@ -29,6 +38,7 @@ import {
   PgnExportModal,
   FenModal,
   calculateMaterialAdvantage,
+  derivePositionAtPly,
   type ResolvedNewGameSession,
   type NewGameConfigOptions,
 } from "./features/game";
@@ -52,11 +62,14 @@ interface AppContentProps {
   readonly activePersistenceService: PersistenceService;
 }
 
+const EMPTY_LEGAL_DESTS: ReadonlyMap<Square, LegalDestination> = new Map();
+
 const AppContent: React.FC<AppContentProps> = ({
   timeProvider,
   activePersistenceService,
 }) => {
   const { settings, setReducedMotion } = useSettings();
+  const { showToast } = useToast();
 
   const {
     sessionState,
@@ -92,7 +105,13 @@ const AppContent: React.FC<AppContentProps> = ({
   const [isAboutModalOpen, setIsAboutModalOpen] = useState<boolean>(false);
   const [hasDismissedResultModal, setHasDismissedResultModal] =
     useState<boolean>(false);
+  const [reviewPlyIndex, setReviewPlyIndex] = useState<number | null>(null);
+  const reviewPlyIndexRef = useRef<number | null>(null);
   const { prefersReducedMotion, toggleReducedMotion } = useReducedMotion();
+
+  useEffect(() => {
+    reviewPlyIndexRef.current = reviewPlyIndex;
+  }, [reviewPlyIndex]);
 
   const cancelThinkingRef = useRef<() => Promise<void>>(() =>
     Promise.resolve()
@@ -223,6 +242,18 @@ const AppContent: React.FC<AppContentProps> = ({
     const prevCount = prevMoveCountRef.current;
     prevMoveCountRef.current = currentCount;
 
+    if (currentCount !== prevCount && reviewPlyIndexRef.current !== null) {
+      setReviewPlyIndex(null);
+      if (currentCount > prevCount) {
+        showToast("New move played — returned to live position.", {
+          variant: "info",
+        });
+        setAnnouncementRef.current(
+          "New move played. Returned to live board position."
+        );
+      }
+    }
+
     if (sessionState.isGameOver) {
       clock.pauseClock();
       return;
@@ -277,6 +308,7 @@ const AppContent: React.FC<AppContentProps> = ({
     sessionState.timeControl,
     sessionState.status,
     clock,
+    showToast,
   ]);
 
   // Automatically keep lastMove in sync with authoritative session move history
@@ -309,6 +341,7 @@ const AppContent: React.FC<AppContentProps> = ({
     orientation,
     setOrientation,
     onGameRestored: (restoredSnapshot) => {
+      setReviewPlyIndex(null);
       handlePromotionCancel();
       clearSelection(false);
       resetLastMove();
@@ -320,18 +353,66 @@ const AppContent: React.FC<AppContentProps> = ({
     },
   });
 
-  const position = sessionState.position;
+  const totalPlies = sessionState.moveHistory.length;
+  const isReviewingHistory =
+    reviewPlyIndex !== null &&
+    totalPlies > 0 &&
+    reviewPlyIndex < totalPlies - 1;
+
+  const reviewSnapshot = useMemo(() => {
+    if (!isReviewingHistory || reviewPlyIndex === null) {
+      return null;
+    }
+    const initialFen = sessionState.moveHistory[0]?.beforeFen;
+    return derivePositionAtPly(
+      sessionState.moveHistory,
+      initialFen,
+      reviewPlyIndex
+    );
+  }, [isReviewingHistory, reviewPlyIndex, sessionState.moveHistory]);
+
+  const position = reviewSnapshot
+    ? reviewSnapshot.position
+    : sessionState.position;
+  const displayLastMove = reviewSnapshot ? reviewSnapshot.lastMove : lastMove;
+  const displayCheckSquare = reviewSnapshot
+    ? reviewSnapshot.checkSquare
+    : checkSquare;
+  const displayIsCheckmate = reviewSnapshot
+    ? reviewSnapshot.isCheckmate
+    : isCheckmate;
   const isResultModalOpen = sessionState.isGameOver && !hasDismissedResultModal;
 
-  const toggleOrientation = () => {
-    setOrientation((prev) => {
-      const next = prev === "w" ? "b" : "w";
-      setAnnouncement(
-        `Board flipped to ${next === "w" ? "White" : "Black"} perspective.`
-      );
-      return next;
+  const handleSelectMove = useCallback(
+    (plyIndex: number) => {
+      if (sessionState.moveHistory.length === 0) {
+        setReviewPlyIndex(null);
+        return;
+      }
+      if (plyIndex >= sessionState.moveHistory.length - 1) {
+        setReviewPlyIndex(null);
+        return;
+      }
+      clearSelection(false);
+      handlePromotionCancel();
+      setReviewPlyIndex(Math.max(-1, plyIndex));
+    },
+    [sessionState.moveHistory.length, clearSelection, handlePromotionCancel]
+  );
+
+  const handleJumpToLive = useCallback(() => {
+    setReviewPlyIndex(null);
+  }, []);
+
+  const toggleOrientation = useCallback(() => {
+    const next: BoardOrientation = orientation === "w" ? "b" : "w";
+    setOrientation(next);
+    const perspectiveLabel = next === "w" ? "White" : "Black";
+    setAnnouncement(`Board flipped to ${perspectiveLabel} perspective.`);
+    showToast(`Board flipped to ${perspectiveLabel} perspective.`, {
+      variant: "info",
     });
-  };
+  }, [orientation, setAnnouncement, showToast]);
 
   const handleOpenNewGame = () => {
     setNewGameInitialValues(undefined);
@@ -344,6 +425,7 @@ const AppContent: React.FC<AppContentProps> = ({
 
   const handleStartNewGame = (resolved: ResolvedNewGameSession) => {
     void cancelThinking();
+    setReviewPlyIndex(null);
     resetGame(resolved.config);
     clock.resetClock(resolved.config.timeControl);
     handlePromotionCancel();
@@ -364,6 +446,7 @@ const AppContent: React.FC<AppContentProps> = ({
       void cancelThinking();
       const res = loadFen(fen);
       if (res.success) {
+        setReviewPlyIndex(null);
         handlePromotionCancel();
         clearSelection(false);
         resetLastMove();
@@ -373,6 +456,7 @@ const AppContent: React.FC<AppContentProps> = ({
         setIsResignModalOpen(false);
         setHasDismissedResultModal(false);
         setAnnouncement("Position loaded from FEN.");
+        showToast("Position loaded from FEN.", { variant: "success" });
       }
     },
     [
@@ -384,6 +468,7 @@ const AppContent: React.FC<AppContentProps> = ({
       clock,
       sessionState.timeControl,
       setAnnouncement,
+      showToast,
     ]
   );
 
@@ -411,6 +496,8 @@ const AppContent: React.FC<AppContentProps> = ({
     if (sessionState.moveHistory.length === 0 || sessionState.isGameOver) {
       return;
     }
+
+    setReviewPlyIndex(null);
 
     if (isEngineThinking) {
       void cancelThinking();
@@ -447,6 +534,7 @@ const AppContent: React.FC<AppContentProps> = ({
 
   const handleConfirmRestart = () => {
     void cancelThinking();
+    setReviewPlyIndex(null);
     resetGame({
       mode: sessionState.mode,
       players: sessionState.players,
@@ -518,6 +606,7 @@ const AppContent: React.FC<AppContentProps> = ({
       void cancelThinking();
       const res = importPgnGame(pgn, options);
       if (res.success) {
+        setReviewPlyIndex(null);
         handlePromotionCancel();
         clearSelection(false);
         resetLastMove();
@@ -532,6 +621,7 @@ const AppContent: React.FC<AppContentProps> = ({
         setAnnouncement(
           `Game imported: ${res.data.whiteName} vs ${res.data.blackName} (${res.data.moveCount} plies).`
         );
+        showToast("Position loaded from PGN.", { variant: "success" });
       }
     },
     [
@@ -543,14 +633,16 @@ const AppContent: React.FC<AppContentProps> = ({
       clock,
       sessionState.timeControl,
       setAnnouncement,
+      showToast,
     ]
   );
 
-  const turnLabel = isEngineThinking
-    ? `${sessionState.players[position.turn].name} is thinking...`
-    : position.turn === "w"
-      ? "White to move"
-      : "Black to move";
+  const turnLabel =
+    isEngineThinking && !isReviewingHistory
+      ? `${sessionState.players[position.turn].name} is thinking...`
+      : position.turn === "w"
+        ? "White to move"
+        : "Black to move";
 
   const topPlayer =
     orientation === "w" ? sessionState.players.b : sessionState.players.w;
@@ -612,13 +704,14 @@ const AppContent: React.FC<AppContentProps> = ({
     isShortcutsModalOpen ||
     isAboutModalOpen;
 
-  const hasCriticalStatus =
-    (gameStatus.isCheck &&
-      gameStatus.state !== "checkmate" &&
-      !gameStatus.isOver) ||
-    gameStatus.state === "checkmate" ||
-    gameStatus.state === "resigned" ||
-    gameStatus.inDraw;
+  const hasCriticalStatus = isReviewingHistory
+    ? position.isCheck || displayIsCheckmate
+    : (gameStatus.isCheck &&
+        gameStatus.state !== "checkmate" &&
+        !gameStatus.isOver) ||
+      gameStatus.state === "checkmate" ||
+      gameStatus.state === "resigned" ||
+      gameStatus.inDraw;
 
   useGlobalShortcuts({
     enabled: !isAnyModalOpen,
@@ -682,53 +775,80 @@ const AppContent: React.FC<AppContentProps> = ({
               >
                 {turnLabel}
               </span>
-              {gameStatus.isCheck &&
-                gameStatus.state !== "checkmate" &&
-                !gameStatus.isOver && (
-                  <span className="check-badge" data-testid="check-indicator">
-                    Check!
-                  </span>
-                )}
-              {gameStatus.state === "checkmate" && (
-                <span className="check-badge" data-testid="checkmate-indicator">
-                  Checkmate! {gameStatus.winner === "w" ? "White" : "Black"}{" "}
-                  wins
-                </span>
-              )}
-              {gameStatus.state === "resigned" && (
-                <span
-                  className="check-badge"
-                  data-testid="resignation-indicator"
-                >
-                  {gameStatus.winner === "w"
-                    ? sessionState.players.b.name
-                    : sessionState.players.w.name}{" "}
-                  Resigned ·{" "}
-                  {gameStatus.winner === "w"
-                    ? sessionState.players.w.name
-                    : sessionState.players.b.name}{" "}
-                  Wins
-                </span>
-              )}
-              {gameStatus.inDraw && (
-                <span className="check-badge" data-testid="draw-indicator">
-                  Draw ({gameStatus.drawReason ?? "draw"})
-                </span>
+              {isReviewingHistory ? (
+                <>
+                  {position.isCheck && !displayIsCheckmate && (
+                    <span className="check-badge" data-testid="check-indicator">
+                      Check!
+                    </span>
+                  )}
+                  {displayIsCheckmate && (
+                    <span
+                      className="check-badge"
+                      data-testid="checkmate-indicator"
+                    >
+                      Checkmate! {position.turn === "w" ? "Black" : "White"}{" "}
+                      wins
+                    </span>
+                  )}
+                </>
+              ) : (
+                <>
+                  {gameStatus.isCheck &&
+                    gameStatus.state !== "checkmate" &&
+                    !gameStatus.isOver && (
+                      <span
+                        className="check-badge"
+                        data-testid="check-indicator"
+                      >
+                        Check!
+                      </span>
+                    )}
+                  {gameStatus.state === "checkmate" && (
+                    <span
+                      className="check-badge"
+                      data-testid="checkmate-indicator"
+                    >
+                      Checkmate! {gameStatus.winner === "w" ? "White" : "Black"}{" "}
+                      wins
+                    </span>
+                  )}
+                  {gameStatus.state === "resigned" && (
+                    <span
+                      className="check-badge"
+                      data-testid="resignation-indicator"
+                    >
+                      {gameStatus.winner === "w"
+                        ? sessionState.players.b.name
+                        : sessionState.players.w.name}{" "}
+                      Resigned ·{" "}
+                      {gameStatus.winner === "w"
+                        ? sessionState.players.w.name
+                        : sessionState.players.b.name}{" "}
+                      Wins
+                    </span>
+                  )}
+                  {gameStatus.inDraw && (
+                    <span className="check-badge" data-testid="draw-indicator">
+                      Draw ({gameStatus.drawReason ?? "draw"})
+                    </span>
+                  )}
+                </>
               )}
             </div>
 
             <div className="status-group">
-              {lastMove && (
+              {displayLastMove && (
                 <span
                   className="last-move-indicator"
                   data-testid="last-move-indicator"
                 >
-                  Last: {lastMove.from} → {lastMove.to}
-                  {lastMove.san ? ` (${lastMove.san})` : ""}
+                  Last: {displayLastMove.from} → {displayLastMove.to}
+                  {displayLastMove.san ? ` (${displayLastMove.san})` : ""}
                 </span>
               )}
 
-              {selectedSquare && (
+              {!isReviewingHistory && selectedSquare && (
                 <span
                   className="selected-square-indicator"
                   data-testid="selected-square-indicator"
@@ -776,13 +896,15 @@ const AppContent: React.FC<AppContentProps> = ({
             id="main-chessboard"
             orientation={orientation}
             position={position}
-            selectedSquare={selectedSquare}
+            selectedSquare={isReviewingHistory ? null : selectedSquare}
             focusedSquare={focusedSquare}
-            legalDestinations={legalDestinations}
-            lastMove={lastMove}
-            checkSquare={checkSquare}
-            isCheckmate={isCheckmate}
-            pendingPromotion={pendingPromotion}
+            legalDestinations={
+              isReviewingHistory ? EMPTY_LEGAL_DESTS : legalDestinations
+            }
+            lastMove={displayLastMove}
+            checkSquare={displayCheckSquare}
+            isCheckmate={displayIsCheckmate}
+            pendingPromotion={isReviewingHistory ? null : pendingPromotion}
             onPromotionSelect={handlePromotionSelect}
             onPromotionCancel={handlePromotionCancel}
             onClearSelection={clearSelection}
@@ -794,7 +916,7 @@ const AppContent: React.FC<AppContentProps> = ({
             showLegalMoves={settings.showLegalMoves}
             showLastMove={settings.showLastMove}
             reducedMotion={settings.reducedMotion || prefersReducedMotion}
-            disabled={isGameOver || isInputDisabled}
+            disabled={isGameOver || isInputDisabled || isReviewingHistory}
             onSquareClick={handleSquareClick}
             onPieceDrop={handlePieceDrop}
           />
@@ -866,6 +988,10 @@ const AppContent: React.FC<AppContentProps> = ({
             capturedPieces={sessionState.capturedPieces}
             pieceSet={settings.pieceSet}
             players={sessionState.players}
+            activePlyIndex={isReviewingHistory ? reviewPlyIndex : undefined}
+            isReviewingHistory={isReviewingHistory}
+            onSelectMove={handleSelectMove}
+            onJumpToLive={handleJumpToLive}
           />
         </div>
 
@@ -998,6 +1124,20 @@ const AppContent: React.FC<AppContentProps> = ({
   );
 };
 
+const AppToastShell: React.FC<{ readonly children: React.ReactNode }> = ({
+  children,
+}) => {
+  const { settings } = useSettings();
+  const { prefersReducedMotion } = useReducedMotion();
+  return (
+    <ToastProvider
+      reducedMotion={settings.reducedMotion || prefersReducedMotion}
+    >
+      {children}
+    </ToastProvider>
+  );
+};
+
 export const App: React.FC<AppProps> = ({
   timeProvider,
   persistenceService,
@@ -1013,10 +1153,12 @@ export const App: React.FC<AppProps> = ({
         persistenceService={activePersistenceService}
         service={settingsService}
       >
-        <AppContent
-          timeProvider={timeProvider}
-          activePersistenceService={activePersistenceService}
-        />
+        <AppToastShell>
+          <AppContent
+            timeProvider={timeProvider}
+            activePersistenceService={activePersistenceService}
+          />
+        </AppToastShell>
       </SettingsProvider>
     </ErrorBoundary>
   );

@@ -150,4 +150,86 @@ describe("MoveHistoryPanel Component (TC-HIST-01 to TC-HIST-10, TC-CAPT-01 to TC
     ).toHaveTextContent("+5");
     expect(screen.queryByTestId("history-captured-b-advantage")).toBeNull();
   });
+
+  it("TC-P12S04-03: renders transport controls (|< < > >|) with boundary disabling and keyboard scrubbing", () => {
+    const handleSelect = vi.fn();
+    const handleJumpToLive = vi.fn();
+
+    const { rerender } = render(
+      <MoveHistoryPanel
+        moveHistory={sampleMoves}
+        players={defaultPlayers}
+        onSelectMove={handleSelect}
+        onJumpToLive={handleJumpToLive}
+      />
+    );
+
+    // At live position (ply 4): start/prev enabled, next/live disabled
+    expect(screen.getByTestId("btn-history-start")).toBeEnabled();
+    expect(screen.getByTestId("btn-history-prev")).toBeEnabled();
+    expect(screen.getByTestId("btn-history-next")).toBeDisabled();
+    expect(screen.getByTestId("btn-history-live")).toBeDisabled();
+
+    fireEvent.click(screen.getByTestId("btn-history-prev"));
+    expect(handleSelect).toHaveBeenCalledWith(3);
+
+    fireEvent.click(screen.getByTestId("btn-history-start"));
+    expect(handleSelect).toHaveBeenCalledWith(-1);
+
+    // Keyboard ArrowLeft and Home from live
+    const panel = screen.getByTestId("move-history-panel");
+    fireEvent.keyDown(panel, { key: "ArrowLeft" });
+    expect(handleSelect).toHaveBeenCalledWith(3);
+    fireEvent.keyDown(panel, { key: "Home" });
+    expect(handleSelect).toHaveBeenCalledWith(-1);
+
+    // Reviewing at start position (ply -1): start/prev disabled, next/live enabled
+    rerender(
+      <MoveHistoryPanel
+        moveHistory={sampleMoves}
+        players={defaultPlayers}
+        activePlyIndex={-1}
+        isReviewingHistory={true}
+        onSelectMove={handleSelect}
+        onJumpToLive={handleJumpToLive}
+      />
+    );
+
+    expect(screen.getByTestId("btn-history-start")).toBeDisabled();
+    expect(screen.getByTestId("btn-history-prev")).toBeDisabled();
+    expect(screen.getByTestId("btn-history-next")).toBeEnabled();
+    expect(screen.getByTestId("btn-history-live")).toBeEnabled();
+
+    fireEvent.click(screen.getByTestId("btn-history-next"));
+    expect(handleSelect).toHaveBeenCalledWith(0);
+
+    fireEvent.keyDown(panel, { key: "ArrowRight" });
+    expect(handleSelect).toHaveBeenCalledWith(0);
+
+    fireEvent.keyDown(panel, { key: "End" });
+    expect(handleJumpToLive).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByTestId("btn-history-live"));
+    expect(handleJumpToLive).toHaveBeenCalledTimes(2);
+  });
+
+  it("TC-P12S04-04: displays Reviewing banner and Jump to Live button when inspecting historical ply", () => {
+    const handleJumpToLive = vi.fn();
+
+    render(
+      <MoveHistoryPanel
+        moveHistory={sampleMoves}
+        players={defaultPlayers}
+        activePlyIndex={1}
+        isReviewingHistory={true}
+        onJumpToLive={handleJumpToLive}
+      />
+    );
+
+    const banner = screen.getByTestId("history-review-banner");
+    expect(banner).toHaveTextContent("Reviewing ply 2 of 5");
+
+    fireEvent.click(screen.getByTestId("btn-jump-to-live"));
+    expect(handleJumpToLive).toHaveBeenCalledTimes(1);
+  });
 });

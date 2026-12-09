@@ -72,4 +72,75 @@ test.describe("ChessForge Move History & Captured Pieces E2E", () => {
     const whiteAdvantage = page.getByTestId("captured-tray-w-advantage");
     await expect(whiteAdvantage).toHaveText("+1");
   });
+
+  test("TC-P12S04-08: scrubs historical plies via transport controls, enforces read-only board guard, shows toast on flip, and preserves 1200x800 zero-scroll", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1200, height: 800 });
+
+    // Play 1. e4 e5 2. Nf3
+    await page.getByTestId("board-square-e2").click();
+    await page.getByTestId("board-square-e4").click();
+    await page.getByTestId("board-square-e7").click();
+    await page.getByTestId("board-square-e5").click();
+    await page.getByTestId("board-square-g1").click();
+    await page.getByTestId("board-square-f3").click();
+
+    // Jump to ply 0 (1. e4) by clicking move cell 0
+    await page.getByTestId("move-cell-0").click();
+    await expect(page.getByTestId("history-review-banner")).toContainText(
+      "Reviewing ply 1 of 3"
+    );
+    await expect(page.getByTestId("chess-board")).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    );
+    await expect(
+      page.getByTestId("board-square-g1").getByTestId("piece-wn")
+    ).toBeVisible();
+
+    // Verify read-only board guard ignores move clicks during review
+    await expect(page.getByTestId("board-square-d7")).toBeDisabled();
+    await page.getByTestId("board-square-d7").click({ force: true });
+    await page.getByTestId("board-square-d5").click({ force: true });
+    await expect(page.getByTestId("move-count-badge")).toHaveText("3 plies");
+
+    // Jump to start position (|<) and step forward (>)
+    await page.getByTestId("btn-history-start").click();
+    await expect(page.getByTestId("history-review-banner")).toContainText(
+      "Reviewing start position"
+    );
+    await expect(
+      page.getByTestId("board-square-e2").getByTestId("piece-wp")
+    ).toBeVisible();
+
+    await page.getByTestId("btn-history-next").click();
+    await expect(page.getByTestId("history-review-banner")).toContainText(
+      "Reviewing ply 1 of 3"
+    );
+
+    // Zero vertical scroll still holds while reviewing history at 1200x800
+    const metrics = await page.evaluate(() => ({
+      scrollHeight: document.documentElement.scrollHeight,
+      innerHeight: window.innerHeight,
+    }));
+    expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.innerHeight);
+
+    // Jump back to live
+    await page.getByTestId("btn-jump-to-live").click();
+    await expect(page.getByTestId("history-review-banner")).toBeHidden();
+    await expect(page.getByTestId("chess-board")).toHaveAttribute(
+      "aria-disabled",
+      "false"
+    );
+    await expect(
+      page.getByTestId("board-square-f3").getByTestId("piece-wn")
+    ).toBeVisible();
+
+    // Trigger Board Flipped toast
+    await page.getByTestId("btn-flip-board").click();
+    await expect(page.getByTestId("toast-container")).toContainText(
+      "Board flipped to Black perspective."
+    );
+  });
 });

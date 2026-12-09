@@ -1,5 +1,6 @@
 import React, { useState, useRef, useCallback, useMemo } from "react";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
+import { useOptionalToast } from "../../components/toastContext";
 import type { PgnTags } from "../../domain/chess/pgn";
 import { PgnFileService } from "../../domain/persistence/PgnFileService";
 import type { PlayerConfig } from "./types";
@@ -29,6 +30,7 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
 }) => {
   const [defaultFileService] = useState(() => new PgnFileService());
   const fileService = injectedFileService ?? defaultFileService;
+  const { showToast } = useOptionalToast();
 
   const [eventName, setEventName] = useState<string>("ChessForge Match");
   const [siteName, setSiteName] = useState<string>("ChessForge Desktop");
@@ -70,9 +72,10 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
     const success = await fileService.copyToClipboard(formattedPgn);
     if (success) {
       setCopiedFeedback(true);
+      showToast("PGN copied to clipboard.", { variant: "success" });
       setTimeout(() => setCopiedFeedback(false), 2000);
     }
-  }, [fileService, formattedPgn]);
+  }, [fileService, formattedPgn, showToast]);
 
   const handleDownloadFile = useCallback(() => {
     const filename = fileService.generateDefaultFilename(
@@ -82,9 +85,10 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
     const success = fileService.downloadPgnFile(filename, formattedPgn);
     if (success) {
       setDownloadFeedback(true);
+      showToast("PGN file exported.", { variant: "success" });
       setTimeout(() => setDownloadFeedback(false), 2000);
     }
-  }, [fileService, players, formattedPgn]);
+  }, [fileService, players, formattedPgn, showToast]);
 
   const handleSelectAll = useCallback(() => {
     textareaRef.current?.select();
