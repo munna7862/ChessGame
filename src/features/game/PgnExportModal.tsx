@@ -4,7 +4,7 @@ import type { PgnTags } from "../../domain/chess/pgn";
 import { PgnFileService } from "../../domain/persistence/PgnFileService";
 import type { PgnEval } from "../../domain/chess/pgnCommentCommands";
 import { parsePgnGameTree } from "../../domain/chess/pgnTree";
-import { pgnTreeHasCommands } from "./pgnAnnotations";
+import { pgnTreeHasCommands, pgnTreeHasSideLines } from "./pgnAnnotations";
 import type { PgnExportOptions, PlayerConfig } from "./types";
 import "./PgnExportModal.css";
 import { useToast } from "../../components/toastContext";
@@ -49,6 +49,7 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
   const [showTagCustomizer, setShowTagCustomizer] = useState<boolean>(false);
   const [includeEvals, setIncludeEvals] = useState<boolean>(false);
   const [plainComments, setPlainComments] = useState<boolean>(false);
+  const [mainLineOnly, setMainLineOnly] = useState<boolean>(false);
   // The export options are for one opening of the dialog: closing it sets
   // them back off, so the next game starts from the full export.
   const [wasOpen, setWasOpen] = useState<boolean>(isOpen);
@@ -57,6 +58,7 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
     if (!isOpen) {
       setIncludeEvals(false);
       setPlainComments(false);
+      setMainLineOnly(false);
     }
   }
   const canIncludeEvals =
@@ -66,8 +68,10 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
 
-  const { formattedPgn, hasCommands } = useMemo(() => {
-    if (!isOpen) return { formattedPgn: "", hasCommands: false };
+  const { formattedPgn, hasCommands, hasSideLines } = useMemo(() => {
+    if (!isOpen) {
+      return { formattedPgn: "", hasCommands: false, hasSideLines: false };
+    }
     const today = new Date();
     const pad = (n: number) => n.toString().padStart(2, "0");
     const dateStr = `${today.getFullYear()}.${pad(today.getMonth() + 1)}.${pad(today.getDate())}`;
@@ -85,14 +89,17 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
     // Only a game whose comments hold commands offers to leave them out.
     const parsed = parsePgnGameTree(raw);
     const withCommands = parsed.success && pgnTreeHasCommands(parsed.data);
+    const withSideLines = parsed.success && pgnTreeHasSideLines(parsed.data);
     const options: PgnExportOptions = {
       ...(includeEvals && canIncludeEvals ? { evaluations } : {}),
       ...(plainComments && withCommands ? { plainComments: true } : {}),
+      ...(mainLineOnly && withSideLines ? { mainLineOnly: true } : {}),
     };
     return {
       formattedPgn:
         Object.keys(options).length > 0 ? onExportPgn(tags, options) : raw,
       hasCommands: withCommands,
+      hasSideLines: withSideLines,
     };
   }, [
     isOpen,
@@ -105,6 +112,7 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
     canIncludeEvals,
     evaluations,
     plainComments,
+    mainLineOnly,
   ]);
 
   // Focus trap & Escape to close
@@ -294,6 +302,20 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
                   Leave out clock times, evaluations and arrows written in
                   comments
                 </span>
+              </label>
+            </div>
+          )}
+
+          {hasSideLines && (
+            <div className="pgn-options-group">
+              <label className="pgn-checkbox-label">
+                <input
+                  type="checkbox"
+                  data-testid="checkbox-export-main-line"
+                  checked={mainLineOnly}
+                  onChange={(e) => setMainLineOnly(e.target.checked)}
+                />
+                <span>Leave out side lines</span>
               </label>
             </div>
           )}

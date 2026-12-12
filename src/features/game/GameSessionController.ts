@@ -39,7 +39,9 @@ import {
   type SideLineTarget,
 } from "./sideLineEditing";
 import {
+  mainLinePgnLine,
   pgnTreeHasCommands,
+  pgnTreeHasSideLines,
   plainPgnLine,
   promoteSideLinePath,
   sideLinePathNodes,
@@ -646,6 +648,8 @@ export class GameSessionController implements IGameSessionController {
    * main-line move's comment gets that evaluation as an `[%eval]` command.
    * With `plainComments`, every `[%…]` command already in the comments is
    * left out first, in side lines too; the comments keep their own words.
+   * With `mainLineOnly`, the side lines are left out and the main line keeps
+   * its own comments and marks.
    */
   public exportPgn(
     tags?: Partial<PgnTags>,
@@ -658,7 +662,8 @@ export class GameSessionController implements IGameSessionController {
       evaluations.length === this.chessGame.getHistory().length &&
       evaluations.some((value) => value !== undefined);
     const plainComments = options?.plainComments === true;
-    if (!writeEvals && !plainComments) {
+    const mainLineOnly = options?.mainLineOnly === true;
+    if (!writeEvals && !plainComments && !mainLineOnly) {
       return pgn;
     }
     const parsed = parsePgnGameTree(pgn);
@@ -668,10 +673,14 @@ export class GameSessionController implements IGameSessionController {
     // Only a game whose comments hold a command has anything to leave out;
     // without one the export stays exactly as it was.
     const stripCommands = plainComments && pgnTreeHasCommands(parsed.data);
-    if (!writeEvals && !stripCommands) {
+    const dropSideLines = mainLineOnly && pgnTreeHasSideLines(parsed.data);
+    if (!writeEvals && !stripCommands && !dropSideLines) {
       return pgn;
     }
     let tree: PgnGameTree = parsed.data;
+    if (dropSideLines) {
+      tree = { ...tree, moves: mainLinePgnLine(tree.moves) };
+    }
     if (stripCommands) {
       tree = {
         ...tree,
