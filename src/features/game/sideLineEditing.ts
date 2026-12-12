@@ -416,3 +416,25 @@ export function setMoveMarkNag(
     return { ...node, nags: mark === null ? others : [mark, ...others] };
   });
 }
+
+/**
+ * The move one step back (-1) or forward (1) from the side-line move at
+ * `path`. Forward stays in the same line; back from a line's first move goes
+ * to the move before the one it replaces. Null when there is no such move.
+ */
+export function sideLineStep(
+  tree: CheckedPgnGameTree,
+  path: string,
+  direction: -1 | 1
+): SideLineTarget | null {
+  const parsed = parsePath(path);
+  if (!parsed || !nodeAt(tree, parsed)) return null;
+  if (direction === -1) return previousTarget(tree, parsed);
+  const last = parsed.segments.at(-1)!;
+  const next: ParsedPath = {
+    ply: parsed.ply,
+    segments: [...parsed.segments.slice(0, -1), [last[0], last[1] + 1]],
+  };
+  const node = nodeAt(tree, next);
+  return node ? { kind: "side", path: formatPath(next), node } : null;
+}
