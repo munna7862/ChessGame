@@ -1,5 +1,8 @@
 import { createChessAdapter } from "../../domain/chess/adapters/chessJsAdapter";
-import { Chess960Adapter } from "../../domain/chess/adapters/chess960Adapter";
+import {
+  Chess960Adapter,
+  requiresChess960Castling,
+} from "../../domain/chess/adapters/chess960Adapter";
 import { createVariantAdapter } from "../../domain/chess/adapters/variantAdapter";
 import {
   type ChessDomainError,
@@ -596,8 +599,27 @@ export class GameSessionController implements IGameSessionController {
    * Load custom FEN position.
    */
   public loadFen(fen: string): Result<void, ChessDomainError> {
-    const result = this.chessGame.loadFen(fen);
+    let result: Result<void, ChessDomainError>;
+    if (requiresChess960Castling(fen.trim())) {
+      // A position whose castling needs Chess960 rules is played as Chess960.
+      try {
+        this.chessGame = new Chess960Adapter(fen.trim());
+        this.variant = "chess960";
+        result = ok(undefined);
+      } catch (e: unknown) {
+        result = err(
+          createDomainError(
+            "INVALID_FEN",
+            e instanceof Error ? e.message : "Invalid Chess960 FEN."
+          )
+        );
+      }
+    } else {
+      result = this.chessGame.loadFen(fen);
+    }
     if (result.success) {
+      // The previous game's move tree does not belong to the new position.
+      this.pgnTree = null;
       this.startedAt = Date.now();
       this.notifyListeners();
     }

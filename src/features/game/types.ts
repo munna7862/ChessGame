@@ -14,6 +14,7 @@ import type { ChessDomainError, Result } from "../../domain/chess/errors";
 import type { PgnResult, PgnTags } from "../../domain/chess/pgn";
 import type { CheckedPgnGameTree } from "../../domain/chess/pgnTree";
 import type { TimeControl } from "../../domain/clock/types";
+import { requiresChess960Castling } from "../../domain/chess/adapters/chess960Adapter";
 import {
   CHESS_VARIANTS,
   chess960StartFen,
@@ -125,9 +126,14 @@ export function resolveNewGameSession(
             options.mode === "human_vs_engine" ? options.difficulty : undefined,
         };
 
-  const variant: GameVariant = options.variant ?? "standard";
   let initialFen = options.initialFen?.trim() || undefined;
-  if (variant === "chess960") {
+  // A custom position whose castling needs Chess960 rules is played as Chess960.
+  const variant: GameVariant =
+    options.variant === "chess960" ||
+    (initialFen !== undefined && requiresChess960Castling(initialFen))
+      ? "chess960"
+      : "standard";
+  if (options.variant === "chess960") {
     const id =
       options.chess960Id !== undefined && isValidChess960Id(options.chess960Id)
         ? options.chess960Id

@@ -1,6 +1,6 @@
 import React, { useState, useRef } from "react";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
-import { validateFen } from "../../domain/chess/fen";
+import { validatePositionFen } from "../../domain/chess/adapters/variantAdapter";
 import {
   CHESS960_POSITION_COUNT,
   chess960BackRank,
@@ -135,7 +135,7 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
       setFenError(null);
       return;
     }
-    const validation = validateFen(value);
+    const validation = validatePositionFen(value);
     if (!validation.isValid) {
       setFenError(validation.error ?? "Invalid FEN position string.");
     } else {
@@ -151,7 +151,7 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
     }
 
     if (variant === "standard" && showCustomFen && customFen.trim()) {
-      const validation = validateFen(customFen);
+      const validation = validatePositionFen(customFen);
       if (!validation.isValid) {
         setFenError(validation.error ?? "Invalid FEN position string.");
         return;
