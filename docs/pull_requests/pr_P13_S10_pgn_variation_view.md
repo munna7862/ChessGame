@@ -24,6 +24,6 @@ No dependency, Tauri, CSP or workflow changes. Side lines are not saved across a
 - `npm run format:check`: PASS
 - `npm run lint`: PASS
 - `npm run typecheck` and `tsc -p tsconfig.e2e.json`: PASS
-- `npm test`: PASS, see PR body for counts, 0 skips
+- `npm test`: PASS, 169 files, 1,260 tests, 0 skips
 - `npm run build`: PASS
 - `npm run test:e2e`: runs in CI (`tests/e2e/pgn-variations.spec.ts`)
