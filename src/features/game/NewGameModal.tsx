@@ -1,6 +1,12 @@
 import React, { useState, useRef } from "react";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import { validateFen } from "../../domain/chess/fen";
+import {
+  CHESS960_POSITION_COUNT,
+  chess960BackRank,
+  randomChess960Id,
+} from "../../domain/chess/chess960";
+import { parseChess960IdInput } from "./chess960Options";
 import type { TimeControl } from "../../domain/clock/types";
 import { TIME_CONTROL_PRESETS } from "../../domain/clock/timeControl";
 import { TimeControlSelector } from "../clock/TimeControlSelector";
@@ -11,12 +17,29 @@ import {
 } from "../engine";
 import type {
   GameMode,
+  GameVariant,
   NewGameConfigOptions,
   PlayerColorChoice,
   ResolvedNewGameSession,
 } from "./types";
 import { resolveNewGameSession } from "./types";
 import "./NewGameModal.css";
+
+const WHITE_PIECE_SYMBOLS: Readonly<Record<string, string>> = {
+  K: "♔",
+  Q: "♕",
+  R: "♖",
+  B: "♗",
+  N: "♘",
+};
+
+const PIECE_NAMES: Readonly<Record<string, string>> = {
+  K: "king",
+  Q: "queen",
+  R: "rook",
+  B: "bishop",
+  N: "knight",
+};
 
 export interface NewGameModalProps {
   readonly isOpen: boolean;
@@ -67,6 +90,19 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
     initialValues?.initialFen ?? ""
   );
   const [fenError, setFenError] = useState<string | null>(null);
+  const [variant, setVariant] = useState<GameVariant>(
+    initialValues?.variant ?? "standard"
+  );
+  const [chess960IdInput, setChess960IdInput] = useState<string>(
+    initialValues?.chess960Id !== undefined
+      ? String(initialValues.chess960Id)
+      : ""
+  );
+  const parsedChess960Id = parseChess960IdInput(chess960IdInput);
+  const chess960IdError =
+    variant === "chess960" && parsedChess960Id === "invalid"
+      ? `Enter a position number from 0 to ${CHESS960_POSITION_COUNT - 1}, or leave it empty for a random position.`
+      : null;
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const firstInputRef = useRef<HTMLInputElement>(null);
@@ -110,7 +146,11 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (showCustomFen && customFen.trim()) {
+    if (variant === "chess960" && parsedChess960Id === "invalid") {
+      return;
+    }
+
+    if (variant === "standard" && showCustomFen && customFen.trim()) {
       const validation = validateFen(customFen);
       if (!validation.isValid) {
         setFenError(validation.error ?? "Invalid FEN position string.");
@@ -125,8 +165,15 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
       player1Color,
       difficulty: mode === "human_vs_engine" ? difficulty : undefined,
       initialFen:
-        showCustomFen && customFen.trim() ? customFen.trim() : undefined,
+        variant === "standard" && showCustomFen && customFen.trim()
+          ? customFen.trim()
+          : undefined,
       timeControl,
+      variant,
+      chess960Id:
+        variant === "chess960" && typeof parsedChess960Id === "number"
+          ? parsedChess960Id
+          : undefined,
     };
 
     const resolved = resolveNewGameSession(options);
@@ -208,6 +255,116 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
                 value={timeControl}
                 onChange={setTimeControl}
               />
+            </div>
+
+            <div className="form-group" data-testid="variant-form-group">
+              <label className="form-label">Rules</label>
+              <div
+                className="mode-selector"
+                role="radiogroup"
+                aria-label="Rules"
+              >
+                <button
+                  type="button"
+                  className={`mode-card ${
+                    variant === "standard" ? "mode-card--active" : ""
+                  }`}
+                  data-testid="variant-standard"
+                  role="radio"
+                  aria-checked={variant === "standard"}
+                  onClick={() => setVariant("standard")}
+                >
+                  <span>Standard</span>
+                </button>
+                <button
+                  type="button"
+                  className={`mode-card ${
+                    variant === "chess960" ? "mode-card--active" : ""
+                  }`}
+                  data-testid="variant-chess960"
+                  role="radio"
+                  aria-checked={variant === "chess960"}
+                  onClick={() => setVariant("chess960")}
+                >
+                  <span>Chess960</span>
+                </button>
+              </div>
+
+              {variant === "chess960" && (
+                <div
+                  className="chess960-options"
+                  data-testid="chess960-options"
+                >
+                  <label
+                    htmlFor="chess960-id-input"
+                    className="form-label chess960-options__label"
+                  >
+                    Start position (0–{CHESS960_POSITION_COUNT - 1})
+                  </label>
+                  <div className="chess960-options__row">
+                    <input
+                      id="chess960-id-input"
+                      type="text"
+                      inputMode="numeric"
+                      className={`form-input chess960-options__input ${
+                        chess960IdError ? "form-input--error" : ""
+                      }`}
+                      data-testid="input-chess960-id"
+                      value={chess960IdInput}
+                      maxLength={3}
+                      placeholder="Random"
+                      aria-describedby="chess960-id-help"
+                      aria-invalid={chess960IdError ? true : undefined}
+                      onChange={(e) => setChess960IdInput(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="btn-secondary chess960-options__random"
+                      data-testid="btn-chess960-random"
+                      onClick={() =>
+                        setChess960IdInput(String(randomChess960Id()))
+                      }
+                    >
+                      Pick random
+                    </button>
+                  </div>
+                  {chess960IdError ? (
+                    <span
+                      id="chess960-id-help"
+                      className="form-error"
+                      data-testid="chess960-id-error"
+                    >
+                      {chess960IdError}
+                    </span>
+                  ) : typeof parsedChess960Id === "number" ? (
+                    <span
+                      id="chess960-id-help"
+                      className="chess960-options__preview"
+                      data-testid="chess960-preview"
+                      aria-label={`White's back rank from a to h: ${chess960BackRank(
+                        parsedChess960Id
+                      )
+                        .split("")
+                        .map((letter) => PIECE_NAMES[letter] ?? letter)
+                        .join(", ")}`}
+                    >
+                      {chess960BackRank(parsedChess960Id)
+                        .split("")
+                        .map((letter) => WHITE_PIECE_SYMBOLS[letter] ?? letter)
+                        .join(" ")}
+                    </span>
+                  ) : (
+                    <span
+                      id="chess960-id-help"
+                      className="chess960-options__hint"
+                      data-testid="chess960-hint"
+                    >
+                      Leave empty for a random position each game. Position 518
+                      is the standard set-up.
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
             {mode === "human_vs_engine" && (
@@ -352,42 +509,44 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
               </div>
             </div>
 
-            <div className="form-group">
-              <button
-                type="button"
-                className="custom-fen-toggle"
-                data-testid="toggle-custom-fen"
-                onClick={() => setShowCustomFen((prev) => !prev)}
-                aria-expanded={showCustomFen}
-              >
-                {showCustomFen
-                  ? "− Hide Custom Position (FEN)"
-                  : "+ Custom Starting Position (FEN)"}
-              </button>
+            {variant === "standard" && (
+              <div className="form-group">
+                <button
+                  type="button"
+                  className="custom-fen-toggle"
+                  data-testid="toggle-custom-fen"
+                  onClick={() => setShowCustomFen((prev) => !prev)}
+                  aria-expanded={showCustomFen}
+                >
+                  {showCustomFen
+                    ? "− Hide Custom Position (FEN)"
+                    : "+ Custom Starting Position (FEN)"}
+                </button>
 
-              {showCustomFen && (
-                <div className="form-group" style={{ marginTop: "0.5rem" }}>
-                  <input
-                    type="text"
-                    className={`form-input ${
-                      fenError ? "form-input--error" : ""
-                    }`}
-                    data-testid="input-custom-fen"
-                    value={customFen}
-                    onChange={(e) => handleFenChange(e.target.value)}
-                    placeholder="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
-                  />
-                  {fenError && (
-                    <span
-                      className="form-error"
-                      data-testid="fen-validation-error"
-                    >
-                      {fenError}
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
+                {showCustomFen && (
+                  <div className="form-group" style={{ marginTop: "0.5rem" }}>
+                    <input
+                      type="text"
+                      className={`form-input ${
+                        fenError ? "form-input--error" : ""
+                      }`}
+                      data-testid="input-custom-fen"
+                      value={customFen}
+                      onChange={(e) => handleFenChange(e.target.value)}
+                      placeholder="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+                    />
+                    {fenError && (
+                      <span
+                        className="form-error"
+                        data-testid="fen-validation-error"
+                      >
+                        {fenError}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <footer className="modal-footer">
@@ -403,7 +562,11 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
               type="submit"
               className="btn-primary"
               data-testid="btn-submit-new-game"
-              disabled={Boolean(fenError)}
+              disabled={
+                variant === "chess960"
+                  ? Boolean(chess960IdError)
+                  : Boolean(fenError)
+              }
             >
               Start Game
             </button>
@@ -424,7 +587,7 @@ export const NewGameModal: React.FC<NewGameModalProps> = ({
 
   return (
     <NewGameModalContent
-      key={`${initialValues?.mode ?? "default"}_${initialValues?.initialFen ?? "none"}_${initialValues?.player1Color ?? "w"}`}
+      key={`${initialValues?.mode ?? "default"}_${initialValues?.initialFen ?? "none"}_${initialValues?.player1Color ?? "w"}_${initialValues?.variant ?? "standard"}`}
       onClose={onClose}
       onStartGame={onStartGame}
       initialValues={initialValues}

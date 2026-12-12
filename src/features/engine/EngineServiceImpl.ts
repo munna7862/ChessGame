@@ -1,3 +1,4 @@
+import { requiresChess960Castling } from "../../domain/chess/adapters/chess960Adapter";
 import {
   type EngineService,
   type EngineLifecycleState,
@@ -180,6 +181,8 @@ export class EngineServiceImpl implements EngineService {
 
     this.setState("thinking");
 
+    const chess960 = options.chess960 ?? requiresChess960Castling(options.fen);
+
     return new Promise<EngineEvaluationResult>((resolve, reject) => {
       this.activeSearch = {
         token: searchToken,
@@ -197,6 +200,7 @@ export class EngineServiceImpl implements EngineService {
           movetimeMs: options.movetimeMs,
           skillLevel: options.skillLevel,
           multiPv: options.multiPv,
+          ...(chess960 ? { chess960: true } : {}),
         },
       });
     });
