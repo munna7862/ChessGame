@@ -49,10 +49,9 @@ describe("Chess Domain: Architectural Boundaries & Dependency Inversion (TC-DOM-
 
   it("TC-DOM-14: third-party chess.js is strictly encapsulated within adapters directory", () => {
     const domainFiles = getTsFiles(domainDir);
-    const adapterFile = path.resolve(
-      domainDir,
-      "adapters",
-      "chessJsAdapter.ts"
+    // Each adapter that wraps chess.js is listed by name.
+    const adapterFiles = ["chessJsAdapter.ts", "chess960Adapter.ts"].map(
+      (name) => path.normalize(path.resolve(domainDir, "adapters", name))
     );
 
     for (const file of domainFiles) {
@@ -61,10 +60,10 @@ describe("Chess Domain: Architectural Boundaries & Dependency Inversion (TC-DOM-
         content.includes("from 'chess.js'") ||
         content.includes('from "chess.js"');
 
-      if (path.normalize(file) === path.normalize(adapterFile)) {
+      if (adapterFiles.includes(path.normalize(file))) {
         expect(
           hasChessJsImport,
-          "chessJsAdapter.ts MUST encapsulate chess.js"
+          `${path.basename(file)} MUST encapsulate chess.js`
         ).toBe(true);
       } else {
         expect(

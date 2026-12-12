@@ -5,3 +5,5 @@ export * from "./fen";
 export * from "./pgn";
 export * from "./perft";
 export * from "./adapters/chessJsAdapter";
+export * from "./chess960";
+export * from "./adapters/chess960Adapter";

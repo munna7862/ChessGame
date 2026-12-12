@@ -2,35 +2,35 @@
 
 ## Active Sprint
 
-**Phase 13 · Sprint 03: Post-Game Analysis (v1.1 backlog `BL-1106`, part A)**  
-Branch: `claude/p13-s03-post-game-analysis` (claimed in coordination issue #69). Opening name (`BL-1102`) is in #75 and multi-line analysis (`BL-1104`) in #76.
+**Phase 13 · Sprint 07: Chess960 Rules (v1.1 backlog `BL-1101`, part A)**  
+Branch: `claude/p13-s07-chess960-rules` (claimed in coordination issue #69, Claim 11). Domain layer only; the new-game option and engine support are part B.
 
 ---
 
 ## Sprint Tasks Breakdown
 
-- [x] **SM-1303**: [Scrum Master] Sync `main`, claim BL-1106 in #69, record why BL-1105 is skipped, add `planning/sprints/P13-S03-post-game-analysis.md`.
-- [x] **CDA-1303**: [Chess Domain Architect] Score moves by the mover's loss of winning chances (lichess curve and thresholds); never mark the engine's own move.
-- [x] **SDET-1305**: [SDET Architect] Author `docs/testing/test_cases_catalog_P13_S03.md` (`TC-P13S03-01` to `-15`, `E2E-01` to `-02`).
-- [x] **DEV-1303**: [Dev Architect / Senior SDE] `moveClassification.ts`, `useGameAnalysis`, `GameAnalysisPanel`, App wiring, evaluation bar pause.
-- [x] **SEC-1303**: [Security Officer] Local worker only; no IPC, capability, CSP, network or dependency changes; nothing persisted.
-- [x] **SDET-1306**: [SDET Architect] Local gates: format, lint, typecheck, `npm test`, build. E2E runs in CI.
-- [x] **PO-1303**: [Product Owner] Acceptance: Fool's mate blunder found, accuracy and counts shown, review jump, never blocks the engine opponent.
-- [x] **DO-1303**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S03_post_game_analysis.md`, push, open PR.
+- [x] **SM-1307**: [Scrum Master] Sync `main`, claim BL-1101 in #69, add `planning/sprints/P13-S07-chess960-rules.md`.
+- [x] **CDA-1307**: [Chess Domain Architect] FIDE Chess960 castling (empty-square, attacked-square and shielding-rook rules), X-FEN rights, repetition key including castling rights.
+- [x] **SDET-1313**: [SDET Architect] Author `docs/testing/test_cases_catalog_P13_S07.md` (`TC-P13S07-01` to `-19`); perft expectations from Stockfish `UCI_Chess960`.
+- [x] **DEV-1307**: [Dev Architect / Senior SDE] `chess960.ts`, `Chess960Adapter`, exports.
+- [x] **SEC-1307**: [Security Officer] Pure domain code; no IPC, capability, CSP, network or dependency changes.
+- [x] **SDET-1314**: [SDET Architect] Local gates: format, lint, typecheck, `npm test`, build. E2E runs in CI.
+- [x] **PO-1307**: [Product Owner] Acceptance: 960 positions, Stockfish-matching perft, X-FEN and PGN round trips.
+- [x] **DO-1307**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S07_chess960_rules.md`, push, open PR.
 
 ---
 
 ## Persona Handoff Status
 
 - **Current Persona:** DevOps Engineer
-- **Handoff Target:** CI + merge (`P13-S03`), then BL-1106 part B or the next v1.1 item
+- **Handoff Target:** CI + merge (`P13-S07`), then BL-1101 part B (new-game option, board input, engine `UCI_Chess960`)
 - **Sprint Status:** **READY FOR PR**
 
 ---
 
 ## Sprint Review Comments & Refinement Loop
 
-- `[CHESS_DOMAIN_ARCHITECT] -> [SDET_ARCHITECT]`: Scores are from White's side and converted to the mover's winning chances; checkmate scores 100/0. Covered by TC-P13S03-01 and -04. Status: **APPROVED**.
-- `[DEV_ARCHITECT] -> [SDET_ARCHITECT]`: Analysis owns the engine only while the game is over or two-player, and stops synchronously on any change; covered by TC-P13S03-08, -09 and -15. Status: **APPROVED**.
+- `[CHESS_DOMAIN_ARCHITECT] -> [SDET_ARCHITECT]`: Castling legality matches Stockfish, including the shielding-rook case (`rR1K4 w Q`); covered by TC-P13S07-07 and -09. Status: **APPROVED**.
+- `[DEV_ARCHITECT] -> [SDET_ARCHITECT]`: The standard `ChessJsAdapter` is untouched; the new adapter is additive. Status: **APPROVED**.
 - `[SDET_ARCHITECT] -> [PRODUCT_OWNER]`: All local gates green; no skips, no real-time sleeps. Status: **APPROVED**.
-- `[PRODUCT_OWNER] -> [DEVOPS_ENGINEER]`: Analysis is on demand and informational; nothing changes until the player asks for it. Status: **APPROVED**.
+- `[PRODUCT_OWNER] -> [DEVOPS_ENGINEER]`: No user-visible change until part B. Status: **APPROVED**.
