@@ -139,6 +139,52 @@ describe("game review from a PGN's own evaluations (P13-S24)", () => {
     expect(pgnEvalReport([], [])).toBeNull();
   });
 
+  it("TC-P13S24-07: a finished position wins over an evaluation that says otherwise", () => {
+    const history = playMoves([
+      "e2e4",
+      "e7e5",
+      "d1h5",
+      "b8c6",
+      "f1c4",
+      "g8f6",
+      "h5f7",
+    ]);
+    const line = [
+      { san: "e4", comment: "[%eval 0.3]" },
+      { san: "e5", comment: "[%eval 0.3]" },
+      { san: "Qh5", comment: "[%eval 0.0]" },
+      { san: "Nc6", comment: "[%eval 0.1]" },
+      { san: "Bc4", comment: "[%eval 0.0]" },
+      { san: "Nf6", comment: "[%eval #1]" },
+      // White has just mated, but the comment claims Black mates.
+      { san: "Qxf7#", comment: "[%eval #-1]" },
+    ];
+    const report = pgnEvalReport(history, line);
+    expect(report).not.toBeNull();
+    const mate = report!.moves[6]!;
+    expect(mate.quality).toBe("good");
+    expect(mate.winAfter).toBe(100);
+    expect(mate.winLoss).toBe(0);
+    expect(report!.white.blunders).toBe(0);
+    // The comment is read as written; only the report prefers the board.
+    expect(line[6]!.comment).toBe("[%eval #-1]");
+  });
+
+  it("TC-P13S24-08: an evaluation too large to hold, or a mate count that is not whole, reads as none", () => {
+    expect(pgnCommentEval(`[%eval ${"9".repeat(307)}]`)).toBeUndefined();
+    expect(pgnCommentEval(`[%eval -${"9".repeat(307)}]`)).toBeUndefined();
+    expect(pgnCommentEval(`[%eval ${"9".repeat(17)}]`)).toBeUndefined();
+    expect(pgnCommentEval("[%eval #1.9]")).toBeUndefined();
+    expect(pgnCommentEval("[%eval #-2.5]")).toBeUndefined();
+    expect(pgnCommentEval(`[%eval #${"9".repeat(20)}]`)).toBeUndefined();
+    // Ordinary values still read.
+    expect(pgnCommentEval("[%eval 99.99]")).toEqual({
+      kind: "cp",
+      centipawns: 9999,
+    });
+    expect(pgnCommentEval("[%eval #12]")).toEqual({ kind: "mate", moves: 12 });
+  });
+
   it("TC-P13S24-05: an imported game with evaluations shows its review without running the engine", () => {
     render(<App />);
     importPgn(WITH_EVALS);

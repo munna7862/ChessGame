@@ -19,11 +19,16 @@ No engine, dependency, Tauri, CSP or workflow changes.
 
 ---
 
+## Review fixes (Kira, #69)
+
+- A finished position (checkmate or stalemate) now wins over an imported `[%eval]` that says otherwise, so Scholar's mate with `{[%eval #-1]}` on `Qxf7#` scores the mating move as good, 100%, no loss. The comment itself is left as written. (TC-P13S24-07)
+- `[%eval]` values too large to hold as whole centipawns (they overflowed to Infinity) and mate counts that are not whole numbers (`#1.9` used to read as mate in 1) now read as no evaluation. (TC-P13S24-08)
+
 ## Automated Verification & Quality Gates (local)
 
 - `npm run format:check`: PASS
 - `npm run lint`: PASS
 - `npm run typecheck` and `tsc -p tsconfig.e2e.json`: PASS
-- `npm test`: PASS (185 files, 1,355 tests)
+- `npm test`: PASS (185 files, 1,357 tests)
 - `npm run build`: PASS
 - `npm run test:e2e`: runs in CI (`tests/e2e/pgn-eval-review.spec.ts`)
