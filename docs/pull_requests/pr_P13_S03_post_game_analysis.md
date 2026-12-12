@@ -30,6 +30,6 @@ No dependency, Tauri, CSP or workflow changes.
 - `npm run format:check`: PASS
 - `npm run lint`: PASS
 - `npm run typecheck` and `tsc -p tsconfig.e2e.json`: PASS
-- `npm test`: PASS, 142 files / 1,121 tests (base `main` after #72: 139 / 1,106), 0 skips
+- `npm test`: PASS, 149 files / 1,156 tests (base `main` after #76: 146 / 1,141), 0 skips
 - `npm run build`: PASS
 - `npm run test:e2e`: runs in CI (`tests/e2e/game-analysis.spec.ts`)
