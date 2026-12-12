@@ -295,3 +295,20 @@
 .move-cell--empty {
   cursor: default;
 }
+
+.move-cell__mark {
+  margin-left: 0.1em;
+  font-weight: 700;
+}
+
+.move-cell__mark--inaccuracy {
+  color: #facc15;
+}
+
+.move-cell__mark--mistake {
+  color: #fb923c;
+}
+
+.move-cell__mark--blunder {
+  color: #ef4444;
+}
