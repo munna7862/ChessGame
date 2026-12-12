@@ -1,4 +1,5 @@
 import type { ChessVariant } from "../chess960";
+import { validateFen, type FenValidationResult } from "../fen";
 import type { ChessAdapterPort } from "../ports";
 import {
   Chess960Adapter,
@@ -37,4 +38,35 @@ export function createAdapterForFen(fen?: string): ChessAdapterPort {
     return new Chess960Adapter(fen);
   }
   return createChessAdapter(toStandardCastlingFen(fen) ?? fen);
+}
+
+/** Whether a FEN can be played, and under which rules. */
+export interface PositionFenValidation extends FenValidationResult {
+  readonly variant: ChessVariant;
+}
+
+/**
+ * Validates a FEN for loading or starting a game. A FEN whose castling
+ * rights need Chess960 rules (a king off the e-file or a rook off the corner
+ * with castling rights, as in `HAha`-style Shredder-FEN or X-FEN) is checked
+ * as a Chess960 position; any other FEN with the standard rules.
+ */
+export function validatePositionFen(fen: string): PositionFenValidation {
+  const trimmed = fen.trim();
+  if (trimmed !== "" && requiresChess960Castling(trimmed)) {
+    try {
+      new Chess960Adapter(trimmed);
+      return { isValid: true, variant: "chess960" };
+    } catch (e: unknown) {
+      return {
+        isValid: false,
+        error:
+          e instanceof Error
+            ? `Invalid Chess960 FEN: ${e.message}`
+            : "Invalid Chess960 FEN.",
+        variant: "chess960",
+      };
+    }
+  }
+  return { ...validateFen(trimmed), variant: "standard" };
 }

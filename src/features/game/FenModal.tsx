@@ -1,6 +1,6 @@
 import React, { useState, useRef, useCallback, useMemo } from "react";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
-import { validateFen } from "../../domain/chess/fen";
+import { validatePositionFen } from "../../domain/chess/adapters/variantAdapter";
 import { FenFileService } from "../../domain/persistence/FenFileService";
 import { STANDARD_FEN_PRESETS } from "./fenPresets";
 import { useToast } from "../../components/toastContext";
@@ -56,9 +56,13 @@ const FenModalContent: React.FC<FenModalContentProps> = ({
   const validation = useMemo(() => {
     const trimmed = inputFen.trim();
     if (!trimmed) {
-      return { isValid: false, error: "FEN position cannot be empty." };
+      return {
+        isValid: false,
+        error: "FEN position cannot be empty.",
+        variant: "standard" as const,
+      };
     }
-    return validateFen(trimmed);
+    return validatePositionFen(trimmed);
   }, [inputFen]);
 
   // Parse FEN metadata for display if valid
@@ -274,7 +278,11 @@ const FenModalContent: React.FC<FenModalContentProps> = ({
           >
             <div className="fen-status-details">
               <strong>
-                {validation.isValid ? "✓ Valid FEN Position" : "⚠️ Invalid FEN"}
+                {validation.isValid
+                  ? validation.variant === "chess960"
+                    ? "✓ Valid Chess960 Position"
+                    : "✓ Valid FEN Position"
+                  : "⚠️ Invalid FEN"}
               </strong>
               {validation.isValid && fenMetadata && (
                 <span className="fen-status-meta" data-testid="fen-meta-info">
