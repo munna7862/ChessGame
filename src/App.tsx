@@ -802,6 +802,34 @@ const AppContent: React.FC<AppContentProps> = ({
     activeReviewRef.current = historyReview;
   }, [historyReview]);
 
+  // Playing the shown side line as the game. Not against the computer, which
+  // would answer at once, and not once the game is over.
+  const canPromoteSideLine =
+    activeSideLine !== null &&
+    !isExploring &&
+    sessionState.mode !== "human_vs_engine" &&
+    !sessionState.isGameOver;
+  const handlePromoteSideLine = useCallback(() => {
+    if (activeSideLine === null) return;
+    // The game changes on purpose: no "new move played" notice.
+    activeReviewRef.current = null;
+    const promoted = sessionController.promoteSideLine(activeSideLine.path);
+    if (!promoted.success) {
+      setAnnouncement(promoted.error.message);
+      return;
+    }
+    const state = sessionController.getState();
+    const count = state.moveHistory.length;
+    const key = `${state.id}|${count}|${state.moveHistory[count - 1]?.afterFen ?? ""}`;
+    setSideLineView(null);
+    setHistoryReview(
+      promoted.data >= count - 1 ? null : { key, ply: promoted.data }
+    );
+    setAnnouncement(
+      `${activeSideLine.label} is now the game's move. The old moves are a side line.`
+    );
+  }, [activeSideLine, sessionController, setAnnouncement]);
+
   const position = sessionState.position;
   const isResultModalOpen = sessionState.isGameOver && !hasDismissedResultModal;
 
@@ -1247,6 +1275,16 @@ const AppContent: React.FC<AppContentProps> = ({
                   >
                     Back to game
                   </button>
+                  {canPromoteSideLine && (
+                    <button
+                      type="button"
+                      className="history-review-indicator__live-btn"
+                      data-testid="btn-promote-side-line"
+                      onClick={handlePromoteSideLine}
+                    >
+                      Make main line
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="history-review-indicator__live-btn"

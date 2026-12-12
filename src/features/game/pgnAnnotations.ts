@@ -154,3 +154,24 @@ export function sideLinePathNodes(
   }
   return nodes;
 }
+
+/**
+ * The whole line through a side-line move, as a game: the main-line moves
+ * before it, the side-line moves that lead to it, the move itself and the
+ * rest of its side line. Null when the id is not in the tree.
+ */
+export function sideLineWholeLine(
+  tree: CheckedPgnGameTree,
+  path: string
+): CheckedPgnMoveNode[] | null {
+  const nodes = sideLinePathNodes(tree, path);
+  const last = /v(\d+)\.(\d+)$/.exec(path);
+  if (!nodes || !last) return null;
+  const parentPath = path.slice(0, last.index);
+  const parent = parentPath.includes("v")
+    ? sideLinePathNodes(tree, parentPath)?.at(-1)
+    : tree.moves[Number(parentPath.slice(1))];
+  const line = parent?.variations[Number(last[1])];
+  if (!line) return null;
+  return [...nodes, ...line.slice(Number(last[2]) + 1)];
+}

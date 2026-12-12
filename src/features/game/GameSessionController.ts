@@ -33,7 +33,7 @@ import {
   type SideLineAnchor,
   type SideLineTarget,
 } from "./sideLineEditing";
-import { sideLinePathNodes } from "./pgnAnnotations";
+import { sideLinePathNodes, sideLineWholeLine } from "./pgnAnnotations";
 import type {
   Color,
   GameStatus,
@@ -44,6 +44,7 @@ import type {
   Position,
   Square,
 } from "../../domain/chess/types";
+import { MoveInputSchema } from "../../domain/chess/types";
 import type {
   CapturedPieces,
   GameMode,
@@ -777,6 +778,83 @@ export class GameSessionController implements IGameSessionController {
       this.notifyListeners();
     }
     return ok(edit.target);
+  }
+
+  /**
+   * Plays a side line as the game: the game goes back to where the line
+   * starts and plays the line's moves, and the old continuation becomes a
+   * side line of it, with its comments and marks. Returns the ply of the
+   * side-line move that was shown, now a game move.
+   */
+  public promoteSideLine(path: string): Result<number, ChessDomainError> {
+    const history = this.chessGame.getHistory();
+    const tree = this.activePgnTree(history);
+    const shown = tree ? sideLinePathNodes(tree, path) : null;
+    const line = tree ? sideLineWholeLine(tree, path) : null;
+    const startFen = history[0]?.beforeFen;
+    if (!tree || !shown || !line || startFen === undefined) {
+      return err(
+        createDomainError(
+          "ILLEGAL_MOVE",
+          "That side-line move is not in the game."
+        )
+      );
+    }
+    const inputs: MoveInput[] = [];
+    for (const node of line) {
+      const input = MoveInputSchema.safeParse({
+        from: node.uci.slice(0, 2),
+        to: node.uci.slice(2, 4),
+        promotion: node.uci.length > 4 ? node.uci.slice(4, 5) : undefined,
+      });
+      if (!input.success) {
+        return err(
+          createDomainError(
+            "ILLEGAL_MOVE",
+            "The side line could not be played."
+          )
+        );
+      }
+      inputs.push(input.data);
+    }
+    // Check the whole line on a separate board first, so a failure changes nothing.
+    try {
+      const check = createAdapterForFen(startFen);
+      for (const [i, input] of inputs.entries()) {
+        const played = check.makeMove(input);
+        if (!played.success || played.data.san !== line[i]!.san) {
+          return err(
+            createDomainError(
+              "ILLEGAL_MOVE",
+              "The side line could not be played."
+            )
+          );
+        }
+      }
+    } catch (e: unknown) {
+      return err(
+        createDomainError(
+          "INVALID_FEN",
+          e instanceof Error
+            ? e.message
+            : "The game's start position is invalid."
+        )
+      );
+    }
+    let shared = 0;
+    const common = Math.min(history.length, line.length);
+    while (shared < common && history[shared]!.san === line[shared]!.san) {
+      shared += 1;
+    }
+    for (let i = history.length; i > shared; i -= 1) {
+      this.chessGame.undo();
+    }
+    for (const input of inputs.slice(shared)) {
+      this.chessGame.makeMove(input);
+    }
+    this.pgnTree = followHistory(tree, this.chessGame.getHistory());
+    this.notifyListeners();
+    return ok(shown.length - 1);
   }
 
   /**
