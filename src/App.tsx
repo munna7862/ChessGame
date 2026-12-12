@@ -53,6 +53,7 @@ import {
   annotationsByPly,
   sideLineSnapshot,
   useOpeningClassification,
+  useBookMoves,
   type ResolvedNewGameSession,
   type NewGameConfigOptions,
 } from "./features/game";
@@ -432,6 +433,13 @@ const AppContent: React.FC<AppContentProps> = ({
   const openingClassification = useOpeningClassification({
     moveHistory: sessionState.moveHistory,
     activePlyIndex: reviewPlyIndex ?? undefined,
+  });
+
+  const bookMoves = useBookMoves({
+    fen: reviewSnapshot
+      ? reviewSnapshot.position.fen
+      : sessionState.position.fen,
+    enabled: sessionState.variant !== "chess960",
   });
 
   const handleSelectHistoryPly = useCallback(
@@ -1144,6 +1152,7 @@ const AppContent: React.FC<AppContentProps> = ({
             onSelectMove={handleSelectHistoryPly}
             onJumpToLive={handleJumpToLive}
             opening={openingClassification.opening}
+            bookMoves={bookMoves}
             moveMarks={moveMarks}
             annotations={annotationsByMove}
             activeSideLine={activeSideLine?.path}

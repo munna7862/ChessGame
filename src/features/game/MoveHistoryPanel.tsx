@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef } from "react";
 import type { Move } from "../../domain/chess/types";
 import type { PieceSet } from "../../domain/persistence/schema";
-import type { OpeningInfo } from "../../domain/openings";
+import type { BookMove, OpeningInfo } from "../../domain/openings";
 import type { CapturedPieces, PlayerConfig } from "./types";
 import {
   groupMovesIntoPairs,
@@ -34,6 +34,8 @@ export interface MoveHistoryPanelProps {
   readonly onJumpToLive?: (() => void) | undefined;
   /** Opening of the displayed position, shown under the title when known. */
   readonly opening?: OpeningInfo | null | undefined;
+  /** Moves from the displayed position that lead to a named opening. */
+  readonly bookMoves?: readonly BookMove[] | undefined;
   /** Quality marks from a game analysis, by ply; good moves are absent. */
   readonly moveMarks?: ReadonlyMap<number, MoveMark> | undefined;
   /** Comments, NAGs and side lines from an imported PGN, by ply. */
@@ -117,6 +119,7 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
   onSelectMove,
   onJumpToLive,
   opening = null,
+  bookMoves,
   moveMarks,
   annotations,
   activeSideLine,
@@ -289,6 +292,43 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
               {opening.name}
             </span>
           </p>
+        )}
+
+        {bookMoves && bookMoves.length > 0 && (
+          <details
+            className="move-history-panel__book"
+            data-testid="book-moves"
+          >
+            <summary
+              className="move-history-panel__book-summary"
+              data-testid="book-moves-summary"
+            >
+              Book moves ({bookMoves.length})
+            </summary>
+            <ul
+              className="move-history-panel__book-list"
+              aria-label="Book moves from this position"
+            >
+              {bookMoves.map((move) => (
+                <li
+                  key={`${move.from}${move.to}${move.promotion ?? ""}`}
+                  className="move-history-panel__book-move"
+                  data-testid={`book-move-${move.san}`}
+                  title={`${move.san}: ${move.opening.eco} ${move.opening.name}`}
+                >
+                  <span className="move-history-panel__book-san">
+                    {move.san}
+                  </span>
+                  <span className="move-history-panel__opening-eco">
+                    {move.opening.eco}
+                  </span>
+                  <span className="move-history-panel__book-name">
+                    {move.opening.name}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
         )}
 
         {onSelectMove && (
