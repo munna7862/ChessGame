@@ -25,7 +25,7 @@
 | **TC-P13S03-13**     | Tier 4              | Summary per player, marked moves with symbols and the engine's move; selecting one calls back with its ply.               | same                                                               |
 | **TC-P13S03-14**     | Tier 4 (App)        | In a two-player game the panel appears, analysis runs, a marked move opens review, and a new move makes the report stale. | same                                                               |
 | **TC-P13S03-15**     | Tier 4              | The evaluation bar pauses (its search stopped) during analysis; a game in progress against the engine offers no analysis. | same                                                               |
-| **TC-P13S03-E2E-01** | Tier 5 (Playwright) | Real Stockfish marks 2. g4?? in Fool's mate; Black has no blunders; selecting the move opens review.                      | `tests/e2e/game-analysis.spec.ts`                                  |
+| **TC-P13S03-E2E-01** | Tier 5 (Playwright) | Real Stockfish marks 2. g4?? in Fool's mate; the mating 2...Qh4# is not marked; selecting the move opens review.          | `tests/e2e/game-analysis.spec.ts`                                  |
 | **TC-P13S03-E2E-02** | Tier 5              | Cancel stops a running analysis, the board still takes moves, a rerun finishes, and nothing overflows at 1200×800.        | same                                                               |
 
 ---

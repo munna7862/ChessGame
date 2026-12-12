@@ -41,7 +41,11 @@ test.describe("ChessForge post-game analysis E2E", () => {
     await expect(blunder).toContainText("2. g4??");
     await expect(page.getByTestId("analysis-best-2")).toContainText("Best:");
     await expect(page.getByTestId("analysis-blunders-w")).not.toHaveText("0");
-    await expect(page.getByTestId("analysis-blunders-b")).toHaveText("0");
+    // The mating move is the engine's own best move, so it is never marked.
+    // Black's 1...e5 is not checked: each position gets an independent
+    // 300 ms search, and on a slow runner a shallow search can judge it
+    // either way. Exact counts are covered by the moveClassification tests.
+    await expect(page.getByTestId("analysis-move-3")).toHaveCount(0);
     await expect(page.getByTestId("analysis-accuracy-w")).toHaveText(/%$/);
 
     await blunder.click();
