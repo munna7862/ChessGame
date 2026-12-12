@@ -2,36 +2,35 @@
 
 ## Active Sprint
 
-**Phase 12 · Sprint 05 (Part B): Optional Evaluation Bar**  
-Branch: `claude/p12-s05b-evaluation-bar` (claimed in coordination issue #69). Part A (annotations) merged in #71.
+**Phase 13 · Sprint 01: Opening Name & ECO Code (v1.1 backlog `BL-1102`)**  
+Branch: `claude/p13-s01-eco-opening-classifier` (claimed in coordination issue #69). Phase 12 complete; v1.1 backlog work started at the owner's direction.
 
 ---
 
 ## Sprint Tasks Breakdown
 
-- [x] **SM-1206**: [Scrum Master] Sync `main` (`28a4403`, after #71), claim P12-S05 part B in #69, branch `claude/p12-s05b-evaluation-bar`.
-- [x] **CDA-1206**: [Chess Domain Architect] Scores normalized from side to move to White; checkmate/stalemate scored locally.
-- [x] **SDET-1211**: [SDET Architect] Author `docs/testing/test_cases_catalog_P12_S05B.md` (`TC-P12S05B-01` to `-24`, `E2E-01` to `-02`).
-- [x] **DEV-1209**: [Dev Architect / Senior SDE] `evaluationScore.ts`, `EvaluationBar`, `usePositionEvaluation`, `showEvalBar` setting and toggle, App wiring (`BL-1109`–`BL-1111`).
-- [x] **DEV-1210**: [Dev Architect / Senior SDE] Fix `StockfishWorkerBridge` crediting a stopped search's late output to the next search.
-- [x] **SEC-1206**: [Security Officer] Local worker only; no IPC, capability, CSP or network changes; setting is a validated boolean.
-- [x] **SDET-1212**: [SDET Architect] Local gates: format, lint, typecheck, `npm test`, build. E2E runs in CI (browser download blocked locally).
-- [x] **PO-1206**: [Product Owner] Acceptance: opt-in bar, smooth and accessible, never blocks the engine opponent, persists with backward-compatible default.
-- [x] **DO-1206**: [DevOps Engineer] PR record `docs/pull_requests/pr_P12_S05B_evaluation_bar.md`, push, open PR.
+- [x] **SM-1301**: [Scrum Master] Sync `main`, claim BL-1102 in #69, add `planning/sprints/P13-S01-eco-opening-classifier.md`.
+- [x] **CDA-1301**: [Chess Domain Architect] Classify by position (placement, side, castling) so transpositions match; walk back to the last named position.
+- [x] **SDET-1301**: [SDET Architect] Author `docs/testing/test_cases_catalog_P13_S01.md` (`TC-P13S01-01` to `-15`, `E2E-01` to `-02`).
+- [x] **DEV-1301**: [Dev Architect / Senior SDE] Generator script, `src/domain/openings/`, lazy table chunk, `useOpeningClassification`, history panel label, App wiring.
+- [x] **SEC-1301**: [Security Officer] Data is bundled and CC0; nothing fetched at runtime; no IPC, capability, CSP or dependency changes.
+- [x] **SDET-1302**: [SDET Architect] Local gates: format, lint, typecheck, `npm test`, build. E2E runs in CI.
+- [x] **PO-1301**: [Product Owner] Acceptance: correct names for standard lines, follows review, no label at the start, no layout overflow.
+- [x] **DO-1301**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S01_eco_opening_classifier.md`, push, open PR.
 
 ---
 
 ## Persona Handoff Status
 
 - **Current Persona:** DevOps Engineer
-- **Handoff Target:** CI + merge (`P12-S05` part B), then `P12-S06` verification and acceptance
+- **Handoff Target:** CI + merge (`P13-S01`), then the next v1.1 backlog item
 - **Sprint Status:** **READY FOR PR**
 
 ---
 
 ## Sprint Review Comments & Refinement Loop
 
-- `[CHESS_DOMAIN_ARCHITECT] -> [SDET_ARCHITECT]`: Engine scores are side-to-move; the hook flips them for Black to move. Status: **APPROVED**.
-- `[DEV_ARCHITECT] -> [SDET_ARCHITECT]`: Opponent priority relies on synchronous `cancelSearch` in effect cleanup; covered by TC-P12S05B-13 and -19. Bridge race found in review and fixed with TC-P12S05B-23/24. Status: **APPROVED**.
+- `[CHESS_DOMAIN_ARCHITECT] -> [SDET_ARCHITECT]`: En passant is left out of the key so names do not depend on how a FEN writer reports it; covered by TC-P13S01-01. Status: **APPROVED**.
+- `[DEV_ARCHITECT] -> [SDET_ARCHITECT]`: The 441 kB table is a lazy chunk; a failed load hides the label (TC-P13S01-13). Status: **APPROVED**.
 - `[SDET_ARCHITECT] -> [PRODUCT_OWNER]`: All local gates green; no skips, no real-time sleeps. Status: **APPROVED**.
-- `[PRODUCT_OWNER] -> [DEVOPS_ENGINEER]`: Off by default; with it off the board layout is unchanged (`display: contents` wrapper). Status: **APPROVED**.
+- `[PRODUCT_OWNER] -> [DEVOPS_ENGINEER]`: Label is informational only and never blocks play. Status: **APPROVED**.
