@@ -96,7 +96,7 @@ function mergeLine(
  * Score for a position with no legal moves (checkmate or stalemate), which the
  * engine is never asked to search. Returns null when moves remain.
  */
-function getTerminalScore(fen: string): EvaluationScore | null {
+export function getTerminalScore(fen: string): EvaluationScore | null {
   try {
     const adapter = createChessAdapter(fen);
     if (adapter.getLegalMoves().length > 0) {

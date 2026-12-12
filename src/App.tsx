@@ -29,6 +29,7 @@ import {
   EvaluationBar,
   EngineLinesPanel,
 } from "./features/engine";
+import { useGameAnalysis, GameAnalysisPanel } from "./features/analysis";
 import { useClock } from "./features/clock";
 import {
   useGameSession,
@@ -369,12 +370,25 @@ const AppContent: React.FC<AppContentProps> = ({
     [reviewPlyIndex, sessionState.moveHistory]
   );
 
+  // Whole-game analysis needs the engine to itself: only once the game is
+  // over, or in a game with no engine opponent.
+  const canAnalyzeGame =
+    sessionState.moveHistory.length > 0 &&
+    !isEngineTurn &&
+    !isEngineThinking &&
+    (sessionState.isGameOver || sessionState.mode === "human_vs_human");
+  const gameAnalysis = useGameAnalysis({
+    moveHistory: sessionState.moveHistory,
+    available: canAnalyzeGame,
+  });
+
   const evaluation = usePositionEvaluation({
     fen: reviewSnapshot
       ? reviewSnapshot.position.fen
       : sessionState.position.fen,
     enabled: settings.showEvalBar || settings.engineLines > 0,
-    paused: isEngineTurn || isEngineThinking,
+    paused:
+      isEngineTurn || isEngineThinking || gameAnalysis.status === "running",
     multiPv: Math.max(1, settings.engineLines),
   });
 
@@ -1043,6 +1057,21 @@ const AppContent: React.FC<AppContentProps> = ({
             onJumpToLive={handleJumpToLive}
             opening={openingClassification.opening}
           />
+
+          {canAnalyzeGame && (
+            <GameAnalysisPanel
+              status={gameAnalysis.status}
+              analysed={gameAnalysis.analysed}
+              total={gameAnalysis.total}
+              report={gameAnalysis.report}
+              whiteName={sessionState.players.w.name}
+              blackName={sessionState.players.b.name}
+              activePlyIndex={reviewPlyIndex ?? undefined}
+              onStart={gameAnalysis.start}
+              onCancel={gameAnalysis.cancel}
+              onSelectPly={handleSelectHistoryPly}
+            />
+          )}
         </div>
 
         <NewGameModal
