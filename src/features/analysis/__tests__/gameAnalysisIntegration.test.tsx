@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import App from "../../../App";
 import { MockEngineWorkerBridge } from "../../engine/MockEngineWorkerBridge";
 import { EngineServiceImpl } from "../../engine/EngineServiceImpl";
@@ -168,6 +168,8 @@ describe("Game analysis in the app (TC-P13S03-14 to -15)", () => {
   });
 
   afterEach(() => {
+    // Unmount before disposing, so no hook reacts to the disposal outside act.
+    cleanup();
     setSharedEngineService(null);
     engine.dispose();
     vi.useRealTimers();
