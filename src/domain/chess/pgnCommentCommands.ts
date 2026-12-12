@@ -145,6 +145,21 @@ export function replacePgnCommentText(
 const CLOCK = /\[%clk\s+(\d+):([0-5]\d):([0-5]\d)(\.\d+)?\s*\]/i;
 
 /**
+ * The time left on the mover's clock after the move, in milliseconds, from a
+ * `[%clk H:MM:SS]` command. Undefined when the comment has no clock time.
+ */
+export function pgnCommentClockMs(
+  comment: string | undefined
+): number | undefined {
+  if (comment === undefined) return undefined;
+  const m = CLOCK.exec(comment);
+  if (!m) return undefined;
+  const seconds =
+    Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) + Number(m[4] ?? 0);
+  return Math.round(seconds * 1000);
+}
+
+/**
  * The time left on the mover's clock after the move, from a `[%clk H:MM:SS]`
  * command, written as a chess clock shows it: `4:58`, `1:02:30`, `0:09.5`.
  * Undefined when the comment has no clock time.
