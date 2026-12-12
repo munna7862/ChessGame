@@ -71,6 +71,22 @@ describe("making a side line the main line (P13-S22)", () => {
     );
   });
 
+  it("TC-P13S22-09: comments and marks on a chosen nested line and its parents are kept exactly once", () => {
+    const session = createGameSession();
+    const imported = session.importPgnGame(`[Event "Training"]
+[Result "*"]
+
+1. e4 e5 2. Nf3 {main} (2. f4 {gambit} 2... exf4! 3. Nf3 (3. Bc4 {bishop} 3... Qh4+!? {check} 4. Kf1 $2) 3... g5) 2... Nc6 *`);
+    expect(imported.success).toBe(true);
+    expect(session.promoteSideLine("p2v0.2v0.0")).toEqual({
+      success: true,
+      data: 4,
+    });
+    expect(movesOf(session.exportPgn())).toBe(
+      "1. e4 e5 2. f4 {gambit} (2. Nf3 {main} 2... Nc6) 2... exf4 $1 3. Bc4 {bishop} (3. Nf3 g5) 3... Qh4+ $5 {check} 4. Kf1 $2 *"
+    );
+  });
+
   it("TC-P13S22-03: an unknown side line changes nothing", () => {
     const session = importedSession();
     const before = session.exportPgn();
