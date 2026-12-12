@@ -69,13 +69,18 @@ describe("imported side lines kept on export and restart (P13-S12)", () => {
     expect(afterMore.exportPgn()).toContain("3. Bb5 $1 a6 $6 4. Ba4 *");
   });
 
-  it("TC-P13S12-03: a game that left the imported main line saves no annotations", () => {
+  it("TC-P13S12-03: a game that left the imported main line saves the old continuation as a side line (updated in P13-S19)", () => {
     const session = annotatedSession();
     session.undo();
     session.makeMove({ from: "g8", to: "f6" });
     const snapshot = session.toSnapshot("w");
-    expect(snapshot.pgnAnnotations).toBeUndefined();
-    expect(session.exportPgn()).not.toContain("(");
+    expect(snapshot.pgnAnnotations).toContain("3. Bb5 $1 Nf6 (3... a6 $6)");
+    expect(session.exportPgn()).toContain("3. Bb5 $1 Nf6 (3... a6 $6) *");
+
+    const restored = createGameSession();
+    expect(restored.restoreSession(snapshot).success).toBe(true);
+    expect(restored.exportPgn()).toContain(`2. Nf3 {main} ${SIDE_LINE}`);
+    expect(restored.exportPgn()).toContain("3. Bb5 $1 Nf6 (3... a6 $6) *");
   });
 
   it("TC-P13S12-04: saved annotations that no longer fit the game are dropped on restore", () => {

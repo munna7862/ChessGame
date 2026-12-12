@@ -22,6 +22,7 @@ import { createAdapterForFen } from "../../domain/chess/adapters/variantAdapter"
 import {
   addSideLineMove,
   deleteSideLineFrom,
+  followHistory,
   MAX_MOVE_COMMENT_LENGTH,
   normalizeMoveComment,
   setMoveComment,
@@ -290,22 +291,19 @@ export class GameSessionController implements IGameSessionController {
   }
 
   /**
-   * The imported annotations, or null once the played moves have left the
-   * imported main line (then they are dropped for good).
+   * The game's move tree, with its main line made to follow the moves
+   * played; null when the game has none.
    */
   private activePgnTree(
     moveHistory: readonly Move[]
   ): CheckedPgnGameTree | null {
     const tree = this.pgnTree;
     if (!tree) return null;
-    const follows = moveHistory.every(
-      (move, i) => i >= tree.moves.length || tree.moves[i]!.san === move.san
-    );
-    if (!follows) {
-      this.pgnTree = null;
-      return null;
-    }
-    return tree;
+    // Where the game took another move, the old continuation becomes a side
+    // line of the move played.
+    const followed = followHistory(tree, moveHistory);
+    this.pgnTree = followed;
+    return followed;
   }
 
   /**

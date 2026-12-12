@@ -438,3 +438,48 @@ export function sideLineStep(
   const node = nodeAt(tree, next);
   return node ? { kind: "side", path: formatPath(next), node } : null;
 }
+
+/**
+ * Makes the tree's main line follow `history` where the game took another
+ * move: from the first move that differs, the old continuation becomes a side
+ * line of the move played. A side line that starts with the move played
+ * becomes the main line, keeping its continuation. Moves of `history` past
+ * the end of the tree are left for `treeForHistory` to add.
+ */
+export function followHistory(
+  tree: CheckedPgnGameTree,
+  history: readonly Move[]
+): CheckedPgnGameTree {
+  let moves: CheckedPgnLine = tree.moves;
+  for (;;) {
+    const at = history.findIndex(
+      (move, i) => i < moves.length && moves[i]!.san !== move.san
+    );
+    if (at === -1) break;
+    const played = history[at]!;
+    const old = moves[at]!;
+    const oldLine: CheckedPgnLine = [
+      { ...old, variations: [] },
+      ...moves.slice(at + 1),
+    ];
+    const promotedIndex = old.variations.findIndex(
+      (variation) => variation[0]?.san === played.san
+    );
+    const otherLines = old.variations.filter((_, k) => k !== promotedIndex);
+    if (promotedIndex !== -1) {
+      const promoted = old.variations[promotedIndex]!;
+      const head = promoted[0]!;
+      moves = [
+        ...moves.slice(0, at),
+        { ...head, variations: [oldLine, ...otherLines, ...head.variations] },
+        ...promoted.slice(1),
+      ];
+    } else {
+      moves = [
+        ...moves.slice(0, at),
+        { ...nodeFromMove(played), variations: [oldLine, ...otherLines] },
+      ];
+    }
+  }
+  return moves === tree.moves ? tree : { ...tree, moves };
+}

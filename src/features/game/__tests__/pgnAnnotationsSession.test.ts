@@ -72,15 +72,26 @@ describe("imported PGN annotations in the session (TC-P13S10-01 to -08)", () => 
     expect(session.getState().pgnAnnotations).toBeDefined();
   });
 
-  it("TC-P13S10-04: a move off the main line drops them for good", () => {
+  it("TC-P13S10-04: a move off the main line keeps the old continuation as its side line (updated in P13-S19)", () => {
     const session = createGameSession();
     session.importPgnGame(ANNOTATED);
     session.undo();
     session.undo();
     expect(session.makeMove({ from: "f1", to: "c4" }).success).toBe(true);
-    expect(session.getState().pgnAnnotations).toBeUndefined();
+    const tree = session.getState().pgnAnnotations!;
+    expect(tree.moves.map((node) => node.san)).toEqual([
+      "e4",
+      "e5",
+      "Nf3",
+      "Nc6",
+      "Bc4",
+    ]);
+    expect(session.exportPgn()).toContain(
+      "2. Nf3 {main} (2. f4 exf4 (2... d5 $1) 3. Nf3) 2... Nc6 3. Bc4 (3. Bb5 $1 a6 $6) *"
+    );
     session.undo();
-    expect(session.getState().pgnAnnotations).toBeUndefined();
+    expect(session.getState().pgnAnnotations).toBeDefined();
+    expect(session.exportPgn()).toContain("2... Nc6 *");
   });
 
   it("TC-P13S10-05: export writes the side lines, comments and NAGs back with current tags", () => {
