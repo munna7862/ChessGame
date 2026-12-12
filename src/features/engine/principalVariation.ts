@@ -1,4 +1,4 @@
-import { createChessAdapter } from "../../domain/chess/adapters/chessJsAdapter";
+import { createAdapterForFen } from "../../domain/chess/adapters/variantAdapter";
 import { parseUciMoveToInput } from "./uciProtocol";
 
 /** Plies of each line shown in the panel. */
@@ -16,7 +16,7 @@ export function formatPrincipalVariation(
 ): string {
   let adapter;
   try {
-    adapter = createChessAdapter(fen);
+    adapter = createAdapterForFen(fen);
   } catch {
     return "";
   }

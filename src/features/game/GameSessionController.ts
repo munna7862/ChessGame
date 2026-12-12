@@ -1,10 +1,14 @@
 import { createChessAdapter } from "../../domain/chess/adapters/chessJsAdapter";
+import { Chess960Adapter } from "../../domain/chess/adapters/chess960Adapter";
+import { createVariantAdapter } from "../../domain/chess/adapters/variantAdapter";
 import {
   type ChessDomainError,
+  createDomainError,
+  err,
   ok,
   type Result,
 } from "../../domain/chess/errors";
-import { parsePgn, type PgnTags } from "../../domain/chess/pgn";
+import { parsePgn, parsePgnTags, type PgnTags } from "../../domain/chess/pgn";
 import type { ChessGame } from "../../domain/chess/ports";
 import type {
   Color,
@@ -21,6 +25,7 @@ import type {
   GameMode,
   GameSessionConfig,
   GameSessionState,
+  GameVariant,
   IGameSessionController,
   PlayerConfig,
   PgnPreview,
@@ -68,6 +73,17 @@ export function deriveCapturedPieces(history: readonly Move[]): CapturedPieces {
   };
 }
 
+/**
+ * Reads the rule set a PGN names in its Variant tag. Chess960 is also known
+ * as Fischer Random (Fischerandom); anything else is played as standard chess.
+ */
+export function pgnVariant(pgn: string): GameVariant {
+  const variantTag = parsePgnTags(pgn).tags.Variant ?? "";
+  return /chess\s*960|fischer\s*-?\s*random|fischerandom/i.test(variantTag)
+    ? "chess960"
+    : "standard";
+}
+
 let sessionCounter = 0;
 function generateSessionId(): string {
   sessionCounter += 1;
@@ -79,7 +95,8 @@ function generateSessionId(): string {
  * of an active chess game session.
  */
 export class GameSessionController implements IGameSessionController {
-  private readonly chessGame: ChessGame;
+  private chessGame: ChessGame;
+  private variant: GameVariant;
   private readonly facadeGame: ChessGame;
   private id: string;
   private mode: GameMode;
@@ -94,7 +111,9 @@ export class GameSessionController implements IGameSessionController {
     new Set();
 
   constructor(config?: GameSessionConfig, chessGame?: ChessGame) {
-    this.chessGame = chessGame ?? createChessAdapter(config?.initialFen);
+    this.variant = config?.variant ?? "standard";
+    this.chessGame =
+      chessGame ?? createVariantAdapter(this.variant, config?.initialFen);
     this.id = config?.id ?? generateSessionId();
     this.mode = config?.mode ?? "human_vs_human";
     this.players = {
@@ -157,6 +176,7 @@ export class GameSessionController implements IGameSessionController {
         isCheck: status.isCheck,
         isCheckmate: status.state === "checkmate",
         timeControl: this.timeControl,
+        variant: this.variant,
       });
     }
 
@@ -223,7 +243,16 @@ export class GameSessionController implements IGameSessionController {
    * Resets the game session cleanly.
    */
   public reset(config?: Partial<GameSessionConfig>): void {
-    if (config?.initialFen) {
+    const nextVariant = config?.variant ?? this.variant;
+    if (nextVariant !== this.variant || nextVariant === "chess960") {
+      if (nextVariant !== this.variant || config?.initialFen) {
+        // A new rule set, or a new Chess960 start: build a fresh adapter.
+        this.chessGame = createVariantAdapter(nextVariant, config?.initialFen);
+        this.variant = nextVariant;
+      } else {
+        this.chessGame.reset();
+      }
+    } else if (config?.initialFen) {
       this.chessGame.loadFen(config.initialFen);
     } else {
       this.chessGame.reset();
@@ -250,6 +279,21 @@ export class GameSessionController implements IGameSessionController {
   public restoreSession(
     snapshot: PersistedActiveGame
   ): Result<void, ChessDomainError> {
+    const snapshotVariant: GameVariant = snapshot.variant ?? "standard";
+    if (snapshotVariant === "chess960") {
+      const restored = restoreChess960Game(snapshot);
+      if (!restored.success) {
+        return restored;
+      }
+      this.chessGame = restored.data;
+      this.variant = "chess960";
+      return this.applyRestoredMetadata(snapshot);
+    }
+    if (this.variant !== "standard") {
+      this.chessGame = createVariantAdapter("standard");
+      this.variant = "standard";
+    }
+
     let replaySuccess = false;
     if (snapshot.moveHistorySan && snapshot.moveHistorySan.length > 0) {
       try {
@@ -273,6 +317,12 @@ export class GameSessionController implements IGameSessionController {
       }
     }
 
+    return this.applyRestoredMetadata(snapshot);
+  }
+
+  private applyRestoredMetadata(
+    snapshot: PersistedActiveGame
+  ): Result<void, ChessDomainError> {
     this.id = snapshot.id;
     this.mode = snapshot.mode;
     this.players = {
@@ -328,6 +378,14 @@ export class GameSessionController implements IGameSessionController {
       userOrientation,
       startedAt: this.startedAt,
       updatedAt: Date.now(),
+      ...(this.variant === "chess960"
+        ? {
+            variant: "chess960" as const,
+            ...(this.chessGame instanceof Chess960Adapter
+              ? { startFen: this.chessGame.getStartFen() }
+              : {}),
+          }
+        : {}),
     };
   }
 
@@ -416,7 +474,8 @@ export class GameSessionController implements IGameSessionController {
    * Validates a PGN string on an isolated temporary adapter and produces structured preview metadata.
    */
   public validatePgn(pgn: string): Result<PgnPreview, ChessDomainError> {
-    const tempAdapter = createChessAdapter();
+    const variant = pgnVariant(pgn);
+    const tempAdapter = createVariantAdapter(variant);
     const importRes = tempAdapter.importPgn(pgn);
     if (!importRes.success) {
       return importRes;
@@ -444,6 +503,7 @@ export class GameSessionController implements IGameSessionController {
       date: tags.Date?.trim() || "????.??.??",
       isGameOver: status.isOver,
       statusDescription: status.description,
+      variant,
     };
 
     return ok(preview);
@@ -463,11 +523,18 @@ export class GameSessionController implements IGameSessionController {
 
     const preview = validation.data;
 
-    // Apply import to authoritative domain instance
-    const importRes = this.chessGame.importPgn(pgn);
+    // Apply import to authoritative domain instance. A game under another
+    // rule set gets a fresh adapter, swapped in only once the import worked.
+    const target =
+      preview.variant === this.variant
+        ? this.chessGame
+        : createVariantAdapter(preview.variant);
+    const importRes = target.importPgn(pgn);
     if (!importRes.success) {
       return importRes;
     }
+    this.chessGame = target;
+    this.variant = preview.variant;
 
     if (options?.updatePlayerNames !== false) {
       if (preview.tags.White && preview.tags.White.trim()) {
@@ -526,4 +593,42 @@ export function createGameSession(
   chessGame?: ChessGame
 ): GameSessionController {
   return new GameSessionController(config, chessGame);
+}
+
+/**
+ * Rebuilds a saved Chess960 game: replays its moves from the saved start
+ * position, or, when that is missing or the replay does not reach the saved
+ * position, loads the saved position with no history.
+ */
+function restoreChess960Game(
+  snapshot: PersistedActiveGame
+): Result<Chess960Adapter, ChessDomainError> {
+  if (snapshot.startFen && snapshot.moveHistorySan.length > 0) {
+    try {
+      const replay = new Chess960Adapter(snapshot.startFen);
+      const pgn = [
+        '[Variant "Chess960"]',
+        '[SetUp "1"]',
+        `[FEN "${snapshot.startFen}"]`,
+        "",
+        `${snapshot.moveHistorySan.join(" ")} *`,
+      ].join("\n");
+      const imported = replay.importPgn(pgn);
+      if (imported.success && replay.exportFen() === snapshot.fen) {
+        return ok(replay);
+      }
+    } catch {
+      // Fall through to loading the saved position.
+    }
+  }
+  try {
+    return ok(new Chess960Adapter(snapshot.fen));
+  } catch (e: unknown) {
+    return err(
+      createDomainError(
+        "INVALID_FEN",
+        e instanceof Error ? e.message : "Saved Chess960 position is invalid."
+      )
+    );
+  }
 }

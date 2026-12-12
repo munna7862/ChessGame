@@ -109,6 +109,11 @@ export class Chess960Adapter implements ChessAdapterPort {
     this.repetitionKeys = [this.repetitionKey()];
   }
 
+  /** The X-FEN this game started from (what reset() returns to). */
+  public getStartFen(): string {
+    return this.startFen;
+  }
+
   /** Current castling rights as rook files. */
   public getCastlingRights(): Chess960CastlingRights {
     return this.rights;
@@ -945,6 +950,57 @@ export function parseChess960Fen(
   }
 
   return ok({ bareFen, rights });
+}
+
+/**
+ * True when a position's castling rights can only be played under Chess960
+ * rules: a king with a castling right that is off the e-file, or a castling
+ * rook that is off the a- or h-file. Any other position castles the same way
+ * under both rule sets. A FEN that does not parse returns false.
+ */
+export function requiresChess960Castling(fen: string): boolean {
+  const parsed = parseChess960Fen(fen);
+  if (!parsed.success) {
+    return false;
+  }
+  const grid = fenToGrid(parsed.data.bareFen);
+  for (const color of ["w", "b"] as const) {
+    const { kingside, queenside } = parsed.data.rights[color];
+    if (kingside === null && queenside === null) {
+      continue;
+    }
+    const row = grid[color === "w" ? 7 : 0]!;
+    if (row.indexOf(color === "w" ? "K" : "k") !== 4) {
+      return true;
+    }
+    if (
+      (kingside !== null && kingside !== 7) ||
+      (queenside !== null && queenside !== 0)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Rewrites a FEN whose castling rights also hold under standard rules with a
+ * plain `KQkq`-style castling field, so a Shredder-FEN such as `HAha` loads in
+ * the standard adapter. Returns null when the FEN needs Chess960 rules or does
+ * not parse.
+ */
+export function toStandardCastlingFen(fen: string): string | null {
+  if (requiresChess960Castling(fen)) {
+    return null;
+  }
+  const parsed = parseChess960Fen(fen);
+  if (!parsed.success) {
+    return null;
+  }
+  return withCastlingField(
+    fen,
+    formatCastlingField(parsed.data.rights, parsed.data.bareFen)
+  );
 }
 
 /**

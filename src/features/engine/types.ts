@@ -40,6 +40,11 @@ export interface EngineSearchOptions {
   readonly sessionId?: string | undefined;
   /** Number of lines to search (UCI MultiPV). Defaults to 1. */
   readonly multiPv?: number | undefined;
+  /**
+   * Search under Chess960 castling rules (UCI_Chess960). When left out, the
+   * engine service turns it on for positions whose castling rights need it.
+   */
+  readonly chess960?: boolean | undefined;
 }
 
 /**
@@ -107,6 +112,7 @@ export const EngineWorkerRequestSchema = z.discriminatedUnion("type", [
       movetimeMs: z.number().int().min(1).optional(),
       skillLevel: z.number().int().min(0).max(20).optional(),
       multiPv: z.number().int().min(1).max(MAX_MULTI_PV).optional(),
+      chess960: z.boolean().optional(),
     }),
   }),
   z.object({

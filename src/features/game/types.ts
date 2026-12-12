@@ -13,6 +13,13 @@ import type { ChessGame } from "../../domain/chess/ports";
 import type { ChessDomainError, Result } from "../../domain/chess/errors";
 import type { PgnResult, PgnTags } from "../../domain/chess/pgn";
 import type { TimeControl } from "../../domain/clock/types";
+import {
+  CHESS_VARIANTS,
+  chess960StartFen,
+  isValidChess960Id,
+  randomChess960Id,
+  type ChessVariant,
+} from "../../domain/chess/chess960";
 
 export const PlayerTypeSchema = z.enum(["human", "engine"]);
 export type PlayerType = z.infer<typeof PlayerTypeSchema>;
@@ -22,6 +29,9 @@ export type GameMode = z.infer<typeof GameModeSchema>;
 
 export const PlayerColorChoiceSchema = z.enum(["w", "b", "random"]);
 export type PlayerColorChoice = z.infer<typeof PlayerColorChoiceSchema>;
+
+export const GameVariantSchema = z.enum(CHESS_VARIANTS);
+export type GameVariant = ChessVariant;
 
 export const PlayerConfigSchema = z.object({
   id: z.string(),
@@ -43,6 +53,13 @@ export interface NewGameConfigOptions {
   readonly initialFen?: string | undefined;
   readonly difficulty?: number | undefined;
   readonly timeControl?: TimeControl | undefined;
+  /** Rule set; defaults to standard chess. */
+  readonly variant?: GameVariant | undefined;
+  /**
+   * Chess960 start position (0–959). Leave it out, or give an invalid
+   * number, for a random position. Ignored for standard games.
+   */
+  readonly chess960Id?: number | undefined;
 }
 
 export interface ResolvedNewGameSession {
@@ -107,6 +124,16 @@ export function resolveNewGameSession(
             options.mode === "human_vs_engine" ? options.difficulty : undefined,
         };
 
+  const variant: GameVariant = options.variant ?? "standard";
+  let initialFen = options.initialFen?.trim() || undefined;
+  if (variant === "chess960") {
+    const id =
+      options.chess960Id !== undefined && isValidChess960Id(options.chess960Id)
+        ? options.chess960Id
+        : randomChess960Id(randomResolver);
+    initialFen = chess960StartFen(id);
+  }
+
   return {
     config: {
       mode: options.mode,
@@ -114,8 +141,9 @@ export function resolveNewGameSession(
         w: whitePlayer,
         b: blackPlayer,
       },
-      initialFen: options.initialFen?.trim() || undefined,
+      initialFen,
       timeControl: options.timeControl,
+      variant,
     },
     userOrientation: p1AssignedColor,
   };
@@ -139,6 +167,8 @@ export interface GameSessionConfig {
     | undefined;
   readonly initialFen?: string | undefined;
   readonly timeControl?: TimeControl | undefined;
+  /** Rule set; defaults to standard chess. */
+  readonly variant?: GameVariant | undefined;
 }
 
 export interface GameSessionState {
@@ -158,6 +188,7 @@ export interface GameSessionState {
   readonly isCheck: boolean;
   readonly isCheckmate: boolean;
   readonly timeControl?: TimeControl | undefined;
+  readonly variant: GameVariant;
 }
 
 import type {
@@ -178,6 +209,8 @@ export interface PgnPreview {
   readonly date: string;
   readonly isGameOver: boolean;
   readonly statusDescription: string;
+  /** Rule set named by the PGN's Variant tag (Chess960 or standard). */
+  readonly variant: GameVariant;
 }
 
 export interface IGameSessionController {
