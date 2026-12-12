@@ -13,8 +13,9 @@ export type ReviewClocks = Readonly<Record<Color, number>>;
  * The time each side had on its clock at `plyIndex` (-1 for the start), from
  * the `[%clk]` commands of an imported game's main line: each side's last
  * clock time at or before that move, or its first one when it has not moved
- * yet. Null when either side has no clock time in the moves played, or the
- * tree does not follow the game.
+ * yet. Null when either side has no clock time in the moves played, when a
+ * side has moved by then with no time recorded yet, or when the tree does not
+ * follow the game.
  */
 export function pgnClocksAt(
   mainLine: readonly ReviewClockMove[],
@@ -34,7 +35,13 @@ export function pgnClocksAt(
     first[color] ??= ms;
     if (i <= plyIndex) at[color] = ms;
   }
-  const w = at.w ?? first.w;
-  const b = at.b ?? first.b;
+  // A side that has already moved by `plyIndex` but has no time recorded yet
+  // has no known clock; its first time lies in the future.
+  const moved: Partial<Record<Color, boolean>> = {};
+  for (let i = 0; i <= plyIndex && i < moveHistory.length; i += 1) {
+    moved[moveHistory[i]!.piece.color] = true;
+  }
+  const w = at.w ?? (moved.w ? undefined : first.w);
+  const b = at.b ?? (moved.b ? undefined : first.b);
   return w === undefined || b === undefined ? null : { w, b };
 }

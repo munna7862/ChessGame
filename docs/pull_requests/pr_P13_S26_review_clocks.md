@@ -23,11 +23,16 @@ No engine, dependency, Tauri, CSP or workflow changes.
 
 - Following Kira's #99 finding on `[%eval]` overflow, `[%clk]` gets the same guard: an hour count too large to hold as whole milliseconds reads as no clock time instead of Infinity. (TC-P13S26-07)
 
+## Review fixes (Kira, #69)
+
+- A side that has already moved by the reviewed move, but has no clock time recorded yet, no longer borrows a later time (e.g. 9:55 after Nf3 shown at e4); the recorded clocks are not shown for that position and the live clocks stay. Before a side moves, its first recorded time is still used. (TC-P13S26-08)
+- The move-list clock text (`pgnCommentClock`, from S21) now uses the same bound, so a hostile `[%clk]` no longer renders `Infinity:00:00`; valid times keep their exact text. (TC-P13S26-09)
+
 ## Automated Verification & Quality Gates (local)
 
 - `npm run format:check`: PASS
 - `npm run lint`: PASS
 - `npm run typecheck` and `tsc -p tsconfig.e2e.json`: PASS
-- `npm test`: PASS (187 files, 1,370 tests)
+- `npm test`: PASS (187 files, 1,372 tests)
 - `npm run build`: PASS
 - `npm run test:e2e`: runs in CI (`tests/e2e/review-clocks.spec.ts`)

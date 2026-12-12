@@ -2,7 +2,10 @@ import { describe, it, expect, beforeEach } from "vitest";
 import fc from "fast-check";
 import { fireEvent, render, screen } from "@testing-library/react";
 import App from "../../../App";
-import { pgnCommentClockMs } from "../../../domain/chess/pgnCommentCommands";
+import {
+  pgnCommentClock,
+  pgnCommentClockMs,
+} from "../../../domain/chess/pgnCommentCommands";
 import { createChessAdapter } from "../../../domain/chess/adapters/chessJsAdapter";
 import type { Move } from "../../../domain/chess/types";
 import { parseUciMoveToInput } from "../../engine/uciProtocol";
@@ -113,6 +116,32 @@ describe("clock times while stepping through an imported game (P13-S26)", () => 
     expect(pgnCommentClockMs(`[%clk ${"9".repeat(16)}:00:00]`)).toBeUndefined();
     // A long but real game clock still reads.
     expect(pgnCommentClockMs("[%clk 100:00:00]")).toBe(360_000_000);
+  });
+
+  it("TC-P13S26-08: a side that has moved with no time recorded yet shows no clock, not a later time", () => {
+    const history = playMoves(["e2e4", "e7e5", "g1f3", "b8c6"]);
+    const line = [
+      { san: "e4" },
+      { san: "e5", comment: "[%clk 0:09:58]" },
+      { san: "Nf3", comment: "[%clk 0:09:55]" },
+      { san: "Nc6", comment: "[%clk 0:09:50]" },
+    ];
+    // Before any move, each side shows its first recorded time.
+    expect(pgnClocksAt(line, history, -1)).toEqual({ w: 595_000, b: 598_000 });
+    // White has played e4 with no time; 9:55 comes after Nf3.
+    expect(pgnClocksAt(line, history, 0)).toBeNull();
+    expect(pgnClocksAt(line, history, 1)).toBeNull();
+    expect(pgnClocksAt(line, history, 2)).toEqual({ w: 595_000, b: 598_000 });
+    expect(pgnClocksAt(line, history, 3)).toEqual({ w: 595_000, b: 590_000 });
+  });
+
+  it("TC-P13S26-09: the move-list clock text also treats a time too large to hold as none", () => {
+    const bad = `[%clk ${"9".repeat(400)}:00:00]`;
+    expect(pgnCommentClock(bad)).toBeUndefined();
+    expect(pgnCommentClock(`Fast ${bad} [%cal Ge2e4]`)).toBeUndefined();
+    // Valid times keep their exact text, tenths included.
+    expect(pgnCommentClock("[%clk 0:00:09.5]")).toBe("0:09.5");
+    expect(pgnCommentClock("[%clk 100:00:00]")).toBe("100:00:00");
   });
 
   it("TC-P13S26-05: stepping back through the game shows the recorded clocks; live play shows the live clocks", () => {

@@ -165,14 +165,15 @@ export function pgnCommentClockMs(
 /**
  * The time left on the mover's clock after the move, from a `[%clk H:MM:SS]`
  * command, written as a chess clock shows it: `4:58`, `1:02:30`, `0:09.5`.
- * Undefined when the comment has no clock time.
+ * Undefined when the comment has no clock time, or one too large to hold.
  */
 export function pgnCommentClock(
   comment: string | undefined
 ): string | undefined {
   if (comment === undefined) return undefined;
   const m = CLOCK.exec(comment);
-  if (!m) return undefined;
+  // A time too large to hold is no clock time here either.
+  if (!m || pgnCommentClockMs(comment) === undefined) return undefined;
   const hours = Number(m[1]);
   const minutes = Number(m[2]);
   const seconds = `${m[3]!}${m[4] ?? ""}`;
