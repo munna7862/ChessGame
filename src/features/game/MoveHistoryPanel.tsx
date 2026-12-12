@@ -31,7 +31,43 @@ export interface MoveHistoryPanelProps {
   readonly onJumpToLive?: (() => void) | undefined;
   /** Opening of the displayed position, shown under the title when known. */
   readonly opening?: OpeningInfo | null | undefined;
+  /** Quality marks from a game analysis, by ply; good moves are absent. */
+  readonly moveMarks?: ReadonlyMap<number, MoveMark> | undefined;
   readonly className?: string | undefined;
+}
+
+export type MoveMark = "inaccuracy" | "mistake" | "blunder";
+
+const MARK_SYMBOL: Readonly<Record<MoveMark, string>> = {
+  inaccuracy: "?!",
+  mistake: "?",
+  blunder: "??",
+};
+
+function renderMark(
+  marks: ReadonlyMap<number, MoveMark> | undefined,
+  plyIndex: number | undefined
+): React.ReactNode {
+  const mark = plyIndex === undefined ? undefined : marks?.get(plyIndex);
+  if (!mark) return null;
+  return (
+    <span
+      className={`move-cell__mark move-cell__mark--${mark}`}
+      data-testid={`move-mark-${plyIndex}`}
+      data-quality={mark}
+      aria-hidden="true"
+    >
+      {MARK_SYMBOL[mark]}
+    </span>
+  );
+}
+
+function markLabel(
+  marks: ReadonlyMap<number, MoveMark> | undefined,
+  plyIndex: number | undefined
+): string {
+  const mark = plyIndex === undefined ? undefined : marks?.get(plyIndex);
+  return mark ? `, ${mark}` : "";
 }
 
 export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
@@ -43,6 +79,7 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
   onSelectMove,
   onJumpToLive,
   opening = null,
+  moveMarks,
   className = "",
 }) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -333,9 +370,10 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
                       data-active={isWhiteActive}
                       aria-current={isWhiteActive ? "step" : undefined}
                       onClick={() => onSelectMove?.(pair.whitePlyIndex)}
-                      aria-label={`Move ${pair.moveNumber}, White, ${pair.white.san}`}
+                      aria-label={`Move ${pair.moveNumber}, White, ${pair.white.san}${markLabel(moveMarks, pair.whitePlyIndex)}`}
                     >
                       {pair.white.san}
+                      {renderMark(moveMarks, pair.whitePlyIndex)}
                     </button>
 
                     {pair.black ? (
@@ -352,9 +390,10 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
                           pair.blackPlyIndex !== undefined &&
                           onSelectMove?.(pair.blackPlyIndex)
                         }
-                        aria-label={`Move ${pair.moveNumber}, Black, ${pair.black.san}`}
+                        aria-label={`Move ${pair.moveNumber}, Black, ${pair.black.san}${markLabel(moveMarks, pair.blackPlyIndex)}`}
                       >
                         {pair.black.san}
+                        {renderMark(moveMarks, pair.blackPlyIndex)}
                       </button>
                     ) : (
                       <span

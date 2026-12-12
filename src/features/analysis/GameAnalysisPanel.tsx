@@ -6,6 +6,7 @@ import {
   type SideSummary,
 } from "./moveClassification";
 import type { GameAnalysisStatus } from "./useGameAnalysis";
+import { AdvantageGraph } from "./AdvantageGraph";
 import "./GameAnalysisPanel.css";
 
 const QUALITY_LABEL: Readonly<Record<MoveAnalysis["quality"], string>> = {
@@ -168,6 +169,12 @@ export const GameAnalysisPanel: React.FC<GameAnalysisPanelProps> = ({
               ))}
             </tbody>
           </table>
+
+          <AdvantageGraph
+            report={report}
+            activePlyIndex={activePlyIndex}
+            onSelectPly={onSelectPly}
+          />
 
           {flagged.length === 0 ? (
             <p className="game-analysis__note" data-testid="analysis-no-errors">
