@@ -22,6 +22,11 @@ export interface UseOpeningClassificationOptions {
    * the starting position.
    */
   readonly activePlyIndex?: number | undefined;
+  /**
+   * Positions after each move up to the displayed one, used in place of
+   * `moveHistory` and `activePlyIndex` (for a side line of an imported PGN).
+   */
+  readonly positionFens?: readonly string[] | undefined;
   /** Overridable for tests. */
   readonly loadTable?: (() => Promise<EcoTable>) | undefined;
 }
@@ -38,6 +43,7 @@ type TableState =
 export function useOpeningClassification({
   moveHistory,
   activePlyIndex,
+  positionFens,
   loadTable = loadEcoTable,
 }: UseOpeningClassificationOptions): OpeningClassification {
   const [tableState, setTableState] = useState<TableState>({
@@ -63,12 +69,16 @@ export function useOpeningClassification({
     activePlyIndex === undefined ? moveHistory.length - 1 : activePlyIndex;
 
   const opening = useMemo(() => {
-    if (tableState.kind !== "ready" || lastPly < 0) return null;
+    if (tableState.kind !== "ready") return null;
+    if (positionFens !== undefined) {
+      return classifyOpening(tableState.table, positionFens)?.opening ?? null;
+    }
+    if (lastPly < 0) return null;
     const fens = moveHistory
       .slice(0, Math.min(lastPly, moveHistory.length - 1) + 1)
       .map((move) => move.afterFen);
     return classifyOpening(tableState.table, fens)?.opening ?? null;
-  }, [tableState, moveHistory, lastPly]);
+  }, [tableState, moveHistory, lastPly, positionFens]);
 
   return {
     status:

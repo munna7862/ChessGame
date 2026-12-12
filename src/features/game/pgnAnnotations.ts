@@ -119,3 +119,38 @@ export function sideLineSnapshot(
       : null,
   };
 }
+
+const SIDE_LINE_PATH = /^p(\d+)((?:v\d+\.\d+)+)$/;
+
+/**
+ * The moves from the start of the game to the side-line move with the given
+ * id (`p2v0.1`, nested `p2v0.1v0.0`): the main-line moves before the branch,
+ * then each side line up to the move taken. Null when the id does not name a
+ * move of `tree`.
+ */
+export function sideLinePathNodes(
+  tree: CheckedPgnGameTree,
+  path: string
+): CheckedPgnMoveNode[] | null {
+  const match = SIDE_LINE_PATH.exec(path);
+  if (!match) return null;
+  const ply = Number(match[1]);
+  let parent = tree.moves[ply];
+  if (!parent) return null;
+  const nodes: CheckedPgnMoveNode[] = [...tree.moves.slice(0, ply)];
+  const segments = [...match[2]!.matchAll(/v(\d+)\.(\d+)/g)];
+  for (const [index, segment] of segments.entries()) {
+    const line: CheckedPgnLine | undefined =
+      parent.variations[Number(segment[1])];
+    const moveIndex = Number(segment[2]);
+    const node: CheckedPgnMoveNode | undefined = line?.[moveIndex];
+    if (!line || !node) return null;
+    if (index === segments.length - 1) {
+      nodes.push(...line.slice(0, moveIndex + 1));
+    } else {
+      nodes.push(...line.slice(0, moveIndex));
+      parent = node;
+    }
+  }
+  return nodes;
+}
