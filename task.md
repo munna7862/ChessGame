@@ -2,33 +2,35 @@
 
 ## Active Sprint
 
-**Phase 12 · Sprint 06: UI Studio Refresh Verification & Acceptance Gate**  
-Branch: `claude/p12-s06-ui-acceptance-gate` (claimed in coordination issue #69). Sprints 01–05 merged (part B in #72).
+**Phase 13 · Sprint 04: Coordinate Training (v1.1 backlog `BL-1109`, part A)**  
+Branch: `claude/p13-s04-coordinate-trainer` (claimed in coordination issue #69). Opening name (`BL-1102`) is in #75, multi-line analysis (`BL-1104`) in #76 and post-game analysis (`BL-1106` part A) in #77.
 
 ---
 
 ## Sprint Tasks Breakdown
 
-- [x] **SM-1207**: [Scrum Master] Sync `main` (`46f7a9a`, after #72), claim P12-S06 in #69, branch `claude/p12-s06-ui-acceptance-gate`.
-- [x] **SDET-1213**: [SDET Architect] Author `docs/testing/test_cases_catalog_P12_S06.md` (`TC-P12S06-01` to `-04`, `E2E-01` to `-06`).
-- [x] **SDET-1214**: [SDET Architect] Playwright acceptance suite `tests/e2e/ui-studio-refresh-acceptance.spec.ts`: viewports, 4 UI themes, full journey, reduced motion + forced colors, network and heap budget.
-- [x] **SDET-1215**: [SDET Architect] Style invariants `src/theme/__tests__/phase12AcceptanceInvariants.test.ts`; re-run contrast, token and layout invariant suites.
-- [x] **SEC-1207**: [Security Officer] No product, IPC, capability, CSP or dependency changes; E2E-06 confirms every request stays same-origin during a Human vs Engine game.
-- [x] **PO-1207**: [Product Owner] Acceptance against the sprint criteria, recorded in the gate report.
-- [x] **DO-1207**: [DevOps Engineer] Gate report `docs/testing/ui_studio_refresh_gate_report_P12_S06.md`, PR record `docs/pull_requests/pr_P12_S06_ui_acceptance_gate.md`, push, open PR.
+- [x] **SM-1304**: [Scrum Master] Sync `main` (`49bf59e`, after #73), claim BL-1109 part A in #69, add `planning/sprints/P13-S04-coordinate-trainer.md`.
+- [x] **CDA-1304**: [Chess Domain Architect] Board order and square colours for either side; targets never repeat the previous square.
+- [x] **SDET-1307**: [SDET Architect] Author `docs/testing/test_cases_catalog_P13_S04.md` (`TC-P13S04-01` to `-16`, `E2E-01` to `-02`).
+- [x] **DEV-1304**: [Dev Architect / Senior SDE] `coordinateTrainer.ts`, `useCoordinateTrainer`, `CoordinateTrainerModal`, dock button, App wiring.
+- [x] **SEC-1304**: [Security Officer] UI only; no IPC, capability, CSP, network or dependency changes; nothing persisted.
+- [x] **SDET-1308**: [SDET Architect] Local gates: format, lint, typecheck, `npm test`, build. E2E runs in CI.
+- [x] **PO-1304**: [Product Owner] Acceptance: timed round with result and best score, either side, optional coordinates, fits 1200×800.
+- [x] **DO-1304**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S04_coordinate_trainer.md`, push, open PR.
 
 ---
 
 ## Persona Handoff Status
 
 - **Current Persona:** DevOps Engineer
-- **Handoff Target:** CI + merge (`P12-S06`). Phase 12 plan complete after this merge; next work is the v1.1 backlog, pending owner priority.
+- **Handoff Target:** CI + merge (`P13-S04`), then BL-1109 part B or BL-1106 part B
 - **Sprint Status:** **READY FOR PR**
 
 ---
 
 ## Sprint Review Comments & Refinement Loop
 
-- `[SDET_ARCHITECT] -> [PRODUCT_OWNER]`: All local gates green; 0 skips, no relaxed assertions, no real-time sleeps. Playwright results from CI recorded in the gate report. Status: **APPROVED**.
-- `[SECURITY_OFFICER] -> [PRODUCT_OWNER]`: Test-only change; zero-telemetry invariant checked by E2E-06 (same-origin requests only). Sign-off: **APPROVED**.
-- `[PRODUCT_OWNER] -> [DEVOPS_ENGINEER]`: Phase 12 acceptance criteria met as recorded in the gate report; the heap check covers the page JS heap, not the whole Tauri process. Sign-off: **APPROVED**.
+- `[CHESS_DOMAIN_ARCHITECT] -> [SDET_ARCHITECT]`: Black's view reverses both ranks and files; covered by TC-P13S04-03 and -13. Status: **APPROVED**.
+- `[DEV_ARCHITECT] -> [SDET_ARCHITECT]`: The clock reads `Date.now()` against a fixed end time, so a slow tick cannot stretch a round; covered by TC-P13S04-09 with fake timers. Status: **APPROVED**.
+- `[SDET_ARCHITECT] -> [PRODUCT_OWNER]`: All local gates green; no skips, no real-time sleeps. Status: **APPROVED**.
+- `[PRODUCT_OWNER] -> [DEVOPS_ENGINEER]`: Training is separate from the game and changes nothing in it. Status: **APPROVED**.

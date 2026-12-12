@@ -51,6 +51,7 @@ import {
   useSettings,
   SettingsModal,
 } from "./features/settings";
+import { CoordinateTrainerModal } from "./features/training";
 import { soundService } from "./services/sound";
 import type { SettingsService } from "./domain/persistence/settings";
 import "./App.css";
@@ -105,6 +106,7 @@ const AppContent: React.FC<AppContentProps> = ({
   const [isShortcutsModalOpen, setIsShortcutsModalOpen] =
     useState<boolean>(false);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState<boolean>(false);
+  const [isTrainerOpen, setIsTrainerOpen] = useState<boolean>(false);
   const [hasDismissedResultModal, setHasDismissedResultModal] =
     useState<boolean>(false);
   const { prefersReducedMotion, toggleReducedMotion } = useReducedMotion();
@@ -724,7 +726,8 @@ const AppContent: React.FC<AppContentProps> = ({
     isResultModalOpen ||
     isRecoveryModalOpen ||
     isShortcutsModalOpen ||
-    isAboutModalOpen;
+    isAboutModalOpen ||
+    isTrainerOpen;
 
   const hasCriticalStatus =
     (gameStatus.isCheck &&
@@ -1010,6 +1013,7 @@ const AppContent: React.FC<AppContentProps> = ({
               setReducedMotion(nextMotion);
             }}
             onViewResult={() => setHasDismissedResultModal(false)}
+            onOpenTraining={() => setIsTrainerOpen(true)}
           />
 
           <MoveHistoryPanel
@@ -1146,6 +1150,11 @@ const AppContent: React.FC<AppContentProps> = ({
         <AboutModal
           isOpen={isAboutModalOpen}
           onClose={() => setIsAboutModalOpen(false)}
+        />
+
+        <CoordinateTrainerModal
+          isOpen={isTrainerOpen}
+          onClose={() => setIsTrainerOpen(false)}
         />
       </main>
     </div>
