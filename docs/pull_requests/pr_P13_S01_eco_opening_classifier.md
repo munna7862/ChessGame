@@ -28,6 +28,6 @@ No dependency, Tauri, CSP or workflow changes. The data is bundled; nothing is f
 - `npm run format:check`: PASS
 - `npm run lint`: PASS
 - `npm run typecheck` and `tsc -p tsconfig.e2e.json`: PASS
-- `npm test`: PASS, 142 files / 1,121 tests (base `main` after #72: 139 / 1,106), 0 skips
+- `npm test`: PASS, 143 files / 1,125 tests (base `main` after #73: 140 / 1,110), 0 skips
 - `npm run build`: PASS, `ecoPositions` emitted as a separate chunk
 - `npm run test:e2e`: runs in CI (`tests/e2e/opening-name.spec.ts`)
