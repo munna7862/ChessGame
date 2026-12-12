@@ -154,3 +154,63 @@ export function sideLinePathNodes(
   }
   return nodes;
 }
+
+/**
+ * Line `line` with the variation `variation` of its move `at` played instead:
+ * the variation's first move takes the move's place, the old move and the
+ * rest of `line` become its first side line, and the move's other side lines
+ * follow. Every comment and mark stays on its own move.
+ */
+function promoteVariation(
+  line: CheckedPgnLine,
+  at: number,
+  variationIndex: number,
+  variation: CheckedPgnLine
+): CheckedPgnLine {
+  const old = line[at]!;
+  const head = variation[0]!;
+  const oldLine: CheckedPgnLine = [
+    { ...old, variations: [] },
+    ...line.slice(at + 1),
+  ];
+  const others = old.variations.filter((_, k) => k !== variationIndex);
+  return [
+    ...line.slice(0, at),
+    { ...head, variations: [oldLine, ...others, ...head.variations] },
+    ...variation.slice(1),
+  ];
+}
+
+/**
+ * The tree with the side line through the move with the given id
+ * (`p2v0.1`, nested `p2v0.1v0.0`) made the main line, following that exact
+ * branch at every level. The old moves become side lines at each branch
+ * point and every other side line is kept. Null when the id does not name a
+ * move of `tree`.
+ */
+export function promoteSideLinePath(
+  tree: CheckedPgnGameTree,
+  path: string
+): CheckedPgnGameTree | null {
+  const match = SIDE_LINE_PATH.exec(path);
+  if (!match) return null;
+  const segments = [...match[2]!.matchAll(/v(\d+)\.(\d+)/g)].map(
+    (segment) => [Number(segment[1]), Number(segment[2])] as const
+  );
+  const promoteIn = (
+    line: CheckedPgnLine,
+    at: number,
+    rest: readonly (readonly [number, number])[]
+  ): CheckedPgnLine | null => {
+    const [first, ...more] = rest;
+    if (first === undefined) return line;
+    const [variationIndex, moveIndex] = first;
+    const variation = line[at]?.variations[variationIndex];
+    if (!variation || !variation[moveIndex]) return null;
+    const inner =
+      more.length > 0 ? promoteIn(variation, moveIndex, more) : variation;
+    return inner ? promoteVariation(line, at, variationIndex, inner) : null;
+  };
+  const moves = promoteIn(tree.moves, Number(match[1]), segments);
+  return moves ? { ...tree, moves } : null;
+}
