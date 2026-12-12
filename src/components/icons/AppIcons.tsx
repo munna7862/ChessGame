@@ -128,6 +128,17 @@ export const MotionIcon: React.FC<IconProps> = ({ size = 14, className }) => (
   </svg>
 );
 
+export const BlindfoldIcon: React.FC<IconProps> = ({
+  size = 13,
+  className,
+}) => (
+  <svg {...baseSvgProps(size, className)}>
+    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+    <circle cx="12" cy="12" r="3" />
+    <path d="M3 3l18 18" />
+  </svg>
+);
+
 export const TrophyIcon: React.FC<IconProps> = ({ size = 15, className }) => (
   <svg {...baseSvgProps(size, className)}>
     <path d="M6 9H4a2 2 0 0 1-2-2V5h4" />

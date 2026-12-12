@@ -1,6 +1,7 @@
 import React from "react";
 import type { BoardOrientation } from "../board";
 import {
+  BlindfoldIcon,
   DrawOfferIcon,
   ExportPgnIcon,
   FenIcon,
@@ -33,6 +34,9 @@ export interface GameActionDockProps {
   readonly onOpenFen: () => void;
   readonly onToggleMotion: () => void;
   readonly onViewResult?: (() => void) | undefined;
+  /** Blindfold mode state; the toggle is shown only with onToggleBlindfold. */
+  readonly blindfold?: boolean | undefined;
+  readonly onToggleBlindfold?: (() => void) | undefined;
 }
 
 /**
@@ -57,6 +61,8 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
   onOpenFen,
   onToggleMotion,
   onViewResult,
+  blindfold = false,
+  onToggleBlindfold,
 }) => {
   return (
     <section
@@ -202,6 +208,19 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
           <MotionIcon size={13} />
           <span>Motion: {reducedMotion ? "Reduced" : "Standard"}</span>
         </button>
+        {onToggleBlindfold && (
+          <button
+            type="button"
+            className="btn-control game-action-dock__util-btn game-action-dock__util-btn--wide"
+            data-testid="btn-toggle-blindfold"
+            aria-pressed={blindfold}
+            onClick={onToggleBlindfold}
+            title="Hide the pieces and play from memory"
+          >
+            <BlindfoldIcon size={13} />
+            <span>Blindfold: {blindfold ? "On" : "Off"}</span>
+          </button>
+        )}
       </div>
     </section>
   );

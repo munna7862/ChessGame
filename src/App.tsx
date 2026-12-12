@@ -52,6 +52,7 @@ import {
   useSettings,
   SettingsModal,
 } from "./features/settings";
+import { BlindfoldBar, useBlindfold } from "./features/blindfold";
 import { soundService } from "./services/sound";
 import type { SettingsService } from "./domain/persistence/settings";
 import "./App.css";
@@ -106,6 +107,7 @@ const AppContent: React.FC<AppContentProps> = ({
   const [isShortcutsModalOpen, setIsShortcutsModalOpen] =
     useState<boolean>(false);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState<boolean>(false);
+  const blindfold = useBlindfold();
   const [hasDismissedResultModal, setHasDismissedResultModal] =
     useState<boolean>(false);
   const { prefersReducedMotion, toggleReducedMotion } = useReducedMotion();
@@ -911,6 +913,14 @@ const AppContent: React.FC<AppContentProps> = ({
             isGameOver={sessionState.isGameOver}
           />
 
+          {blindfold.enabled && (
+            <BlindfoldBar
+              peeking={blindfold.peeking}
+              onPeekChange={blindfold.setPeeking}
+              onTurnOff={blindfold.disable}
+            />
+          )}
+
           <div
             className={`board-with-eval${
               settings.showEvalBar ? " board-with-eval--active" : ""
@@ -928,6 +938,7 @@ const AppContent: React.FC<AppContentProps> = ({
             )}
             <Board
               id="main-chessboard"
+              className={blindfold.hidden ? "board--blindfold" : undefined}
               orientation={orientation}
               position={reviewSnapshot ? reviewSnapshot.position : position}
               selectedSquare={reviewSnapshot ? null : selectedSquare}
@@ -1016,6 +1027,8 @@ const AppContent: React.FC<AppContentProps> = ({
               setReducedMotion(nextMotion);
             }}
             onViewResult={() => setHasDismissedResultModal(false)}
+            blindfold={blindfold.enabled}
+            onToggleBlindfold={blindfold.toggle}
           />
 
           <MoveHistoryPanel
