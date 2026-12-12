@@ -20,6 +20,8 @@ How:
 - `usePositionEvaluation` returns `lines` (one per rank, from White's side); only line 1 drives the evaluation bar.
 - `engineLines` setting (default 0, validated and repaired like the other settings), `EngineLinesPanel`, App wiring.
 
+Test hygiene: four engine test files now unmount before disposing the engine, which removes the React `act()` warning Kira noted in #69 (the hook was reacting to the disposal after the test).
+
 No dependency, Tauri, CSP or workflow changes.
 
 ---

@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, render, renderHook, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render,
+  renderHook,
+  screen,
+} from "@testing-library/react";
 import { MockEngineWorkerBridge } from "../MockEngineWorkerBridge";
 import { EngineServiceImpl } from "../EngineServiceImpl";
 import type { EngineWorkerRequest } from "../types";
@@ -58,6 +64,8 @@ describe("Multi-line evaluation hook (TC-P13S02-06 to -10)", () => {
   });
 
   afterEach(() => {
+    // Unmount before disposing, so no hook reacts to the disposal outside act.
+    cleanup();
     engine.dispose();
     vi.useRealTimers();
   });

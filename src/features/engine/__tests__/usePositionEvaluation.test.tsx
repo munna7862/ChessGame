@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook } from "@testing-library/react";
 import { MockEngineWorkerBridge } from "../MockEngineWorkerBridge";
 import { EngineServiceImpl } from "../EngineServiceImpl";
 import type { EngineWorkerRequest } from "../types";
@@ -64,6 +64,8 @@ describe("Phase 12 · Sprint 05B: usePositionEvaluation with MockEngineWorkerBri
   });
 
   afterEach(() => {
+    // Unmount before disposing, so no hook reacts to the disposal outside act.
+    cleanup();
     engine.dispose();
     vi.useRealTimers();
   });
