@@ -52,6 +52,7 @@ import {
   derivePositionAtPly,
   annotationsByPly,
   sideLineSnapshot,
+  sideLinePathNodes,
   useOpeningClassification,
   useBookMoves,
   type ResolvedNewGameSession,
@@ -430,9 +431,19 @@ const AppContent: React.FC<AppContentProps> = ({
     multiPv: Math.max(1, settings.engineLines),
   });
 
+  const sideLineFens = useMemo(() => {
+    if (activeSideLine === null || pgnAnnotations === undefined) {
+      return undefined;
+    }
+    return sideLinePathNodes(pgnAnnotations, activeSideLine.path)?.map(
+      (node) => node.fenAfter
+    );
+  }, [activeSideLine, pgnAnnotations]);
+
   const openingClassification = useOpeningClassification({
     moveHistory: sessionState.moveHistory,
     activePlyIndex: reviewPlyIndex ?? undefined,
+    positionFens: sideLineFens,
   });
 
   const bookMoves = useBookMoves({
