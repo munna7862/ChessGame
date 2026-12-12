@@ -21,6 +21,8 @@ export interface MoveCommentModalProps {
   readonly moveLabel: string;
   readonly initialComment: string;
   readonly initialMark: MoveMarkNag | null;
+  /** Why the last save was refused; the dialog stays open with the draft. */
+  readonly saveError?: string | null;
   readonly onSave: (comment: string, mark: MoveMarkNag | null) => void;
   readonly onCancel: () => void;
 }
@@ -33,6 +35,7 @@ export const MoveCommentModal: React.FC<MoveCommentModalProps> = ({
   moveLabel,
   initialComment,
   initialMark,
+  saveError = null,
   onSave,
   onCancel,
 }) => {
@@ -119,10 +122,16 @@ export const MoveCommentModal: React.FC<MoveCommentModalProps> = ({
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
-          {tooLong && (
+          {tooLong ? (
             <p role="alert" data-testid="move-comment-error">
               A comment can be at most {MAX_MOVE_COMMENT_LENGTH} characters.
             </p>
+          ) : (
+            saveError !== null && (
+              <p role="alert" data-testid="move-comment-error">
+                {saveError}
+              </p>
+            )
           )}
         </div>
         <footer className="modal-footer confirm-footer">

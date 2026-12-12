@@ -19,6 +19,10 @@ No engine, dependency, Tauri, CSP or workflow changes.
 
 ---
 
+## Hardening
+
+- Following Kira's #99 finding on `[%eval]` overflow, `[%clk]` gets the same guard: an hour count too large to hold as whole milliseconds reads as no clock time instead of Infinity. (TC-P13S26-07)
+
 ## Automated Verification & Quality Gates (local)
 
 - `npm run format:check`: PASS

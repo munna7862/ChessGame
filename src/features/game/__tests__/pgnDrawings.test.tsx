@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import fc from "fast-check";
 import { fireEvent, render, screen } from "@testing-library/react";
 import App from "../../../App";
+import { MoveCommentModal } from "../MoveCommentModal";
 import {
   pgnCommentDrawings,
   pgnCommentText,
@@ -197,5 +198,67 @@ describe("PGN comment commands and drawings (P13-S20)", () => {
     const pgn = exportedPgn();
     expect(pgn).toContain("1. e4 {King's pawn [%clk 0:05:00]}");
     expect(pgn).toContain("{Best move [%cal Gg1f3,Rd7d5] [%csl Ye5]}");
+  });
+
+  function importPgn(pgn: string) {
+    render(<App />);
+    fireEvent.click(screen.getByTestId("btn-import-pgn"));
+    fireEvent.change(screen.getByTestId("pgn-import-textarea"), {
+      target: { value: pgn },
+    });
+    fireEvent.click(screen.getByTestId("btn-confirm-import-pgn"));
+  }
+
+  it("TC-P13S20-07: the comment limit counts only the words the player sees, not the imported commands", () => {
+    importPgn("1. e4 {old [%clk 0:05:00]} e5 *");
+    fireEvent.click(screen.getByTestId("move-cell-0"));
+    fireEvent.click(screen.getByTestId("btn-edit-comment"));
+    const words = "x".repeat(2000);
+    fireEvent.change(screen.getByTestId("move-comment-input"), {
+      target: { value: words },
+    });
+    expect(screen.getByTestId("btn-save-comment")).toBeEnabled();
+    fireEvent.click(screen.getByTestId("btn-save-comment"));
+    expect(screen.queryByTestId("move-comment-modal")).not.toBeInTheDocument();
+    expect(screen.getByTestId("move-comment-0")).toHaveTextContent(words);
+    expect(exportedPgn()).toContain(`1. e4 {${words} [%clk 0:05:00]}`);
+  });
+
+  it("TC-P13S20-08: a mark-only edit keeps a long command-only comment", () => {
+    const arrows = Array.from(
+      { length: 450 },
+      (_, i) => `G${"abcdefgh"[i % 8]}${(i % 7) + 1}${"abcdefgh"[(i + 3) % 8]}8`
+    ).join(",");
+    const commands = `[%cal ${arrows}] [%clk 0:05:00]`;
+    expect(commands.length).toBeGreaterThan(2000);
+    importPgn(`1. e4 {${commands}} e5 *`);
+    fireEvent.click(screen.getByTestId("move-cell-0"));
+    fireEvent.click(screen.getByTestId("btn-edit-comment"));
+    expect(screen.getByTestId("move-comment-input")).toHaveValue("");
+    fireEvent.click(screen.getByTestId("move-mark-option-1"));
+    fireEvent.click(screen.getByTestId("btn-save-comment"));
+    expect(screen.queryByTestId("move-comment-modal")).not.toBeInTheDocument();
+    expect(exportedPgn()).toContain(`1. e4 $1 {${commands}}`);
+  });
+
+  it("TC-P13S20-09: a refused save shows why and keeps the dialog open with the draft", () => {
+    const saves: string[] = [];
+    render(
+      <MoveCommentModal
+        moveLabel="1. e4"
+        initialComment="draft words"
+        initialMark={null}
+        saveError="A comment can be at most 2000 characters."
+        onSave={(comment) => saves.push(comment)}
+        onCancel={() => undefined}
+      />
+    );
+    expect(screen.getByTestId("move-comment-error")).toHaveTextContent(
+      "A comment can be at most 2000 characters."
+    );
+    expect(screen.getByTestId("move-comment-input")).toHaveValue("draft words");
+    expect(screen.getByTestId("btn-save-comment")).toBeEnabled();
+    fireEvent.click(screen.getByTestId("btn-save-comment"));
+    expect(saves).toEqual(["draft words"]);
   });
 });

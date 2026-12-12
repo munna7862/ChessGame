@@ -32,7 +32,8 @@ function toScore(value: PgnEval): EvaluationScore {
  * Builds the game review from the `[%eval]` commands of an imported PGN, so
  * no engine run is needed. Every move of `moveHistory` must match the tree's
  * main line and carry an evaluation; a move that ends the game may go without
- * one, as its result is known. The PGN has no evaluation before the first
+ * one, as its result is known, and that known result wins over any evaluation
+ * written on it. The PGN has no evaluation before the first
  * move, so the first move is judged against its own. Returns null when any
  * evaluation is missing.
  */
@@ -48,8 +49,11 @@ export function pgnEvalReport(
     const move = moveHistory[i]!;
     const node = mainLine[i]!;
     if (node.san !== move.san) return null;
+    // A finished position is known for certain, so it wins over a comment
+    // that says otherwise; the comment itself is left untouched.
     const written = pgnCommentEval(node.comment);
-    const score = written ? toScore(written) : getTerminalScore(move.afterFen);
+    const score =
+      getTerminalScore(move.afterFen) ?? (written ? toScore(written) : null);
     if (score === null) return null;
     after.push({ score });
   }

@@ -16,6 +16,7 @@
 | **TC-P13S26-04**     | Tier 1              | No clocks when a side has no time or the tree differs from the game.                       | same                                                |
 | **TC-P13S26-05**     | Tier 4 (App)        | Stepping back shows the recorded clocks, none running; back to live shows the live clocks. | same                                                |
 | **TC-P13S26-06**     | Tier 4 (App)        | A game without clock times keeps the live clocks while stepping back.                      | same                                                |
+| **TC-P13S26-07**     | Tier 1              | A `[%clk]` hour count too large to hold as whole milliseconds reads as no clock time.      | same                                                |
 | **TC-P13S26-E2E-01** | Tier 5 (Playwright) | Stepping back through an imported game shows the time each side had.                       | `tests/e2e/review-clocks.spec.ts`                   |
 
 ---

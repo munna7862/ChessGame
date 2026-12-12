@@ -106,6 +106,15 @@ describe("clock times while stepping through an imported game (P13-S26)", () => 
     ).toBeNull();
   });
 
+  it("TC-P13S26-07: a clock time too large to hold reads as none", () => {
+    expect(
+      pgnCommentClockMs(`[%clk ${"9".repeat(400)}:00:00]`)
+    ).toBeUndefined();
+    expect(pgnCommentClockMs(`[%clk ${"9".repeat(16)}:00:00]`)).toBeUndefined();
+    // A long but real game clock still reads.
+    expect(pgnCommentClockMs("[%clk 100:00:00]")).toBe(360_000_000);
+  });
+
   it("TC-P13S26-05: stepping back through the game shows the recorded clocks; live play shows the live clocks", () => {
     render(<App />);
     importPgn(LICHESS);
