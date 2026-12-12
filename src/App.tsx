@@ -65,6 +65,7 @@ import {
   nodeFromMove,
   moveMarkNagOf,
   sideLineStep,
+  pgnClocksAt,
   MoveCommentModal,
   type MoveMarkNag,
   useOpeningClassification,
@@ -405,6 +406,20 @@ const AppContent: React.FC<AppContentProps> = ({
     [pgnAnnotations]
   );
   const isReviewingHistory = reviewPlyIndex !== null || activeSideLine !== null;
+  // Stepping back through an imported game shows its recorded clock times.
+  const reviewClocks = useMemo(
+    () =>
+      reviewPlyIndex !== null &&
+      activeSideLine === null &&
+      pgnAnnotations !== undefined
+        ? pgnClocksAt(
+            pgnAnnotations.moves,
+            sessionState.moveHistory,
+            reviewPlyIndex
+          )
+        : null,
+    [reviewPlyIndex, activeSideLine, pgnAnnotations, sessionState.moveHistory]
+  );
 
   const reviewSnapshot = useMemo(
     () =>
@@ -1407,16 +1422,19 @@ const AppContent: React.FC<AppContentProps> = ({
             materialAdvantage={topMaterialAdvantage}
             position="top"
             timeRemainingMs={
-              topPlayer.color === "w"
-                ? clock.whiteRemainingMs
-                : clock.blackRemainingMs
+              reviewClocks
+                ? reviewClocks[topPlayer.color]
+                : topPlayer.color === "w"
+                  ? clock.whiteRemainingMs
+                  : clock.blackRemainingMs
             }
             isClockActive={
+              reviewClocks === null &&
               clock.isRunning &&
               sessionState.turn === topPlayer.color &&
               !sessionState.isGameOver
             }
-            timeControl={clock.timeControl}
+            timeControl={reviewClocks ? undefined : clock.timeControl}
             isGameOver={sessionState.isGameOver}
           />
 
@@ -1534,16 +1552,19 @@ const AppContent: React.FC<AppContentProps> = ({
             materialAdvantage={bottomMaterialAdvantage}
             position="bottom"
             timeRemainingMs={
-              bottomPlayer.color === "w"
-                ? clock.whiteRemainingMs
-                : clock.blackRemainingMs
+              reviewClocks
+                ? reviewClocks[bottomPlayer.color]
+                : bottomPlayer.color === "w"
+                  ? clock.whiteRemainingMs
+                  : clock.blackRemainingMs
             }
             isClockActive={
+              reviewClocks === null &&
               clock.isRunning &&
               sessionState.turn === bottomPlayer.color &&
               !sessionState.isGameOver
             }
-            timeControl={clock.timeControl}
+            timeControl={reviewClocks ? undefined : clock.timeControl}
             isGameOver={sessionState.isGameOver}
           />
         </div>

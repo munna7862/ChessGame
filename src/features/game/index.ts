@@ -19,5 +19,6 @@ export * from "./useOpeningClassification";
 export * from "./useBookMoves";
 export * from "./pgnAnnotations";
 export * from "./sideLineEditing";
+export * from "./reviewClocks";
 export * from "./SideLineView";
 export * from "./MoveCommentModal";
