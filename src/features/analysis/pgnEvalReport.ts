@@ -8,6 +8,7 @@ import { getTerminalScore } from "../engine/usePositionEvaluation";
 import {
   buildGameAnalysis,
   type GameAnalysisReport,
+  type MoveQuality,
   type PositionAnalysis,
 } from "./moveClassification";
 
@@ -79,4 +80,22 @@ export function reportPgnEvals(
       moves: score.winner === "w" ? score.moves : -score.moves,
     };
   });
+}
+
+/** The NAG each review mark is written as: `$6` ?!, `$2` ?, `$4` ??. */
+export const REVIEW_MARK_NAGS: Readonly<
+  Record<Exclude<MoveQuality, "good">, number>
+> = {
+  inaccuracy: 6,
+  mistake: 2,
+  blunder: 4,
+};
+
+/** The NAG of each move's review mark, ready to write; undefined for a good move. */
+export function reportPgnMarks(
+  report: GameAnalysisReport
+): (number | undefined)[] {
+  return report.moves.map((move) =>
+    move.quality === "good" ? undefined : REVIEW_MARK_NAGS[move.quality]
+  );
 }
