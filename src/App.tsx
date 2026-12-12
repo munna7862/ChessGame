@@ -669,6 +669,8 @@ const AppContent: React.FC<AppContentProps> = ({
     readonly rawComment: string | undefined;
     readonly mark: MoveMarkNag | null;
   } | null>(null);
+  // Why the last save of the open comment dialog was refused, if it was.
+  const [commentError, setCommentError] = useState<string | null>(null);
   const commentableMove = useMemo<{
     readonly at: SideLineAnchor;
     readonly label: string;
@@ -711,11 +713,14 @@ const AppContent: React.FC<AppContentProps> = ({
         comment: replacePgnCommentText(commentEdit.rawComment, comment) ?? "",
         mark,
       });
-      setCommentEdit(null);
       if (!saved.success) {
+        // Keep the dialog open with the player's draft so nothing they typed is lost.
+        setCommentError(saved.error.message);
         setAnnouncement(saved.error.message);
         return;
       }
+      setCommentEdit(null);
+      setCommentError(null);
       if (commentEdit.at.kind === "side") {
         const path = commentEdit.at.path;
         setSideLineView((view) =>
@@ -1249,7 +1254,7 @@ const AppContent: React.FC<AppContentProps> = ({
             <div className="status-group">
               {activeSideLine !== null && (
                 <span
-                  className="history-review-indicator"
+                  className="history-review-indicator history-review-indicator--wrap"
                   data-testid="sideline-banner"
                 >
                   Side line: {activeSideLine.label}
@@ -1640,8 +1645,12 @@ const AppContent: React.FC<AppContentProps> = ({
             moveLabel={commentEdit.label}
             initialComment={commentEdit.comment}
             initialMark={commentEdit.mark}
+            saveError={commentError}
             onSave={handleSaveComment}
-            onCancel={() => setCommentEdit(null)}
+            onCancel={() => {
+              setCommentEdit(null);
+              setCommentError(null);
+            }}
           />
         )}
 

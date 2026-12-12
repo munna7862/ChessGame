@@ -176,8 +176,9 @@ const EVAL = /\[%eval\s+(#)?([+-]?\d+(?:\.\d+)?)(?:,\d+)?\s*\]/i;
 
 /**
  * Reads the `[%eval 0.35]` or `[%eval #-3]` command that lichess and other
- * tools write after each move. Undefined when the comment has none, or when a
- * mate count does not say which side mates.
+ * tools write after each move. Undefined when the comment has none, when a
+ * mate count does not say which side mates or is not a whole number, or when
+ * the value is too large to hold as whole centipawns.
  */
 export function pgnCommentEval(
   comment: string | undefined
@@ -188,10 +189,13 @@ export function pgnCommentEval(
   const value = Number(m[2]);
   if (!Number.isFinite(value)) return undefined;
   if (m[1] !== undefined) {
-    const moves = Math.trunc(value);
-    return moves === 0 ? undefined : { kind: "mate", moves };
+    // A mate count is a whole number of moves; "#1.9" is not one.
+    if (!Number.isSafeInteger(value) || value === 0) return undefined;
+    return { kind: "mate", moves: value };
   }
   const centipawns = Math.round(value * 100);
+  // A huge value overflows to Infinity or loses precision once scaled.
+  if (!Number.isSafeInteger(centipawns)) return undefined;
   return { kind: "cp", centipawns: centipawns === 0 ? 0 : centipawns };
 }
 

@@ -124,6 +124,7 @@
   align-items: center;
   gap: 0.5rem;
   min-width: 0;
+  max-width: 100%;
 }
 
 .turn-badge {
@@ -190,7 +191,18 @@
   white-space: nowrap;
 }
 
+/* The side-line banner holds up to five buttons: let it wrap inside the board
+   column instead of running under the sidebar at 1200×800. */
+.history-review-indicator--wrap {
+  flex-wrap: wrap;
+  row-gap: 0.25rem;
+  white-space: normal;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
 .history-review-indicator__live-btn {
+  white-space: nowrap;
   font: inherit;
   font-weight: 600;
   padding: 0 0.4rem;
