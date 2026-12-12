@@ -28,7 +28,7 @@ This sprint plan explicitly authorizes a version-only change to the Tier 1 files
 - `package.json`, `package-lock.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`
 - `src/components/Header.tsx`, `src/components/AboutModal.tsx`
 - `CHANGELOG.md`, `RELEASE_NOTES.md`
-- `src/test/releaseVersioning.test.ts`, `src/test/windowsPackaging.test.ts`, `src/test/releaseBaselineValidation.test.ts`, `src/test/releaseCandidateValidation.test.ts`, `src/App.test.tsx`, `src/test/releaseV110.test.ts` (new)
+- `src/test/releaseVersioning.test.ts`, `src/test/windowsPackaging.test.ts`, `src/test/releaseBaselineValidation.test.ts`, `src/test/releaseCandidateValidation.test.ts`, `src/App.test.tsx`, `src/test/releaseV110.test.ts` (new), `tests/e2e/app-launch.spec.ts`
 - `docs/testing/test_cases_catalog_P13_S30.md`, `docs/pull_requests/pr_P13_S30_release_v1.1.0.md`, `task.md`
 
 ## Acceptance Criteria
