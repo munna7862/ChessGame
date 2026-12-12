@@ -255,3 +255,13 @@ function lineHasCommands(line: PgnLine): boolean {
 export function pgnTreeHasCommands(tree: PgnGameTree): boolean {
   return hasCommand(tree.gameComment) || lineHasCommands(tree.moves);
 }
+
+/** The line with its side lines left out; each move keeps its comments and marks. */
+export function mainLinePgnLine(line: PgnLine): PgnLine {
+  return line.map((node) => ({ ...node, variations: [] }));
+}
+
+/** Whether the game has a side line anywhere. */
+export function pgnTreeHasSideLines(tree: PgnGameTree): boolean {
+  return tree.moves.some((node) => node.variations.length > 0);
+}

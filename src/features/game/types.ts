@@ -271,4 +271,6 @@ export interface PgnExportOptions {
    * arrows), keeping their words. `evaluations` are still written after.
    */
   readonly plainComments?: boolean | undefined;
+  /** Leave the side lines out; the main line keeps its comments and marks. */
+  readonly mainLineOnly?: boolean | undefined;
 }
