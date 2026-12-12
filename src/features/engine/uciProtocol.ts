@@ -100,6 +100,8 @@ export interface UciInfoMessage {
   nodes?: number;
   nps?: number;
   timeMs?: number;
+  /** 1-based line number when the engine reports several lines (MultiPV). */
+  multipv?: number;
   pv?: string[];
   raw: string;
 }
@@ -183,6 +185,12 @@ function parseInfoLine(line: string): UciInfoMessage {
       if (valStr !== undefined) {
         const val = parseInt(valStr, 10);
         if (!isNaN(val)) result.depth = val;
+      }
+    } else if (token === "multipv" && i + 1 < tokens.length) {
+      const valStr = tokens[++i];
+      if (valStr !== undefined) {
+        const val = parseInt(valStr, 10);
+        if (!isNaN(val) && val >= 1) result.multipv = val;
       }
     } else if (token === "seldepth" && i + 1 < tokens.length) {
       const valStr = tokens[++i];

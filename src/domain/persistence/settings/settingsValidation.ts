@@ -128,6 +128,13 @@ export function sanitizeSettings(raw: unknown): PersistedSettings {
     ? showEvalBarParsed.data
     : defaults.showEvalBar;
 
+  const engineLinesParsed = PersistedSettingsSchema.shape.engineLines.safeParse(
+    record.engineLines
+  );
+  const engineLines = engineLinesParsed.success
+    ? engineLinesParsed.data
+    : defaults.engineLines;
+
   const soundEnabledParsed =
     PersistedSettingsSchema.shape.soundEnabled.safeParse(record.soundEnabled);
   const soundEnabled = soundEnabledParsed.success
@@ -169,6 +176,7 @@ export function sanitizeSettings(raw: unknown): PersistedSettings {
     showLegalMoves,
     showLastMove,
     showEvalBar,
+    engineLines,
     soundEnabled,
     autoQueen,
     engineDifficulty,

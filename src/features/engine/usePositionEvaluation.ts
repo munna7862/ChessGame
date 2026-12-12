@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createChessAdapter } from "../../domain/chess/adapters/chessJsAdapter";
-import type { EngineService } from "./types";
-import { EngineSearchCancelledError } from "./types";
+import type { EngineSearchInfo, EngineService } from "./types";
+import { EngineSearchCancelledError, MAX_MULTI_PV } from "./types";
 import {
   type EvaluationScore,
   normalizeEngineScore,
@@ -33,18 +33,33 @@ export interface UsePositionEvaluationOptions {
   readonly debounceMs?: number | undefined;
   readonly movetimeMs?: number | undefined;
   readonly depth?: number | undefined;
+  /** Engine lines to search (UCI MultiPV), 1 to 5. Defaults to 1. */
+  readonly multiPv?: number | undefined;
+}
+
+/** One engine line for the displayed position, scored from White's view. */
+export interface EvaluationLine {
+  /** 1-based rank; 1 is the engine's best line. */
+  readonly rank: number;
+  readonly score: EvaluationScore;
+  readonly depth: number;
+  /** Moves in UCI notation, starting from the displayed position. */
+  readonly pv: readonly string[];
 }
 
 export interface UsePositionEvaluationReturn {
   readonly score: EvaluationScore | null;
   readonly depth: number | null;
   readonly status: PositionEvaluationStatus;
+  /** Best lines for the displayed position, best first (empty until known). */
+  readonly lines: readonly EvaluationLine[];
 }
 
 interface EvaluationSnapshot {
   readonly fen: string;
   readonly score: EvaluationScore | null;
   readonly depth: number | null;
+  readonly lines: readonly EvaluationLine[];
   readonly done: boolean;
   readonly failed: boolean;
 }
@@ -53,9 +68,29 @@ const EMPTY_SNAPSHOT: EvaluationSnapshot = {
   fen: "",
   score: null,
   depth: null,
+  lines: [],
   done: false,
   failed: false,
 };
+
+const NO_LINES: readonly EvaluationLine[] = [];
+
+/** Clamps a requested line count to the engine's supported range. */
+export function clampMultiPv(multiPv: number): number {
+  if (!Number.isFinite(multiPv)) return 1;
+  return Math.min(MAX_MULTI_PV, Math.max(1, Math.trunc(multiPv)));
+}
+
+/** Replaces the line with the same rank and keeps the list sorted by rank. */
+function mergeLine(
+  lines: readonly EvaluationLine[],
+  line: EvaluationLine
+): readonly EvaluationLine[] {
+  const next = lines.filter((existing) => existing.rank !== line.rank);
+  next.push(line);
+  next.sort((a, b) => a.rank - b.rank);
+  return next;
+}
 
 /**
  * Score for a position with no legal moves (checkmate or stalemate), which the
@@ -95,7 +130,9 @@ export function usePositionEvaluation({
   debounceMs = EVAL_DEBOUNCE_MS,
   movetimeMs = EVAL_MOVETIME_MS,
   depth = EVAL_DEPTH,
+  multiPv: requestedMultiPv = 1,
 }: UsePositionEvaluationOptions): UsePositionEvaluationReturn {
+  const multiPv = clampMultiPv(requestedMultiPv);
   const engineService = customEngineService ?? getSharedEngineService();
   const [snapshot, setSnapshot] = useState<EvaluationSnapshot>(EMPTY_SNAPSHOT);
 
@@ -139,22 +176,47 @@ export function usePositionEvaluation({
         }
 
         ownsSearch = true;
-        unsubscribeInfo = engineService.onEvaluationInfo((info) => {
-          if (cancelled || !ownsSearch) {
-            return;
+        unsubscribeInfo = engineService.onEvaluationInfo(
+          (info: EngineSearchInfo) => {
+            if (cancelled || !ownsSearch) {
+              return;
+            }
+            const score = normalizeEngineScore(info, sideToMove);
+            const rank = info.multipv ?? 1;
+            if (!score || rank > multiPv) {
+              return;
+            }
+            setSnapshot((prev) => {
+              const previousLines = prev.fen === fen ? prev.lines : NO_LINES;
+              const lines =
+                info.pv && info.pv.length > 0
+                  ? mergeLine(previousLines, {
+                      rank,
+                      score,
+                      depth: info.depth,
+                      pv: info.pv,
+                    })
+                  : previousLines;
+              if (rank !== 1) {
+                return {
+                  ...(prev.fen === fen ? prev : EMPTY_SNAPSHOT),
+                  fen,
+                  lines,
+                  done: false,
+                  failed: false,
+                };
+              }
+              return {
+                fen,
+                score,
+                depth: info.depth,
+                lines,
+                done: false,
+                failed: false,
+              };
+            });
           }
-          const score = normalizeEngineScore(info, sideToMove);
-          if (!score) {
-            return;
-          }
-          setSnapshot({
-            fen,
-            score,
-            depth: info.depth,
-            done: false,
-            failed: false,
-          });
-        });
+        );
         watchdog = setTimeout(() => {
           if (ownsSearch && !cancelled) {
             timedOut = true;
@@ -167,6 +229,7 @@ export function usePositionEvaluation({
           depth,
           movetimeMs,
           skillLevel: EVAL_SKILL_LEVEL,
+          multiPv,
         });
         releaseSearch();
         if (cancelled) {
@@ -181,6 +244,7 @@ export function usePositionEvaluation({
           fen,
           score: finalScore ?? (prev.fen === fen ? prev.score : null),
           depth: result.depth ?? (prev.fen === fen ? prev.depth : null),
+          lines: prev.fen === fen ? prev.lines : NO_LINES,
           done: true,
           failed: false,
         }));
@@ -229,6 +293,7 @@ export function usePositionEvaluation({
     debounceMs,
     movetimeMs,
     depth,
+    multiPv,
   ]);
 
   let status: PositionEvaluationStatus;
@@ -257,5 +322,9 @@ export function usePositionEvaluation({
           : snapshot.score,
     depth: snapshot.fen === fen ? snapshot.depth : null,
     status,
+    lines:
+      status === "off" || status === "terminal" || snapshot.fen !== fen
+        ? NO_LINES
+        : snapshot.lines,
   };
 }
