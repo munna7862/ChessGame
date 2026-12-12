@@ -55,3 +55,24 @@ export function pgnEvalReport(
   }
   return buildGameAnalysis(moveHistory, [after[0]!, ...after]);
 }
+
+/**
+ * The evaluation after each move of a report, ready to write as `[%eval]`.
+ * Undefined for a move whose score is missing or is a mate already given.
+ */
+export function reportPgnEvals(
+  report: GameAnalysisReport
+): (PgnEval | undefined)[] {
+  return report.moves.map((move) => {
+    const score = move.scoreAfter;
+    if (score === undefined) return undefined;
+    if (score.kind === "cp") {
+      return { kind: "cp", centipawns: score.value };
+    }
+    if (score.moves === 0) return undefined;
+    return {
+      kind: "mate",
+      moves: score.winner === "w" ? score.moves : -score.moves,
+    };
+  });
+}

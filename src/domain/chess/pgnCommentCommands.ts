@@ -194,3 +194,27 @@ export function pgnCommentEval(
   const centipawns = Math.round(value * 100);
   return { kind: "cp", centipawns: centipawns === 0 ? 0 : centipawns };
 }
+
+/** Writes an evaluation as the `[%eval]` command lichess reads. */
+export function formatPgnEval(value: PgnEval): string {
+  if (value.kind === "mate") {
+    return `[%eval #${value.moves}]`;
+  }
+  const pawns = (value.centipawns / 100).toFixed(2);
+  return `[%eval ${pawns === "-0.00" ? "0.00" : pawns}]`;
+}
+
+const EVAL_COMMANDS = /\s*\[%eval(?:\s+[^\]]*)?\]/gi;
+
+/**
+ * Sets a comment's `[%eval]` command, replacing any it had and keeping its
+ * words and other commands.
+ */
+export function withPgnEval(
+  comment: string | undefined,
+  value: PgnEval
+): string {
+  const rest = (comment ?? "").replace(EVAL_COMMANDS, "").trim();
+  const command = formatPgnEval(value);
+  return rest.length > 0 ? `${rest} ${command}` : command;
+}
