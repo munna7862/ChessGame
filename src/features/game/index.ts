@@ -16,5 +16,6 @@ export * from "./FenModal";
 export * from "./fenPresets";
 export * from "./GameActionDock";
 export * from "./useOpeningClassification";
+export * from "./useBookMoves";
 export * from "./pgnAnnotations";
 export * from "./SideLineView";
