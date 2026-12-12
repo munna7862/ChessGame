@@ -15,6 +15,7 @@ import type {
   CoordinateStyle,
   PieceSet,
 } from "../../domain/persistence/schema";
+import type { BoardAnnotations } from "./annotations";
 
 /**
  * Board orientation perspective ('w' for White at bottom, 'b' for Black at bottom).
@@ -184,6 +185,11 @@ export interface BoardProps {
   readonly onSquareFocus?: ((square: Square) => void) | undefined;
   readonly onClearSelection?: (() => void) | undefined;
   readonly announcement?: string | null | undefined;
+  /**
+   * Arrows and highlights that belong to the shown move (from PGN `[%cal]` and
+   * `[%csl]` comment commands). Shown while the user has drawn none of their own.
+   */
+  readonly moveDrawings?: BoardAnnotations | null | undefined;
   readonly renderSquare?: SquareRenderer | undefined;
   readonly renderPiece?: PieceRenderer | undefined;
   readonly className?: string | undefined;

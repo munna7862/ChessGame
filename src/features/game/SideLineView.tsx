@@ -3,6 +3,7 @@ import type {
   CheckedPgnLine,
   CheckedPgnMoveNode,
 } from "../../domain/chess/pgnTree";
+import { pgnCommentText } from "../../domain/chess/pgnCommentCommands";
 import { nagText, sideLineMoveLabel } from "./pgnAnnotations";
 
 export interface SideLineViewProps {
@@ -33,17 +34,19 @@ export const SideLineView: React.FC<SideLineViewProps> = ({
       const withNumber =
         previous === undefined ||
         previous.variations.length > 0 ||
-        previous.comment !== undefined ||
-        node.commentBefore !== undefined;
+        pgnCommentText(previous.comment) !== undefined ||
+        pgnCommentText(node.commentBefore) !== undefined;
       const label = sideLineMoveLabel(node, withNumber);
       const fullLabel = sideLineMoveLabel(node, true);
       const movePath = `${path}.${i}`;
       const nags = nagText(node.nags);
       const isActive = activePath === movePath;
+      const commentBefore = pgnCommentText(node.commentBefore);
+      const comment = pgnCommentText(node.comment);
       return (
         <React.Fragment key={movePath}>
-          {node.commentBefore !== undefined && (
-            <span className="side-line__comment">{node.commentBefore}</span>
+          {commentBefore !== undefined && (
+            <span className="side-line__comment">{commentBefore}</span>
           )}
           <button
             type="button"
@@ -56,12 +59,12 @@ export const SideLineView: React.FC<SideLineViewProps> = ({
             {label}
             {nags && <span className="side-line__nags">{nags}</span>}
           </button>
-          {node.comment !== undefined && (
+          {comment !== undefined && (
             <span
               className="side-line__comment"
               data-testid={`sideline-comment-${movePath}`}
             >
-              {node.comment}
+              {comment}
             </span>
           )}
           {node.variations.map((variation, k) => (

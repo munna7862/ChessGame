@@ -8,6 +8,11 @@ import React, {
 import type { Color, Move } from "./domain/chess/types";
 import { createAdapterForFen } from "./domain/chess/adapters/variantAdapter";
 import type { CheckedPgnMoveNode } from "./domain/chess/pgnTree";
+import {
+  pgnCommentDrawings,
+  pgnCommentText,
+  replacePgnCommentText,
+} from "./domain/chess/pgnCommentCommands";
 import type { TimeProvider } from "./domain/clock/types";
 import { PersistenceService } from "./domain/persistence/PersistenceService";
 import { Header } from "./components/Header";
@@ -626,24 +631,44 @@ const AppContent: React.FC<AppContentProps> = ({
     setAnnouncement,
   ]);
 
+  // Arrows and highlights that an imported PGN comment draws for the shown move.
+  const shownMoveDrawings = useMemo(() => {
+    if (isExploring) return null;
+    const comment =
+      activeSideLine !== null
+        ? activeSideLine.node.comment
+        : pgnAnnotations?.moves[reviewPlyIndex ?? moveCount - 1]?.comment;
+    const drawings = pgnCommentDrawings(comment);
+    return drawings.arrows.length > 0 || drawings.highlights.length > 0
+      ? drawings
+      : null;
+  }, [isExploring, activeSideLine, pgnAnnotations, reviewPlyIndex, moveCount]);
+
   // The move whose comment is being edited.
   const [commentEdit, setCommentEdit] = useState<{
     readonly at: SideLineAnchor;
     readonly label: string;
     readonly comment: string;
+    /** The stored comment, with any PGN commands such as `[%clk]` or `[%cal]`. */
+    readonly rawComment: string | undefined;
     readonly mark: MoveMarkNag | null;
   } | null>(null);
+  // Why the last save of the open comment dialog was refused, if it was.
+  const [commentError, setCommentError] = useState<string | null>(null);
   const commentableMove = useMemo<{
     readonly at: SideLineAnchor;
     readonly label: string;
     readonly comment: string;
+    /** The stored comment, with any PGN commands such as `[%clk]` or `[%cal]`. */
+    readonly rawComment: string | undefined;
     readonly mark: MoveMarkNag | null;
   } | null>(() => {
     if (activeSideLine !== null) {
       return {
         at: { kind: "side", path: activeSideLine.path },
         label: activeSideLine.label,
-        comment: activeSideLine.node.comment ?? "",
+        comment: pgnCommentText(activeSideLine.node.comment) ?? "",
+        rawComment: activeSideLine.node.comment,
         mark: moveMarkNagOf(activeSideLine.node),
       };
     }
@@ -654,7 +679,8 @@ const AppContent: React.FC<AppContentProps> = ({
     return {
       at: { kind: "main", ply: reviewPlyIndex },
       label: sideLineMoveLabel(nodeFromMove(move), true),
-      comment: mainNode?.comment ?? "",
+      comment: pgnCommentText(mainNode?.comment) ?? "",
+      rawComment: mainNode?.comment,
       mark: mainNode ? moveMarkNagOf(mainNode) : null,
     };
   }, [
@@ -668,14 +694,17 @@ const AppContent: React.FC<AppContentProps> = ({
     (comment: string, mark: MoveMarkNag | null) => {
       if (commentEdit === null) return;
       const saved = sessionController.annotateMove(commentEdit.at, {
-        comment,
+        comment: replacePgnCommentText(commentEdit.rawComment, comment) ?? "",
         mark,
       });
-      setCommentEdit(null);
       if (!saved.success) {
+        // Keep the dialog open with the player's draft so nothing they typed is lost.
+        setCommentError(saved.error.message);
         setAnnouncement(saved.error.message);
         return;
       }
+      setCommentEdit(null);
+      setCommentError(null);
       if (commentEdit.at.kind === "side") {
         const path = commentEdit.at.path;
         setSideLineView((view) =>
@@ -1362,6 +1391,7 @@ const AppContent: React.FC<AppContentProps> = ({
             )}
             <Board
               id="main-chessboard"
+              moveDrawings={blindfold.hidden ? null : shownMoveDrawings}
               className={blindfold.hidden ? "board--blindfold" : undefined}
               orientation={orientation}
               position={reviewSnapshot ? reviewSnapshot.position : position}
@@ -1560,8 +1590,12 @@ const AppContent: React.FC<AppContentProps> = ({
             moveLabel={commentEdit.label}
             initialComment={commentEdit.comment}
             initialMark={commentEdit.mark}
+            saveError={commentError}
             onSave={handleSaveComment}
-            onCancel={() => setCommentEdit(null)}
+            onCancel={() => {
+              setCommentEdit(null);
+              setCommentError(null);
+            }}
           />
         )}
 

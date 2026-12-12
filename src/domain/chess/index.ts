@@ -9,3 +9,4 @@ export * from "./chess960";
 export * from "./adapters/chess960Adapter";
 export * from "./adapters/variantAdapter";
 export * from "./pgnTree";
+export * from "./pgnCommentCommands";
