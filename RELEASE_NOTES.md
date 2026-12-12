@@ -1,3 +1,63 @@
+# ChessForge v1.1.0 Release Notes
+
+**Release Date:** December 12, 2026  
+**Product Version:** `1.1.0`  
+**Target Platform:** Windows 10 / Windows 11 (x64)
+
+---
+
+## What's New
+
+### Studio Look and Feel
+
+- A new studio layout with an action dock, an About dialog, one icon set and four interface themes.
+- Pointer drag-and-drop with slide animations, a framed board, and promotion choices shown at the promotion square.
+- Scrub back through the move history, with short messages that confirm each action.
+- Draw arrows and highlight squares on the board. The evaluation bar can be turned off.
+
+### Openings
+
+- The opening name and ECO code for the position on the board, and the book moves from it.
+
+### Engine Analysis and Game Review
+
+- Multi-line engine analysis.
+- A post-game review with an advantage graph and ?!, ? and ?? marks in the move list.
+- Review a game from the evaluations already written in its PGN, and see its recorded clock times while stepping through it.
+
+### Chess960
+
+- Play Chess960 with its castling rules, and load or start any Chess960 position by FEN.
+
+### Training
+
+- A coordinate training drill, and a blindfold mode with hold-to-peek.
+
+### Annotated Games
+
+- Imported side lines, comments and move marks (NAGs) are shown, kept on export and kept across a restart.
+- Try moves from a reviewed position as side lines, step through them, delete them, or make one the main line.
+- Add, change and remove comments and the marks ! ? !! ?? !? ?! on moves.
+- PGN comment commands are hidden; their arrows are drawn on the board and their clock times are shown beside the moves.
+- New export options: add the review's evaluations and marks, leave out comment commands, or keep only the main line.
+
+### Fixes
+
+- The opening label names the side line while it is shown.
+- The Windows build uses matching native and npm versions.
+
+---
+
+## Installing
+
+- Download the setup `.exe` or the `.msi` below and check it against `checksums.txt`.
+- As with v1.0.0, the installers are not code signed, so Windows SmartScreen may warn on first launch.
+
+## Known Limitations
+
+- Stockfish still runs single-threaded with a fixed hash size; there is no setting for hash size or cores yet.
+- Custom piece packs are not supported yet.
+
 # ChessForge v1.0.0 Release Notes
 
 **Release Date:** August 20, 2026  
