@@ -23,6 +23,8 @@ import {
 import { Square as SquareComponent } from "./Square";
 import { Piece as PieceComponent } from "./Piece";
 import { PromotionDialog } from "./PromotionDialog";
+import { BoardAnnotationOverlay } from "./BoardAnnotationOverlay";
+import { useBoardAnnotations } from "./useBoardAnnotations";
 import type {
   BoardProps,
   BoardSquareData,
@@ -93,6 +95,17 @@ export const Board: React.FC<BoardProps> = ({
   const dragCandidateRef = useRef<DragCandidate | null>(null);
   const activeDragRef = useRef<ActiveDragState | null>(null);
   const suppressNextClickRef = useRef<boolean>(false);
+
+  const annotationPositionKey =
+    position?.fen ?? (board || pieces ? "static-board" : "empty-board");
+  const {
+    annotations,
+    hasAnnotations: hasBoardAnnotations,
+    beginGesture,
+    endGesture,
+    cancelGesture,
+    clearAnnotations,
+  } = useBoardAnnotations(annotationPositionKey);
 
   const effectiveFocusedSquare: Square = useMemo(() => {
     if (focusedSquare && isValidSquare(focusedSquare)) {
@@ -202,6 +215,77 @@ export const Board: React.FC<BoardProps> = ({
         }
       }
       return null;
+    },
+    []
+  );
+
+  const resolveAnnotationSquare = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>): Square | null => {
+      const fromTarget = (e.target as Element | null)
+        ?.closest?.("[data-square]")
+        ?.getAttribute("data-square");
+      if (e.type === "pointerdown" && fromTarget && isValidSquare(fromTarget)) {
+        return fromTarget;
+      }
+      if (Number.isFinite(e.clientX) && Number.isFinite(e.clientY)) {
+        const atPoint = resolveSquareAtPoint(e.clientX, e.clientY);
+        if (atPoint) return atPoint;
+      }
+      return fromTarget && isValidSquare(fromTarget) ? fromTarget : null;
+    },
+    [resolveSquareAtPoint]
+  );
+
+  const handleGridPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.button === 2) {
+        beginGesture(resolveAnnotationSquare(e));
+        return;
+      }
+      if (e.button === 0) {
+        cancelGesture();
+        if (hasBoardAnnotations) {
+          clearAnnotations();
+        }
+      }
+    },
+    [
+      beginGesture,
+      cancelGesture,
+      clearAnnotations,
+      hasBoardAnnotations,
+      resolveAnnotationSquare,
+    ]
+  );
+
+  const handleGridPointerUp = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.button !== 2) return;
+      endGesture(resolveAnnotationSquare(e), {
+        shiftKey: e.shiftKey,
+        altKey: e.altKey,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+      });
+    },
+    [endGesture, resolveAnnotationSquare]
+  );
+
+  // Escape clears annotations wherever focus is, but only while some exist.
+  useEffect(() => {
+    if (!hasBoardAnnotations) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        clearAnnotations();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [hasBoardAnnotations, clearAnnotations]);
+
+  const handleGridContextMenu = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      e.preventDefault();
     },
     []
   );
@@ -450,6 +534,9 @@ export const Board: React.FC<BoardProps> = ({
       data-piece-set={pieceSet}
       data-coordinate-style={coordinateStyle}
       data-reduced-motion={reducedMotion ? "true" : undefined}
+      onPointerDown={handleGridPointerDown}
+      onPointerUp={handleGridPointerUp}
+      onContextMenu={handleGridContextMenu}
       className={clsx(
         "chess-board-grid",
         `orientation-${orientation}`,
@@ -588,6 +675,11 @@ export const Board: React.FC<BoardProps> = ({
           </div>
         </>
       )}
+
+      <BoardAnnotationOverlay
+        annotations={annotations}
+        orientation={orientation}
+      />
 
       {pendingPromotion && (
         <PromotionDialog
