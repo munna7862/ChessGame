@@ -25,6 +25,7 @@ export interface SettingsContextValue {
   readonly setCoordinateStyle: (style: CoordinateStyle) => void;
   readonly setShowLegalMoves: (show: boolean) => void;
   readonly setShowLastMove: (show: boolean) => void;
+  readonly setShowEvalBar: (show: boolean) => void;
   readonly setSoundEnabled: (enabled: boolean) => void;
   readonly setAutoQueen: (enabled: boolean) => void;
   readonly setEngineDifficulty: (difficulty: number) => void;

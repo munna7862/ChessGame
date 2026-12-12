@@ -129,6 +129,13 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
     [updateSettings]
   );
 
+  const setShowEvalBar = useCallback(
+    (showEvalBar: boolean) => {
+      updateSettings({ showEvalBar });
+    },
+    [updateSettings]
+  );
+
   const setSoundEnabled = useCallback(
     (soundEnabled: boolean) => {
       updateSettings({ soundEnabled });
@@ -177,6 +184,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       setCoordinateStyle,
       setShowLegalMoves,
       setShowLastMove,
+      setShowEvalBar,
       setSoundEnabled,
       setAutoQueen,
       setEngineDifficulty,
@@ -195,6 +203,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       setCoordinateStyle,
       setShowLegalMoves,
       setShowLastMove,
+      setShowEvalBar,
       setSoundEnabled,
       setAutoQueen,
       setEngineDifficulty,

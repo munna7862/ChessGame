@@ -22,7 +22,12 @@ import {
   ShortcutsModal,
   type BoardOrientation,
 } from "./features/board";
-import { useEngineOpponent, EngineErrorBanner } from "./features/engine";
+import {
+  useEngineOpponent,
+  usePositionEvaluation,
+  EngineErrorBanner,
+  EvaluationBar,
+} from "./features/engine";
 import { useClock } from "./features/clock";
 import {
   useGameSession,
@@ -361,6 +366,14 @@ const AppContent: React.FC<AppContentProps> = ({
         : null,
     [reviewPlyIndex, sessionState.moveHistory]
   );
+
+  const evaluation = usePositionEvaluation({
+    fen: reviewSnapshot
+      ? reviewSnapshot.position.fen
+      : sessionState.position.fen,
+    enabled: settings.showEvalBar,
+    paused: isEngineTurn || isEngineThinking,
+  });
 
   const handleSelectHistoryPly = useCallback(
     (plyIndex: number) => {
@@ -892,34 +905,50 @@ const AppContent: React.FC<AppContentProps> = ({
             isGameOver={sessionState.isGameOver}
           />
 
-          <Board
-            id="main-chessboard"
-            orientation={orientation}
-            position={reviewSnapshot ? reviewSnapshot.position : position}
-            selectedSquare={reviewSnapshot ? null : selectedSquare}
-            focusedSquare={focusedSquare}
-            legalDestinations={reviewSnapshot ? null : legalDestinations}
-            lastMove={reviewSnapshot ? reviewSnapshot.lastMove : lastMove}
-            checkSquare={
-              reviewSnapshot ? reviewSnapshot.checkSquare : checkSquare
-            }
-            isCheckmate={reviewSnapshot ? false : isCheckmate}
-            pendingPromotion={reviewSnapshot ? null : pendingPromotion}
-            onPromotionSelect={handlePromotionSelect}
-            onPromotionCancel={handlePromotionCancel}
-            onClearSelection={clearSelection}
-            announcement={announcement}
-            theme={settings.boardTheme}
-            pieceSet={settings.pieceSet}
-            showCoordinates={settings.showCoordinates}
-            coordinateStyle={settings.coordinateStyle}
-            showLegalMoves={settings.showLegalMoves}
-            showLastMove={settings.showLastMove}
-            reducedMotion={settings.reducedMotion || prefersReducedMotion}
-            disabled={isGameOver || isInputDisabled || isReviewingHistory}
-            onSquareClick={handleSquareClick}
-            onPieceDrop={handlePieceDrop}
-          />
+          <div
+            className={`board-with-eval${
+              settings.showEvalBar ? " board-with-eval--active" : ""
+            }`}
+            data-testid="board-with-eval"
+          >
+            {settings.showEvalBar && (
+              <EvaluationBar
+                score={evaluation.score}
+                depth={evaluation.depth}
+                status={evaluation.status}
+                orientation={orientation}
+                reducedMotion={settings.reducedMotion || prefersReducedMotion}
+              />
+            )}
+            <Board
+              id="main-chessboard"
+              orientation={orientation}
+              position={reviewSnapshot ? reviewSnapshot.position : position}
+              selectedSquare={reviewSnapshot ? null : selectedSquare}
+              focusedSquare={focusedSquare}
+              legalDestinations={reviewSnapshot ? null : legalDestinations}
+              lastMove={reviewSnapshot ? reviewSnapshot.lastMove : lastMove}
+              checkSquare={
+                reviewSnapshot ? reviewSnapshot.checkSquare : checkSquare
+              }
+              isCheckmate={reviewSnapshot ? false : isCheckmate}
+              pendingPromotion={reviewSnapshot ? null : pendingPromotion}
+              onPromotionSelect={handlePromotionSelect}
+              onPromotionCancel={handlePromotionCancel}
+              onClearSelection={clearSelection}
+              announcement={announcement}
+              theme={settings.boardTheme}
+              pieceSet={settings.pieceSet}
+              showCoordinates={settings.showCoordinates}
+              coordinateStyle={settings.coordinateStyle}
+              showLegalMoves={settings.showLegalMoves}
+              showLastMove={settings.showLastMove}
+              reducedMotion={settings.reducedMotion || prefersReducedMotion}
+              disabled={isGameOver || isInputDisabled || isReviewingHistory}
+              onSquareClick={handleSquareClick}
+              onPieceDrop={handlePieceDrop}
+            />
+          </div>
 
           <PlayerPanel
             player={bottomPlayer}

@@ -8,6 +8,7 @@ export const GameplaySettingsSection: React.FC = () => {
     setCoordinateStyle,
     setShowLegalMoves,
     setShowLastMove,
+    setShowEvalBar,
     setAutoQueen,
   } = useSettings();
 
@@ -131,6 +132,30 @@ export const GameplaySettingsSection: React.FC = () => {
             className={`toggle-switch ${settings.showLastMove ? "toggle-switch--on" : ""}`}
             data-testid="switch-last-move"
             onClick={() => setShowLastMove(!settings.showLastMove)}
+          >
+            <span className="toggle-handle" />
+          </button>
+        </div>
+
+        <div className="settings-toggle-item">
+          <div className="settings-toggle-text">
+            <label htmlFor="switch-eval-bar" className="settings-toggle-label">
+              Evaluation Bar
+            </label>
+            <span className="settings-toggle-desc">
+              Show a vertical bar beside the board with the local engine's
+              assessment of the displayed position (paused while the engine
+              plays its move)
+            </span>
+          </div>
+          <button
+            id="switch-eval-bar"
+            type="button"
+            role="switch"
+            aria-checked={settings.showEvalBar}
+            className={`toggle-switch ${settings.showEvalBar ? "toggle-switch--on" : ""}`}
+            data-testid="switch-eval-bar"
+            onClick={() => setShowEvalBar(!settings.showEvalBar)}
           >
             <span className="toggle-handle" />
           </button>

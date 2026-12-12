@@ -19,6 +19,7 @@ describe("Persistence Property-Based Invariants (TC-PERSIST-16 - fast-check)", (
     coordinateStyle: fc.constantFrom("inside", "framed"),
     showLegalMoves: fc.boolean(),
     showLastMove: fc.boolean(),
+    showEvalBar: fc.boolean(),
     soundEnabled: fc.boolean(),
     autoQueen: fc.boolean(),
     engineDifficulty: fc.integer({ min: 1, max: 8 }),
