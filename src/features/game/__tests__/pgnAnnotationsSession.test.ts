@@ -49,9 +49,10 @@ describe("imported PGN annotations in the session (TC-P13S10-01 to -08)", () => 
     const session = createGameSession();
     session.importPgnGame(PLAIN);
     expect(session.getState().pgnAnnotations).toBeUndefined();
+    const snapshot = session.toSnapshot("w");
+    expect(snapshot.pgnAnnotations).toBeUndefined();
 
     session.importPgnGame(ANNOTATED);
-    const snapshot = session.toSnapshot("w");
     session.reset();
     expect(session.getState().pgnAnnotations).toBeUndefined();
 
@@ -96,17 +97,20 @@ describe("imported PGN annotations in the session (TC-P13S10-01 to -08)", () => 
     expect(again.success).toBe(true);
   });
 
-  it("TC-P13S10-06: export is the plain game once the game is shorter or longer than the main line", () => {
+  it("TC-P13S10-06: export keeps the annotations of the moves played when the game is shorter or longer (updated in P13-S12)", () => {
     const session = createGameSession();
     session.importPgnGame(ANNOTATED);
     session.undo();
-    expect(session.exportPgn()).not.toContain("(");
+    const shorter = session.exportPgn();
+    expect(shorter).toContain(
+      "{Opening notes} 1. e4 e5 2. Nf3 {main} (2. f4 exf4 (2... d5 $1) 3. Nf3) 2... Nc6 3. Bb5 $1 *"
+    );
     session.makeMove({ from: "a7", to: "a6" });
     session.makeMove({ from: "b5", to: "a4" });
-    const pgn = session.exportPgn();
+    const longer = session.exportPgn();
     expect(session.getState().pgnAnnotations).toBeDefined();
-    expect(pgn).toContain("3. Bb5 a6 4. Ba4 *");
-    expect(pgn).not.toContain("(");
+    expect(longer).toContain("(2. f4 exf4 (2... d5 $1) 3. Nf3)");
+    expect(longer).toContain("3. Bb5 $1 a6 $6 4. Ba4 *");
   });
 
   it("TC-P13S10-07: annotations by ply, NAG symbols and move labels", () => {

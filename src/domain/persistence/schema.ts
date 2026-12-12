@@ -109,6 +109,9 @@ export type PersistedClockState = z.infer<typeof PersistedClockStateSchema>;
 /**
  * Active game session snapshot schema.
  */
+/** Longest annotated PGN kept in a saved game; longer ones are not saved. */
+export const MAX_SAVED_PGN_ANNOTATIONS_LENGTH = 200_000;
+
 export const PersistedActiveGameSchema = z.object({
   id: z.string(),
   mode: z.enum(["human_vs_human", "human_vs_engine"]),
@@ -126,6 +129,15 @@ export const PersistedActiveGameSchema = z.object({
   variant: z.enum(CHESS_VARIANTS).optional(),
   /** Start position of a Chess960 game, used to replay its moves. */
   startFen: z.string().min(1).optional(),
+  /**
+   * Side lines, comments and NAGs of an imported PGN, as annotated PGN; kept
+   * only while the game follows its main line.
+   */
+  pgnAnnotations: z
+    .string()
+    .min(1)
+    .max(MAX_SAVED_PGN_ANNOTATIONS_LENGTH)
+    .optional(),
 });
 export type PersistedActiveGame = z.infer<typeof PersistedActiveGameSchema>;
 

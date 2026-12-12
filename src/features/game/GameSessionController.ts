@@ -38,9 +38,10 @@ import type {
   PgnPreview,
 } from "./types";
 import type { TimeControl } from "../../domain/clock/types";
-import type {
-  PersistedActiveGame,
-  PersistedClockState,
+import {
+  MAX_SAVED_PGN_ANNOTATIONS_LENGTH,
+  type PersistedActiveGame,
+  type PersistedClockState,
 } from "../../domain/persistence/schema";
 
 export const DEFAULT_WHITE_PLAYER: PlayerConfig = Object.freeze({
@@ -124,6 +125,43 @@ export function annotatedPgnTree(
     main.length !== history.length ||
     main.some((node, i) => node.san !== history[i]!.san)
   ) {
+    return null;
+  }
+  return checked.data;
+}
+
+function positionPart(fen: string): string {
+  return fen.trim().split(/\s+/).slice(0, 2).join(" ");
+}
+
+/**
+ * The annotations saved with a game, when they still describe it: the game
+ * has moves, starts where the saved main line starts, and its moves follow
+ * that main line for as long as both last. Otherwise null.
+ */
+export function restoredPgnTree(
+  pgn: string,
+  history: readonly Move[]
+): CheckedPgnGameTree | null {
+  const first = history[0];
+  if (!first) return null;
+  const parsed = parsePgnGameTree(pgn);
+  if (!parsed.success) return null;
+  const checked = checkPgnTree(parsed.data);
+  if (!checked.success) return null;
+  const main = checked.data.moves;
+  const start = main[0];
+  if (
+    !start ||
+    positionPart(start.fenBefore) !== positionPart(first.beforeFen)
+  ) {
+    return null;
+  }
+  const follows = history.every(
+    (move, i) => i >= main.length || main[i]!.san === move.san
+  );
+  if (!follows) return null;
+  if (checked.data.gameComment === undefined && !lineHasAnnotations(main)) {
     return null;
   }
   return checked.data;
@@ -426,6 +464,10 @@ export class GameSessionController implements IGameSessionController {
       };
     }
     this.startedAt = snapshot.startedAt;
+    this.pgnTree =
+      snapshot.pgnAnnotations !== undefined
+        ? restoredPgnTree(snapshot.pgnAnnotations, this.chessGame.getHistory())
+        : null;
     this.notifyListeners();
     return { success: true, data: undefined };
   }
@@ -451,6 +493,7 @@ export class GameSessionController implements IGameSessionController {
       userOrientation,
       startedAt: this.startedAt,
       updatedAt: Date.now(),
+      ...this.savedPgnAnnotations(state.moveHistory),
       ...(this.variant === "chess960"
         ? {
             variant: "chess960" as const,
@@ -460,6 +503,18 @@ export class GameSessionController implements IGameSessionController {
           }
         : {}),
     };
+  }
+
+  /** The imported annotations to save with the game, when they fit. */
+  private savedPgnAnnotations(moveHistory: readonly Move[]): {
+    pgnAnnotations?: string;
+  } {
+    const tree = this.activePgnTree(moveHistory);
+    if (!tree) return {};
+    const pgn = formatPgnGameTree(tree);
+    return pgn.length <= MAX_SAVED_PGN_ANNOTATIONS_LENGTH
+      ? { pgnAnnotations: pgn }
+      : {};
   }
 
   /**
@@ -543,18 +598,23 @@ export class GameSessionController implements IGameSessionController {
     const pgn = this.chessGame.exportPgn(defaultTags);
     const history = this.chessGame.getHistory();
     const tree = this.activePgnTree(history);
-    if (!tree || history.length !== tree.moves.length) {
+    if (!tree) {
       return pgn;
     }
-    // The game is exactly the imported main line: write its side lines,
-    // comments and NAGs back with the current tags.
+    // The game follows the imported main line: write the moves played, with
+    // the imported side lines, comments and NAGs on the moves they share.
     const base = parsePgnGameTree(pgn);
-    if (!base.success) {
+    if (!base.success || base.data.moves.length !== history.length) {
       return pgn;
     }
+    const shared = Math.min(history.length, tree.moves.length);
+    const moves: PgnLine = [
+      ...tree.moves.slice(0, shared),
+      ...base.data.moves.slice(shared),
+    ];
     return formatPgnGameTree({
       ...base.data,
-      moves: tree.moves,
+      moves,
       ...(tree.gameComment !== undefined
         ? { gameComment: tree.gameComment }
         : {}),

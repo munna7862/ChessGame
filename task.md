@@ -2,34 +2,34 @@
 
 ## Active Sprint
 
-**Phase 13 · Sprint 11: Book Moves (v1.1 backlog `BL-1102`, part B)**  
-Branch: `claude/p13-s11-book-moves` (claimed in coordination issue #69, Claim 15). Follows Sprint 10 (#85).
+**Phase 13 · Sprint 12: Keep Imported Side Lines (v1.1 backlog `BL-1103` follow-up)**  
+Branch: `claude/p13-s12-keep-side-lines` (claimed in coordination issue #69, Claim 16). Follows Sprint 11 (#86).
 
 ---
 
 ## Sprint Tasks Breakdown
 
-- [x] **SM-1311**: [Scrum Master] Claim BL-1102 part B in #69, add `planning/sprints/P13-S11-book-moves.md`.
-- [x] **CDA-1311**: [Chess Domain Architect] Book moves from legal moves and the existing ECO table; none for Chess960, invalid or finished positions.
-- [x] **SDET-1321**: [SDET Architect] Author `docs/testing/test_cases_catalog_P13_S11.md` (`TC-P13S11-01` to `-11`, `E2E-01`).
-- [x] **DEV-1311**: [Dev Architect / Senior SDE] `bookMoves.ts`, `useBookMoves`, move history panel section and App wiring.
-- [x] **SEC-1311**: [Security Officer] Reads the bundled table only; no IPC, capability, CSP, network or dependency changes; nothing persisted.
-- [x] **SDET-1322**: [SDET Architect] Local gates: format, lint, typecheck, `npm test`, build. E2E runs in CI.
-- [x] **PO-1311**: [Product Owner] Acceptance: 20 first moves, Sicilian first after 1.e4, follows review, collapsed by default, fits 1200×800.
-- [x] **DO-1311**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S11_book_moves.md`, push, open PR.
+- [x] **SM-1312**: [Scrum Master] Claim the follow-up in #69 from Kira's review, add `planning/sprints/P13-S12-keep-side-lines.md`.
+- [x] **CDA-1312**: [Chess Domain Architect] Export merges the imported tree's shared moves with the played moves; restore re-checks the start position and moves.
+- [x] **SDET-1323**: [SDET Architect] Author `docs/testing/test_cases_catalog_P13_S12.md` (`TC-P13S12-01` to `-07`, `E2E-01`) and update TC-P13S10-02 and -06.
+- [x] **DEV-1312**: [Dev Architect / Senior SDE] Optional `pgnAnnotations` in the saved game, snapshot and restore, export merge.
+- [x] **SEC-1312**: [Security Officer] Saved text is size-limited and validated by the schema and by re-parsing on restore; no IPC, capability, CSP, network or dependency changes.
+- [x] **SDET-1324**: [SDET Architect] Local gates: format, lint, typecheck, `npm test`, build. E2E runs in CI.
+- [x] **PO-1312**: [Product Owner] Acceptance: export keeps side lines after undo or more moves; side lines return after restart.
+- [x] **DO-1312**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S12_keep_side_lines.md`, push, open PR.
 
 ---
 
 ## Persona Handoff Status
 
 - **Current Persona:** DevOps Engineer
-- **Handoff Target:** CI + merge (`P13-S11`)
+- **Handoff Target:** CI + merge (`P13-S12`)
 - **Sprint Status:** **READY FOR PR**
 
 ---
 
 ## Sprint Review Comments & Refinement Loop
 
-- `[CHESS_DOMAIN_ARCHITECT] -> [SDET_ARCHITECT]`: There is no game statistics data, so ordering uses the number of named positions per opening family; the property test checks every listed move is legal and named. Status: **APPROVED**.
+- `[CHESS_DOMAIN_ARCHITECT] -> [SDET_ARCHITECT]`: Restored annotations are used only when the game starts where they start and follows their main line; covered by TC-P13S12-04. Status: **APPROVED**.
+- `[SECURITY_OFFICER] -> [DEV_ARCHITECT]`: The new field is optional and capped at 200,000 characters; larger annotations are left out rather than failing the save. Status: **APPROVED**.
 - `[SDET_ARCHITECT] -> [PRODUCT_OWNER]`: All local gates green; no skips, no real-time sleeps. Status: **APPROVED**.
-- `[PRODUCT_OWNER] -> [DEVOPS_ENGINEER]`: The section is a native disclosure, collapsed by default, so it costs one line of height. Status: **APPROVED**.
