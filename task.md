@@ -2,26 +2,25 @@
 
 ## Active Sprint
 
-**Phase 13 · Sprint 29: Export the Game Review's Marks**  
-Branch: `claude/p13-s29-export-review-marks` (claimed in coordination issue #69, Claim 33). Follows Sprint 28.
+**Phase 13 · Sprint 30: Release v1.1.0**  
+Branch: `claude/release-v1.1.0` (claimed in coordination issue #69, Claim 34). Follows Sprint 29; release authorized by the owner on 2026-12-12.
 
 ---
 
 ## Sprint Tasks Breakdown
 
-- [x] **SM-1329**: [Scrum Master] Claim the follow-up in #69, add `planning/sprints/P13-S29-export-review-marks.md`.
-- [x] **CDA-1329**: [Chess Domain Architect] `reportPgnMarks` turns a review into one NAG per move.
-- [x] **SDET-1357**: [SDET Architect] Author `docs/testing/test_cases_catalog_P13_S29.md` (`TC-P13S29-01` to `-04`, `E2E-01`).
-- [x] **DEV-1329**: [Dev Architect / Senior SDE] `exportPgn` `reviewMarks` option, export dialog checkbox, App wiring.
-- [x] **SEC-1329**: [Security Officer] Uses the existing PGN tree parser; no IPC, capability, CSP, network or dependency changes.
-- [x] **SDET-1358**: [SDET Architect] Local gates: format, lint, typecheck, `npm test`, build. E2E runs in CI.
-- [x] **PO-1329**: [Product Owner] Acceptance: a ticked export carries the review's marks and keeps the moves' own.
-- [x] **DO-1329**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S29_export_review_marks.md`, push, open PR.
+- [x] **SM-1330**: [Scrum Master] Claim the release in #69, add `planning/sprints/P13-S30-release-v1.1.0.md` authorizing the version-only change to protected files.
+- [x] **DEV-1330**: [Dev Architect / Senior SDE] 1.1.0 in `package.json`, `package-lock.json`, `tauri.conf.json`, `Cargo.toml`, header badge and About default.
+- [x] **SDET-1359**: [SDET Architect] Author `docs/testing/test_cases_catalog_P13_S30.md` (`TC-P13S30-01` to `-03`); update the version tests.
+- [x] **SEC-1330**: [Security Officer] Version fields only; no capability, CSP, dependency or workflow change. Installers stay unsigned, as in v1.0.0.
+- [x] **SDET-1360**: [SDET Architect] Local gates: format, lint, typecheck, `npm test`, build, release-notes extraction. E2E runs in CI.
+- [x] **PO-1330**: [Product Owner] `CHANGELOG.md` and `RELEASE_NOTES.md` cover everything merged since v1.0.0 (#65 to #104).
+- [ ] **DO-1330**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S30_release_v1.1.0.md`, merge, then tag `v1.1.0` once the owner approves the public release text.
 
 ---
 
 ## Persona Handoff Status
 
 - **Current Persona:** DevOps Engineer
-- **Handoff Target:** CI + merge (`P13-S29`)
+- **Handoff Target:** CI + merge, then owner approval to tag `v1.1.0` (`P13-S30`)
 - **Sprint Status:** **READY FOR PR**

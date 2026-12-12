@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.0] - 2026-12-12
+
+### Added
+
+- **Studio UI:** studio layout with an action dock and About dialog, one icon set, four interface themes, pointer drag-and-drop with slide animations, a framed board, anchored promotion choices, move history scrubbing and toast messages (Phase 12).
+- **Board Markup:** arrows and square highlights; an optional evaluation bar.
+- **Openings:** opening name and ECO code (BL-1102) and book moves for the position.
+- **Engine Analysis:** multi-line analysis (BL-1104).
+- **Game Review:** post-game review with an advantage graph and move-quality marks (BL-1106); review from a PGN's own evaluations; recorded clock times while stepping through a game.
+- **Chess960:** domain rules and in-app play (BL-1101); load and start Chess960 positions by FEN.
+- **Training:** coordinate drill and blindfold mode with hold-to-peek (BL-1109).
+- **Annotated PGN:** variations, comments and NAGs on import, export and restart (BL-1103); side lines from a reviewed position, stepping, deleting and promoting side lines; editing comments and move marks; hidden comment commands with their arrows drawn and clock times shown.
+- **PGN Export Options:** the review's evaluations and marks, plain comments without commands, and main line only.
+
+### Fixed
+
+- The opening label names the side line while it is shown.
+- Native (Tauri, Cargo) and npm versions are aligned for the Windows build.
+
 ## [1.0.0] - 2026-08-20
 
 ### Added
