@@ -41,6 +41,7 @@ import {
   GameAnalysisPanel,
   moveQualityMarks,
   pgnEvalReport,
+  reportPgnEvals,
 } from "./features/analysis";
 import { useClock } from "./features/clock";
 import {
@@ -442,6 +443,10 @@ const AppContent: React.FC<AppContentProps> = ({
   const showPgnReport = gameAnalysis.status === "idle" && pgnReport !== null;
 
   const analysisReport = gameAnalysis.report;
+  const analysisEvals = useMemo(
+    () => (analysisReport ? reportPgnEvals(analysisReport) : undefined),
+    [analysisReport]
+  );
   const moveMarks = useMemo(
     () => (analysisReport ? moveQualityMarks(analysisReport) : undefined),
     [analysisReport]
@@ -1742,6 +1747,7 @@ const AppContent: React.FC<AppContentProps> = ({
           players={sessionState.players}
           moveCount={sessionState.moveHistory.length}
           isGameOver={sessionState.isGameOver}
+          evaluations={analysisEvals}
         />
 
         <PgnImportModal

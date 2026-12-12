@@ -12,7 +12,12 @@ import {
   createGameSession,
   type GameSessionController,
 } from "./GameSessionController";
-import type { GameSessionConfig, GameSessionState, PgnPreview } from "./types";
+import type {
+  GameSessionConfig,
+  GameSessionState,
+  PgnExportOptions,
+  PgnPreview,
+} from "./types";
 
 export interface UseGameSessionOptions {
   readonly initialConfig?: GameSessionConfig | undefined;
@@ -31,7 +36,10 @@ export interface UseGameSessionReturn {
   readonly agreeDraw: () => Result<GameStatus, ChessDomainError>;
   readonly loadFen: (fen: string) => Result<void, ChessDomainError>;
   readonly exportFen: () => string;
-  readonly exportPgn: (tags?: Partial<PgnTags>) => string;
+  readonly exportPgn: (
+    tags?: Partial<PgnTags>,
+    options?: PgnExportOptions
+  ) => string;
   readonly validatePgn: (pgn: string) => Result<PgnPreview, ChessDomainError>;
   readonly importPgnGame: (
     pgn: string,
@@ -101,7 +109,8 @@ export function useGameSession({
   const exportFen = useCallback(() => controller.exportFen(), [controller]);
 
   const exportPgn = useCallback(
-    (tags?: Partial<PgnTags>) => controller.exportPgn(tags),
+    (tags?: Partial<PgnTags>, options?: PgnExportOptions) =>
+      controller.exportPgn(tags, options),
     [controller]
   );
 

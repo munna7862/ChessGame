@@ -13,6 +13,7 @@ import type { ChessGame } from "../../domain/chess/ports";
 import type { ChessDomainError, Result } from "../../domain/chess/errors";
 import type { PgnResult, PgnTags } from "../../domain/chess/pgn";
 import type { CheckedPgnGameTree } from "../../domain/chess/pgnTree";
+import type { PgnEval } from "../../domain/chess/pgnCommentCommands";
 import type { TimeControl } from "../../domain/clock/types";
 import { requiresChess960Castling } from "../../domain/chess/adapters/chess960Adapter";
 import {
@@ -245,7 +246,7 @@ export interface IGameSessionController {
   agreeDraw(): Result<GameStatus, ChessDomainError>;
   loadFen(fen: string): Result<void, ChessDomainError>;
   exportFen(): string;
-  exportPgn(tags?: Partial<PgnTags>): string;
+  exportPgn(tags?: Partial<PgnTags>, options?: PgnExportOptions): string;
   validatePgn(pgn: string): Result<PgnPreview, ChessDomainError>;
   importPgnGame(
     pgn: string,
@@ -259,4 +260,10 @@ export interface IGameSessionController {
   getHistory(): Move[];
   getCapturedPieces(): CapturedPieces;
   getChessGame(): ChessGame;
+}
+
+/** Extra content to write into an exported PGN. */
+export interface PgnExportOptions {
+  /** One evaluation per move played, written as `[%eval]`; undefined skips a move. */
+  readonly evaluations?: readonly (PgnEval | undefined)[] | undefined;
 }

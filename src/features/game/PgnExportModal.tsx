@@ -2,20 +2,26 @@ import React, { useState, useRef, useCallback, useMemo } from "react";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import type { PgnTags } from "../../domain/chess/pgn";
 import { PgnFileService } from "../../domain/persistence/PgnFileService";
-import type { PlayerConfig } from "./types";
+import type { PgnEval } from "../../domain/chess/pgnCommentCommands";
+import type { PgnExportOptions, PlayerConfig } from "./types";
 import "./PgnExportModal.css";
 import { useToast } from "../../components/toastContext";
 
 export interface PgnExportModalProps {
   readonly isOpen: boolean;
   readonly onClose: () => void;
-  readonly onExportPgn: (tags?: Partial<PgnTags>) => string;
+  readonly onExportPgn: (
+    tags?: Partial<PgnTags>,
+    options?: PgnExportOptions
+  ) => string;
   readonly players: {
     readonly w: PlayerConfig;
     readonly b: PlayerConfig;
   };
   readonly moveCount: number;
   readonly isGameOver: boolean;
+  /** Engine evaluations after each move, from a game review; offers to write them in. */
+  readonly evaluations?: readonly (PgnEval | undefined)[] | undefined;
   readonly fileService?: PgnFileService | undefined;
 }
 
@@ -26,6 +32,7 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
   players,
   moveCount,
   isGameOver,
+  evaluations,
   fileService: injectedFileService,
 }) => {
   const [defaultFileService] = useState(() => new PgnFileService());
@@ -38,6 +45,10 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
   const [copiedFeedback, setCopiedFeedback] = useState<boolean>(false);
   const [downloadFeedback, setDownloadFeedback] = useState<boolean>(false);
   const [showTagCustomizer, setShowTagCustomizer] = useState<boolean>(false);
+  const [includeEvals, setIncludeEvals] = useState<boolean>(false);
+  const canIncludeEvals =
+    evaluations !== undefined &&
+    evaluations.some((value) => value !== undefined);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
@@ -57,8 +68,20 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
       Black: players.b.name,
     };
 
-    return onExportPgn(tags);
-  }, [isOpen, eventName, siteName, roundNumber, players, onExportPgn]);
+    return includeEvals && canIncludeEvals
+      ? onExportPgn(tags, { evaluations })
+      : onExportPgn(tags);
+  }, [
+    isOpen,
+    eventName,
+    siteName,
+    roundNumber,
+    players,
+    onExportPgn,
+    includeEvals,
+    canIncludeEvals,
+    evaluations,
+  ]);
 
   // Focus trap & Escape to close
   useFocusTrap({
@@ -217,6 +240,20 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
                   onChange={(e) => setSiteName(e.target.value)}
                 />
               </div>
+            </div>
+          )}
+
+          {canIncludeEvals && (
+            <div className="pgn-options-group">
+              <label className="pgn-checkbox-label">
+                <input
+                  type="checkbox"
+                  data-testid="checkbox-export-evals"
+                  checked={includeEvals}
+                  onChange={(e) => setIncludeEvals(e.target.checked)}
+                />
+                <span>Include engine evaluations from the game review</span>
+              </label>
             </div>
           )}
 

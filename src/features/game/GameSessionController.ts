@@ -49,6 +49,7 @@ import type {
   Square,
 } from "../../domain/chess/types";
 import { MoveInputSchema } from "../../domain/chess/types";
+import { withPgnEval } from "../../domain/chess/pgnCommentCommands";
 import type {
   CapturedPieces,
   GameMode,
@@ -58,6 +59,7 @@ import type {
   IGameSessionController,
   PlayerConfig,
   PgnPreview,
+  PgnExportOptions,
 } from "./types";
 import type { TimeControl } from "../../domain/clock/types";
 import {
@@ -634,9 +636,38 @@ export class GameSessionController implements IGameSessionController {
   }
 
   /**
-   * Export PGN with optional tags.
+   * Exports the game as PGN. With `evaluations`, one per move played, each
+   * main-line move's comment gets that evaluation as an `[%eval]` command.
    */
-  public exportPgn(tags?: Partial<PgnTags>): string {
+  public exportPgn(
+    tags?: Partial<PgnTags>,
+    options?: PgnExportOptions
+  ): string {
+    const pgn = this.exportPgnText(tags);
+    const evaluations = options?.evaluations;
+    if (
+      evaluations === undefined ||
+      evaluations.length !== this.chessGame.getHistory().length ||
+      evaluations.every((value) => value === undefined)
+    ) {
+      return pgn;
+    }
+    const parsed = parsePgnGameTree(pgn);
+    if (!parsed.success || parsed.data.moves.length !== evaluations.length) {
+      return pgn;
+    }
+    return formatPgnGameTree({
+      ...parsed.data,
+      moves: parsed.data.moves.map((node, i) => {
+        const value = evaluations[i];
+        return value === undefined
+          ? node
+          : { ...node, comment: withPgnEval(node.comment, value) };
+      }),
+    });
+  }
+
+  private exportPgnText(tags?: Partial<PgnTags>): string {
     const defaultTags: Partial<PgnTags> = {
       White: this.players.w.name,
       Black: this.players.b.name,

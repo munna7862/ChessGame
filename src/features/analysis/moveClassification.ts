@@ -43,6 +43,8 @@ export interface MoveAnalysis {
   readonly quality: MoveQuality;
   /** Engine's preferred move in SAN, shown when the played move was marked. */
   readonly bestMoveSan?: string | undefined;
+  /** Evaluation of the position after the move, from White's side. */
+  readonly scoreAfter?: EvaluationScore | undefined;
 }
 
 export interface SideSummary {
@@ -134,6 +136,7 @@ export function buildGameAnalysis(
       winLoss,
       accuracy: moveAccuracy(winLoss),
       quality,
+      scoreAfter: after.score,
       ...(quality !== "good" && before.bestMoveSan
         ? { bestMoveSan: before.bestMoveSan }
         : {}),
