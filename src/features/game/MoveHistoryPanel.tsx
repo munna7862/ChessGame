@@ -10,6 +10,7 @@ import {
 import { CapturedPiecesView } from "./CapturedPiecesView";
 import type { CheckedPgnMoveNode } from "../../domain/chess/pgnTree";
 import { nagText, type PlyAnnotation } from "./pgnAnnotations";
+import { pgnCommentText } from "../../domain/chess/pgnCommentCommands";
 import { SideLineView } from "./SideLineView";
 import "./MoveHistoryPanel.css";
 
@@ -138,10 +139,12 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
   const renderNotes = (plyIndex: number | undefined): React.ReactNode => {
     const note =
       plyIndex === undefined ? undefined : annotations?.get(plyIndex);
+    const commentBefore = pgnCommentText(note?.commentBefore);
+    const comment = pgnCommentText(note?.comment);
     if (
       !note ||
-      (note.commentBefore === undefined &&
-        note.comment === undefined &&
+      (commentBefore === undefined &&
+        comment === undefined &&
         note.variations.length === 0)
     ) {
       return null;
@@ -153,15 +156,15 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
         role="row"
       >
         <span className="move-notes__body" role="cell">
-          {note.commentBefore !== undefined && (
-            <span className="move-notes__comment">{note.commentBefore}</span>
+          {commentBefore !== undefined && (
+            <span className="move-notes__comment">{commentBefore}</span>
           )}
-          {note.comment !== undefined && (
+          {comment !== undefined && (
             <span
               className="move-notes__comment"
               data-testid={`move-comment-${plyIndex}`}
             >
-              {note.comment}
+              {comment}
             </span>
           )}
           {note.variations.map((line, k) => (

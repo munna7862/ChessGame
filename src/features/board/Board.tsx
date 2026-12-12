@@ -81,6 +81,7 @@ export const Board: React.FC<BoardProps> = ({
   onSquareFocus,
   onClearSelection,
   announcement = null,
+  moveDrawings = null,
   renderSquare,
   renderPiece,
   className,
@@ -677,7 +678,11 @@ export const Board: React.FC<BoardProps> = ({
       )}
 
       <BoardAnnotationOverlay
-        annotations={annotations}
+        annotations={
+          !hasBoardAnnotations && moveDrawings !== null
+            ? moveDrawings
+            : annotations
+        }
         orientation={orientation}
       />
 
