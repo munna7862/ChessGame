@@ -9,6 +9,13 @@ import {
   type Result,
 } from "../../domain/chess/errors";
 import { parsePgn, parsePgnTags, type PgnTags } from "../../domain/chess/pgn";
+import {
+  checkPgnTree,
+  formatPgnGameTree,
+  parsePgnGameTree,
+  type CheckedPgnGameTree,
+  type PgnLine,
+} from "../../domain/chess/pgnTree";
 import type { ChessGame } from "../../domain/chess/ports";
 import type {
   Color,
@@ -84,6 +91,44 @@ export function pgnVariant(pgn: string): GameVariant {
     : "standard";
 }
 
+function lineHasAnnotations(line: PgnLine): boolean {
+  return line.some(
+    (node) =>
+      node.variations.length > 0 ||
+      node.nags.length > 0 ||
+      node.comment !== undefined ||
+      node.commentBefore !== undefined
+  );
+}
+
+/**
+ * The checked move tree of an imported PGN when it has side lines, comments
+ * or NAGs and its main line is the game that was imported; otherwise null.
+ */
+export function annotatedPgnTree(
+  pgn: string,
+  history: readonly Move[]
+): CheckedPgnGameTree | null {
+  const parsed = parsePgnGameTree(pgn);
+  if (!parsed.success) return null;
+  if (
+    parsed.data.gameComment === undefined &&
+    !lineHasAnnotations(parsed.data.moves)
+  ) {
+    return null;
+  }
+  const checked = checkPgnTree(parsed.data);
+  if (!checked.success) return null;
+  const main = checked.data.moves;
+  if (
+    main.length !== history.length ||
+    main.some((node, i) => node.san !== history[i]!.san)
+  ) {
+    return null;
+  }
+  return checked.data;
+}
+
 let sessionCounter = 0;
 function generateSessionId(): string {
   sessionCounter += 1;
@@ -99,6 +144,11 @@ export class GameSessionController implements IGameSessionController {
   private variant: GameVariant;
   private readonly facadeGame: ChessGame;
   private id: string;
+  /**
+   * Side lines, comments and NAGs of the last imported PGN, kept while the
+   * played moves still follow its main line. Not persisted.
+   */
+  private pgnTree: CheckedPgnGameTree | null = null;
   private mode: GameMode;
   private players: {
     w: PlayerConfig;
@@ -158,6 +208,7 @@ export class GameSessionController implements IGameSessionController {
       const status = this.chessGame.getStatus();
       const moveHistory = Object.freeze(this.chessGame.getHistory());
       const capturedPieces = deriveCapturedPieces(moveHistory);
+      const annotations = this.activePgnTree(moveHistory);
 
       this.cachedState = Object.freeze({
         id: this.id,
@@ -177,10 +228,30 @@ export class GameSessionController implements IGameSessionController {
         isCheckmate: status.state === "checkmate",
         timeControl: this.timeControl,
         variant: this.variant,
+        ...(annotations ? { pgnAnnotations: annotations } : {}),
       });
     }
 
     return this.cachedState;
+  }
+
+  /**
+   * The imported annotations, or null once the played moves have left the
+   * imported main line (then they are dropped for good).
+   */
+  private activePgnTree(
+    moveHistory: readonly Move[]
+  ): CheckedPgnGameTree | null {
+    const tree = this.pgnTree;
+    if (!tree) return null;
+    const follows = moveHistory.every(
+      (move, i) => i >= tree.moves.length || tree.moves[i]!.san === move.san
+    );
+    if (!follows) {
+      this.pgnTree = null;
+      return null;
+    }
+    return tree;
   }
 
   /**
@@ -269,6 +340,7 @@ export class GameSessionController implements IGameSessionController {
     if (config?.timeControl !== undefined) {
       this.timeControl = config.timeControl;
     }
+    this.pgnTree = null;
     this.startedAt = Date.now();
     this.notifyListeners();
   }
@@ -323,6 +395,7 @@ export class GameSessionController implements IGameSessionController {
   private applyRestoredMetadata(
     snapshot: PersistedActiveGame
   ): Result<void, ChessDomainError> {
+    this.pgnTree = null;
     this.id = snapshot.id;
     this.mode = snapshot.mode;
     this.players = {
@@ -467,7 +540,25 @@ export class GameSessionController implements IGameSessionController {
       Black: this.players.b.name,
       ...tags,
     };
-    return this.chessGame.exportPgn(defaultTags);
+    const pgn = this.chessGame.exportPgn(defaultTags);
+    const history = this.chessGame.getHistory();
+    const tree = this.activePgnTree(history);
+    if (!tree || history.length !== tree.moves.length) {
+      return pgn;
+    }
+    // The game is exactly the imported main line: write its side lines,
+    // comments and NAGs back with the current tags.
+    const base = parsePgnGameTree(pgn);
+    if (!base.success) {
+      return pgn;
+    }
+    return formatPgnGameTree({
+      ...base.data,
+      moves: tree.moves,
+      ...(tree.gameComment !== undefined
+        ? { gameComment: tree.gameComment }
+        : {}),
+    });
   }
 
   /**
@@ -545,6 +636,7 @@ export class GameSessionController implements IGameSessionController {
       }
     }
 
+    this.pgnTree = annotatedPgnTree(pgn, this.chessGame.getHistory());
     this.id = `session_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     this.startedAt = Date.now();
     this.notifyListeners();

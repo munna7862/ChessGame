@@ -8,6 +8,9 @@ import {
   calculateMaterialAdvantage,
 } from "./moveHistoryUtils";
 import { CapturedPiecesView } from "./CapturedPiecesView";
+import type { CheckedPgnMoveNode } from "../../domain/chess/pgnTree";
+import { nagText, type PlyAnnotation } from "./pgnAnnotations";
+import { SideLineView } from "./SideLineView";
 import "./MoveHistoryPanel.css";
 
 export interface MoveHistoryPanelProps {
@@ -33,6 +36,14 @@ export interface MoveHistoryPanelProps {
   readonly opening?: OpeningInfo | null | undefined;
   /** Quality marks from a game analysis, by ply; good moves are absent. */
   readonly moveMarks?: ReadonlyMap<number, MoveMark> | undefined;
+  /** Comments, NAGs and side lines from an imported PGN, by ply. */
+  readonly annotations?: ReadonlyMap<number, PlyAnnotation> | undefined;
+  /** Id of the side-line move shown on the board, if any. */
+  readonly activeSideLine?: string | undefined;
+  /** Shows a side-line move's position on the board. */
+  readonly onSelectSideLineMove?:
+    | ((path: string, node: CheckedPgnMoveNode, label: string) => void)
+    | undefined;
   readonly className?: string | undefined;
 }
 
@@ -62,6 +73,33 @@ function renderMark(
   );
 }
 
+function renderNags(
+  annotations: ReadonlyMap<number, PlyAnnotation> | undefined,
+  plyIndex: number | undefined
+): React.ReactNode {
+  const nags =
+    plyIndex === undefined ? undefined : annotations?.get(plyIndex)?.nags;
+  if (!nags || nags.length === 0) return null;
+  return (
+    <span
+      className="move-cell__nags"
+      data-testid={`move-nags-${plyIndex}`}
+      aria-hidden="true"
+    >
+      {nagText(nags)}
+    </span>
+  );
+}
+
+function nagLabel(
+  annotations: ReadonlyMap<number, PlyAnnotation> | undefined,
+  plyIndex: number | undefined
+): string {
+  const nags =
+    plyIndex === undefined ? undefined : annotations?.get(plyIndex)?.nags;
+  return nags && nags.length > 0 ? ` ${nagText(nags)}` : "";
+}
+
 function markLabel(
   marks: ReadonlyMap<number, MoveMark> | undefined,
   plyIndex: number | undefined
@@ -80,8 +118,54 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
   onJumpToLive,
   opening = null,
   moveMarks,
+  annotations,
+  activeSideLine,
+  onSelectSideLineMove,
   className = "",
 }) => {
+  const renderNotes = (plyIndex: number | undefined): React.ReactNode => {
+    const note =
+      plyIndex === undefined ? undefined : annotations?.get(plyIndex);
+    if (
+      !note ||
+      (note.commentBefore === undefined &&
+        note.comment === undefined &&
+        note.variations.length === 0)
+    ) {
+      return null;
+    }
+    return (
+      <div
+        className="move-notes"
+        data-testid={`move-notes-${plyIndex}`}
+        role="row"
+      >
+        <span className="move-notes__body" role="cell">
+          {note.commentBefore !== undefined && (
+            <span className="move-notes__comment">{note.commentBefore}</span>
+          )}
+          {note.comment !== undefined && (
+            <span
+              className="move-notes__comment"
+              data-testid={`move-comment-${plyIndex}`}
+            >
+              {note.comment}
+            </span>
+          )}
+          {note.variations.map((line, k) => (
+            <SideLineView
+              key={`p${plyIndex}v${k}`}
+              line={line}
+              path={`p${plyIndex}v${k}`}
+              activePath={activeSideLine}
+              onSelectMove={onSelectSideLineMove}
+            />
+          ))}
+        </span>
+      </div>
+    );
+  };
+
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const activeRowRef = useRef<HTMLDivElement>(null);
 
@@ -349,60 +433,65 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
                 const isRowActive = isWhiteActive || isBlackActive;
 
                 return (
-                  <div
-                    key={`move-pair-${pair.moveNumber}`}
-                    ref={isRowActive ? activeRowRef : undefined}
-                    className={`move-row ${isRowActive ? "move-row--active" : ""}`}
-                    data-testid={`move-row-${pair.moveNumber}`}
-                    role="row"
-                  >
-                    <span className="move-row__num" role="cell">
-                      {pair.moveNumber}.
-                    </span>
-
-                    <button
-                      type="button"
-                      className={`move-cell ${
-                        isWhiteActive ? "move-cell--active" : ""
-                      }`}
-                      data-testid={`move-cell-${pair.whitePlyIndex}`}
-                      data-ply={pair.whitePlyIndex}
-                      data-active={isWhiteActive}
-                      aria-current={isWhiteActive ? "step" : undefined}
-                      onClick={() => onSelectMove?.(pair.whitePlyIndex)}
-                      aria-label={`Move ${pair.moveNumber}, White, ${pair.white.san}${markLabel(moveMarks, pair.whitePlyIndex)}`}
+                  <React.Fragment key={`move-pair-${pair.moveNumber}`}>
+                    <div
+                      ref={isRowActive ? activeRowRef : undefined}
+                      className={`move-row ${isRowActive ? "move-row--active" : ""}`}
+                      data-testid={`move-row-${pair.moveNumber}`}
+                      role="row"
                     >
-                      {pair.white.san}
-                      {renderMark(moveMarks, pair.whitePlyIndex)}
-                    </button>
+                      <span className="move-row__num" role="cell">
+                        {pair.moveNumber}.
+                      </span>
 
-                    {pair.black ? (
                       <button
                         type="button"
                         className={`move-cell ${
-                          isBlackActive ? "move-cell--active" : ""
+                          isWhiteActive ? "move-cell--active" : ""
                         }`}
-                        data-testid={`move-cell-${pair.blackPlyIndex}`}
-                        data-ply={pair.blackPlyIndex}
-                        data-active={isBlackActive}
-                        aria-current={isBlackActive ? "step" : undefined}
-                        onClick={() =>
-                          pair.blackPlyIndex !== undefined &&
-                          onSelectMove?.(pair.blackPlyIndex)
-                        }
-                        aria-label={`Move ${pair.moveNumber}, Black, ${pair.black.san}${markLabel(moveMarks, pair.blackPlyIndex)}`}
+                        data-testid={`move-cell-${pair.whitePlyIndex}`}
+                        data-ply={pair.whitePlyIndex}
+                        data-active={isWhiteActive}
+                        aria-current={isWhiteActive ? "step" : undefined}
+                        onClick={() => onSelectMove?.(pair.whitePlyIndex)}
+                        aria-label={`Move ${pair.moveNumber}, White, ${pair.white.san}${nagLabel(annotations, pair.whitePlyIndex)}${markLabel(moveMarks, pair.whitePlyIndex)}`}
                       >
-                        {pair.black.san}
-                        {renderMark(moveMarks, pair.blackPlyIndex)}
+                        {pair.white.san}
+                        {renderNags(annotations, pair.whitePlyIndex)}
+                        {renderMark(moveMarks, pair.whitePlyIndex)}
                       </button>
-                    ) : (
-                      <span
-                        className="move-cell move-cell--empty"
-                        data-testid={`move-cell-empty-${pair.moveNumber}`}
-                        role="cell"
-                      />
-                    )}
-                  </div>
+
+                      {pair.black ? (
+                        <button
+                          type="button"
+                          className={`move-cell ${
+                            isBlackActive ? "move-cell--active" : ""
+                          }`}
+                          data-testid={`move-cell-${pair.blackPlyIndex}`}
+                          data-ply={pair.blackPlyIndex}
+                          data-active={isBlackActive}
+                          aria-current={isBlackActive ? "step" : undefined}
+                          onClick={() =>
+                            pair.blackPlyIndex !== undefined &&
+                            onSelectMove?.(pair.blackPlyIndex)
+                          }
+                          aria-label={`Move ${pair.moveNumber}, Black, ${pair.black.san}${nagLabel(annotations, pair.blackPlyIndex)}${markLabel(moveMarks, pair.blackPlyIndex)}`}
+                        >
+                          {pair.black.san}
+                          {renderNags(annotations, pair.blackPlyIndex)}
+                          {renderMark(moveMarks, pair.blackPlyIndex)}
+                        </button>
+                      ) : (
+                        <span
+                          className="move-cell move-cell--empty"
+                          data-testid={`move-cell-empty-${pair.moveNumber}`}
+                          role="cell"
+                        />
+                      )}
+                    </div>
+                    {renderNotes(pair.whitePlyIndex)}
+                    {renderNotes(pair.blackPlyIndex)}
+                  </React.Fragment>
                 );
               })}
             </div>

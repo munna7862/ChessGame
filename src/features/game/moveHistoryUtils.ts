@@ -158,7 +158,10 @@ export function clampPlyIndex(
   return Math.min(Math.max(truncated, -1), moveHistory.length - 1);
 }
 
-function findKingSquare(position: Position, color: Color): Square | null {
+export function findKingSquare(
+  position: Position,
+  color: Color
+): Square | null {
   for (let rank = 0; rank < 8; rank++) {
     const row = position.board[rank];
     if (!row) continue;

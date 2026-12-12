@@ -12,6 +12,7 @@ import type {
 import type { ChessGame } from "../../domain/chess/ports";
 import type { ChessDomainError, Result } from "../../domain/chess/errors";
 import type { PgnResult, PgnTags } from "../../domain/chess/pgn";
+import type { CheckedPgnGameTree } from "../../domain/chess/pgnTree";
 import type { TimeControl } from "../../domain/clock/types";
 import {
   CHESS_VARIANTS,
@@ -189,6 +190,11 @@ export interface GameSessionState {
   readonly isCheckmate: boolean;
   readonly timeControl?: TimeControl | undefined;
   readonly variant: GameVariant;
+  /**
+   * Side lines, comments and NAGs of an imported PGN, present while the
+   * played moves still follow its main line.
+   */
+  readonly pgnAnnotations?: CheckedPgnGameTree | undefined;
 }
 
 import type {

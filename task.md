@@ -2,33 +2,35 @@
 
 ## Active Sprint
 
-**Phase 13 · Sprint 09: PGN Variations, Comments and NAGs (v1.1 backlog `BL-1103`, part A)**  
-Branch: `claude/p13-s09-pgn-variations` (claimed in coordination issue #69, Claim 13). Domain only; part B shows variations in the move list.
+**Phase 13 · Sprint 10: Side Lines from Imported PGN (v1.1 backlog `BL-1103`, part B)**  
+Branch: `claude/p13-s10-pgn-variation-view` (claimed in coordination issue #69, Claim 14). Builds on the PGN variation tree (#83).
 
 ---
 
 ## Sprint Tasks Breakdown
 
-- [x] **SM-1309**: [Scrum Master] Claim BL-1103 part A in #69, add `planning/sprints/P13-S09-pgn-variations.md`.
-- [x] **CDA-1309**: [Chess Domain Architect] Tree shape: comments before and after a move, NAGs, variations that replace the move they hang on.
-- [x] **SDET-1317**: [SDET Architect] Author `docs/testing/test_cases_catalog_P13_S09.md` (`TC-P13S09-01` to `-13`).
-- [x] **DEV-1309**: [Dev Architect / Senior SDE] `pgnTree.ts` parse, check, write; `formatPgnTagSection` shared with `formatPgn`.
-- [x] **SEC-1309**: [Security Officer] Pure domain code; no IPC, capability, CSP, network or dependency changes.
-- [x] **SDET-1318**: [SDET Architect] Local gates: format, lint, typecheck, `npm test`, build.
-- [x] **DO-1309**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S09_pgn_variations.md`, push, open PR.
+- [x] **SM-1310**: [Scrum Master] Claim BL-1103 part B in #69, add `planning/sprints/P13-S10-pgn-variation-view.md`; open the PR only after #83 merges.
+- [x] **CDA-1310**: [Chess Domain Architect] Keep the imported tree only while the played moves follow its main line; side-line positions come from the checked tree.
+- [x] **SDET-1319**: [SDET Architect] Author `docs/testing/test_cases_catalog_P13_S10.md` (`TC-P13S10-01` to `-13`, `E2E-01`).
+- [x] **DEV-1310**: [Dev Architect / Senior SDE] Session annotations and export, `pgnAnnotations`, `SideLineView`, move list and App wiring.
+- [x] **SEC-1310**: [Security Officer] UI and in-memory state only; no IPC, capability, CSP, network or dependency changes; nothing new persisted.
+- [x] **SDET-1320**: [SDET Architect] Local gates: format, lint, typecheck, `npm test`, build. E2E runs in CI.
+- [x] **PO-1310**: [Product Owner] Acceptance: notes and side lines in the move list, read-only side-line view with a way back, export keeps them, fits 1200×800.
+- [x] **DO-1310**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S10_pgn_variation_view.md`, push, open PR.
 
 ---
 
 ## Persona Handoff Status
 
 - **Current Persona:** DevOps Engineer
-- **Handoff Target:** CI + merge (`P13-S09`)
+- **Handoff Target:** CI + merge (`P13-S10`)
 - **Sprint Status:** **READY FOR PR**
 
 ---
 
 ## Sprint Review Comments & Refinement Loop
 
-- `[CHESS_DOMAIN_ARCHITECT] -> [SDET_ARCHITECT]`: Side lines are checked from the position before the move they replace; nested lines covered by TC-P13S09-05. Status: **APPROVED**.
-- `[DEV_ARCHITECT] -> [SDET_ARCHITECT]`: `formatPgn` output unchanged, guarded by TC-P13S09-11 and the existing PGN tests. Status: **APPROVED**.
-- `[SDET_ARCHITECT] -> [DEVOPS_ENGINEER]`: All local gates green; no skips, no real-time sleeps. Status: **APPROVED**.
+- `[CHESS_DOMAIN_ARCHITECT] -> [SDET_ARCHITECT]`: A move off the main line drops the tree for good, so stale side lines never show; covered by TC-P13S10-04. Status: **APPROVED**.
+- `[DEV_ARCHITECT] -> [SDET_ARCHITECT]`: Export only rewrites the move text when the game is exactly the imported main line; covered by TC-P13S10-05 and -06. Status: **APPROVED**.
+- `[SDET_ARCHITECT] -> [PRODUCT_OWNER]`: All local gates green; no skips, no real-time sleeps. Status: **APPROVED**.
+- `[PRODUCT_OWNER] -> [DEVOPS_ENGINEER]`: Side-line moves are buttons with spoken labels; the banner's Back to game is keyboard reachable. Status: **APPROVED**.
