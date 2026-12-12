@@ -46,6 +46,13 @@ export interface MoveHistoryPanelProps {
   readonly onSelectSideLineMove?:
     | ((path: string, node: CheckedPgnMoveNode, label: string) => void)
     | undefined;
+  /**
+   * While a side line is shown: steps back (-1) or forward (1) through it,
+   * in place of the main-line Previous and Next.
+   */
+  readonly onSideLineStep?: ((direction: -1 | 1) => void) | undefined;
+  /** Whether the shown side line has a next move. */
+  readonly canStepSideLineForward?: boolean | undefined;
   readonly className?: string | undefined;
 }
 
@@ -124,6 +131,8 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
   annotations,
   activeSideLine,
   onSelectSideLineMove,
+  onSideLineStep,
+  canStepSideLineForward = false,
   className = "",
 }) => {
   const renderNotes = (plyIndex: number | undefined): React.ReactNode => {
@@ -179,6 +188,15 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
   const canNavigate = Boolean(onSelectMove) && totalMoves > 0;
   const canGoBack = canNavigate && currentPly > -1;
   const canGoForward = canNavigate && isReviewing;
+  // While a side line is shown, Previous and Next step through it.
+  const inSideLine =
+    activeSideLine !== undefined && onSideLineStep !== undefined;
+  const canStepBack = inSideLine ? canNavigate : canGoBack;
+  const canStepForward = inSideLine
+    ? canNavigate && canStepSideLineForward
+    : canGoForward;
+  const canGoToStart = canGoBack || (inSideLine && canNavigate);
+  const canGoLive = canGoForward || (inSideLine && canNavigate);
 
   const goToPly = useCallback(
     (targetPly: number) => {
@@ -196,6 +214,15 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
     [onSelectMove, onJumpToLive, totalMoves]
   );
 
+  const stepBack = () => {
+    if (inSideLine) onSideLineStep(-1);
+    else goToPly(currentPly - 1);
+  };
+  const stepForward = () => {
+    if (inSideLine) onSideLineStep(1);
+    else goToPly(currentPly + 1);
+  };
+
   const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
     if (!canNavigate) return;
     const target = event.target as HTMLElement;
@@ -209,19 +236,19 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
     switch (event.key) {
       case "ArrowLeft":
         event.preventDefault();
-        if (canGoBack) goToPly(currentPly - 1);
+        if (canStepBack) stepBack();
         break;
       case "ArrowRight":
         event.preventDefault();
-        if (canGoForward) goToPly(currentPly + 1);
+        if (canStepForward) stepForward();
         break;
       case "Home":
         event.preventDefault();
-        if (canGoBack) goToPly(-1);
+        if (canGoToStart) goToPly(-1);
         break;
       case "End":
         event.preventDefault();
-        if (canGoForward) goToPly(totalMoves - 1);
+        if (canGoLive) goToPly(totalMoves - 1);
         break;
       default:
         break;
@@ -344,7 +371,7 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
               data-testid="history-btn-start"
               aria-label="Go to starting position"
               title="Start (Home)"
-              disabled={!canGoBack}
+              disabled={!canGoToStart}
               onClick={() => goToPly(-1)}
             >
               |&lt;
@@ -355,8 +382,8 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
               data-testid="history-btn-prev"
               aria-label="Previous move"
               title="Previous (Left arrow)"
-              disabled={!canGoBack}
-              onClick={() => goToPly(currentPly - 1)}
+              disabled={!canStepBack}
+              onClick={stepBack}
             >
               &lt;
             </button>
@@ -366,8 +393,8 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
               data-testid="history-btn-next"
               aria-label="Next move"
               title="Next (Right arrow)"
-              disabled={!canGoForward}
-              onClick={() => goToPly(currentPly + 1)}
+              disabled={!canStepForward}
+              onClick={stepForward}
             >
               &gt;
             </button>
@@ -377,7 +404,7 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
               data-testid="history-btn-live"
               aria-label="Jump to live position"
               title="Live (End)"
-              disabled={!canGoForward}
+              disabled={!canGoLive}
               onClick={() => goToPly(totalMoves - 1)}
             >
               &gt;|

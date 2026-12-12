@@ -57,6 +57,7 @@ import {
   sideLineMoveLabel,
   nodeFromMove,
   moveMarkNagOf,
+  sideLineStep,
   MoveCommentModal,
   type MoveMarkNag,
   useOpeningClassification,
@@ -686,6 +687,63 @@ const AppContent: React.FC<AppContentProps> = ({
       setAnnouncement(`Annotation saved on ${commentEdit.label}.`);
     },
     [commentEdit, sessionController, setAnnouncement]
+  );
+
+  const canStepSideLineForward = useMemo(
+    () =>
+      activeSideLine !== null &&
+      pgnAnnotations !== undefined &&
+      sideLineStep(pgnAnnotations, activeSideLine.path, 1) !== null,
+    [activeSideLine, pgnAnnotations]
+  );
+
+  const handleSideLineStep = useCallback(
+    (direction: -1 | 1) => {
+      if (activeSideLine === null || pgnAnnotations === undefined) return;
+      const target = sideLineStep(
+        pgnAnnotations,
+        activeSideLine.path,
+        direction
+      );
+      if (target === null) return;
+      handlePromotionCancel();
+      clearSelection(false);
+      explore.clearSelection(false);
+      if (target.kind === "side") {
+        const label = sideLineMoveLabel(target.node, true);
+        setSideLineView({
+          key: historyKey,
+          path: target.path,
+          node: target.node,
+          label,
+        });
+        setAnnouncement(`Showing side line move ${label}.`);
+        return;
+      }
+      setSideLineView(null);
+      if (target.ply >= moveCount - 1) {
+        setHistoryReview(null);
+        setExploreKey(null);
+        setAnnouncement("Showing the live position.");
+      } else {
+        setHistoryReview({ key: historyKey, ply: target.ply });
+        setAnnouncement(
+          target.ply < 0
+            ? "Reviewing the starting position."
+            : `Reviewing ply ${target.ply + 1} of ${moveCount}.`
+        );
+      }
+    },
+    [
+      activeSideLine,
+      pgnAnnotations,
+      handlePromotionCancel,
+      clearSelection,
+      explore,
+      historyKey,
+      moveCount,
+      setAnnouncement,
+    ]
   );
 
   const handleExitSideLine = useCallback(() => {
@@ -1463,6 +1521,8 @@ const AppContent: React.FC<AppContentProps> = ({
             annotations={annotationsByMove}
             activeSideLine={activeSideLine?.path}
             onSelectSideLineMove={handleSelectSideLineMove}
+            onSideLineStep={handleSideLineStep}
+            canStepSideLineForward={canStepSideLineForward}
           />
 
           {canAnalyzeGame && (
