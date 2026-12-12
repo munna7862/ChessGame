@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import App from "../../../App";
 import { MockEngineWorkerBridge } from "../../engine/MockEngineWorkerBridge";
 import { EngineServiceImpl } from "../../engine/EngineServiceImpl";
