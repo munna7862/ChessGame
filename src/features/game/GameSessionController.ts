@@ -205,6 +205,11 @@ function generateSessionId(): string {
   return `game-session-${Date.now()}-${sessionCounter}`;
 }
 
+/** Whether a NAG is one of the move marks `!` `?` `!!` `??` `!?` `?!` ($1 to $6). */
+function isMoveMarkNag(nag: number): boolean {
+  return nag >= 1 && nag <= 6;
+}
+
 /**
  * Authoritative controller managing the lifecycle, moves, status, and state distribution
  * of an active chess game session.
@@ -214,11 +219,6 @@ function generateSessionId(): string {
  * or `[%cal]` that an imported comment carries are not counted, because the
  * player cannot see or edit them.
  */
-/** Whether a NAG is one of the move marks `!` `?` `!!` `??` `!?` `?!` ($1 to $6). */
-function isMoveMarkNag(nag: number): boolean {
-  return nag >= 1 && nag <= 6;
-}
-
 function visibleCommentLength(comment: string): number {
   return (pgnCommentText(normalizeMoveComment(comment)) ?? "").length;
 }
@@ -685,7 +685,11 @@ export class GameSessionController implements IGameSessionController {
     // without one the export stays exactly as it was.
     const stripCommands = plainComments && pgnTreeHasCommands(parsed.data);
     const dropSideLines = mainLineOnly && pgnTreeHasSideLines(parsed.data);
-    if (!writeEvals && !stripCommands && !dropSideLines && !writeMarks) {
+    // The main line has one node per move played, so marks that fit the
+    // history fit it; a parsed tree that differs leaves the export as it is.
+    const addMarks =
+      writeMarks && parsed.data.moves.length === reviewMarks.length;
+    if (!writeEvals && !stripCommands && !dropSideLines && !addMarks) {
       return pgn;
     }
     let tree: PgnGameTree = parsed.data;
@@ -710,7 +714,7 @@ export class GameSessionController implements IGameSessionController {
         }),
       };
     }
-    if (writeMarks && tree.moves.length === reviewMarks.length) {
+    if (addMarks && tree.moves.length === reviewMarks.length) {
       tree = {
         ...tree,
         moves: tree.moves.map((node, i) => {
