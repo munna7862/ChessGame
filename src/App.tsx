@@ -29,7 +29,11 @@ import {
   EvaluationBar,
   EngineLinesPanel,
 } from "./features/engine";
-import { useGameAnalysis, GameAnalysisPanel } from "./features/analysis";
+import {
+  useGameAnalysis,
+  GameAnalysisPanel,
+  moveQualityMarks,
+} from "./features/analysis";
 import { useClock } from "./features/clock";
 import {
   useGameSession,
@@ -381,6 +385,12 @@ const AppContent: React.FC<AppContentProps> = ({
     moveHistory: sessionState.moveHistory,
     available: canAnalyzeGame,
   });
+
+  const analysisReport = gameAnalysis.report;
+  const moveMarks = useMemo(
+    () => (analysisReport ? moveQualityMarks(analysisReport) : undefined),
+    [analysisReport]
+  );
 
   const evaluation = usePositionEvaluation({
     fen: reviewSnapshot
@@ -1056,6 +1066,7 @@ const AppContent: React.FC<AppContentProps> = ({
             onSelectMove={handleSelectHistoryPly}
             onJumpToLive={handleJumpToLive}
             opening={openingClassification.opening}
+            moveMarks={moveMarks}
           />
 
           {canAnalyzeGame && (
