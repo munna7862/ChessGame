@@ -87,6 +87,47 @@ describe("making a side line the main line (P13-S22)", () => {
     );
   });
 
+  it("TC-P13S22-10: a line nested at the first move keeps its own comment and mark on the new game move", () => {
+    const session = createGameSession();
+    const imported = session.importPgnGame(`[Event "Training"]
+[Result "*"]
+
+1. e4 {main} (1. d4 {parent} (1. c4!? {chosen}) 1... d5) 1... e5 *`);
+    expect(imported.success).toBe(true);
+    expect(session.promoteSideLine("p0v0.0v0.0")).toEqual({
+      success: true,
+      data: 0,
+    });
+    const first = session.getState().pgnAnnotations?.moves[0];
+    expect(first?.san).toBe("c4");
+    expect(first?.comment).toBe("chosen");
+    expect(first?.nags).toEqual([5]);
+    expect(session.getHistory().map((move) => move.san)).toEqual(["c4"]);
+    expect(movesOf(session.exportPgn())).toBe(
+      "1. c4 $5 {chosen} (1. e4 {main} 1... e5) (1. d4 {parent} 1... d5) *"
+    );
+  });
+
+  it("TC-P13S22-11: of two side lines starting with the same move, the chosen one becomes the game", () => {
+    const session = createGameSession();
+    const imported = session.importPgnGame(`[Event "Training"]
+[Result "*"]
+
+1. e4 {main} (1. d4 {other} 1... d5) (1. d4!? {chosen} 1... Nf6) 1... e5 *`);
+    expect(imported.success).toBe(true);
+    expect(session.promoteSideLine("p0v1.0")).toEqual({
+      success: true,
+      data: 0,
+    });
+    const first = session.getState().pgnAnnotations?.moves[0];
+    expect(first?.comment).toBe("chosen");
+    expect(first?.nags).toEqual([5]);
+    expect(session.getHistory().map((move) => move.san)).toEqual(["d4", "Nf6"]);
+    expect(movesOf(session.exportPgn())).toBe(
+      "1. d4 $5 {chosen} (1. e4 {main} 1... e5) (1. d4 {other} 1... d5) 1... Nf6 *"
+    );
+  });
+
   it("TC-P13S22-03: an unknown side line changes nothing", () => {
     const session = importedSession();
     const before = session.exportPgn();

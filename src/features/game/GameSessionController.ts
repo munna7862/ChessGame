@@ -34,7 +34,7 @@ import {
   type SideLineAnchor,
   type SideLineTarget,
 } from "./sideLineEditing";
-import { sideLinePathNodes, sideLineWholeLine } from "./pgnAnnotations";
+import { promoteSideLinePath, sideLinePathNodes } from "./pgnAnnotations";
 import type {
   Color,
   GameStatus,
@@ -800,9 +800,13 @@ export class GameSessionController implements IGameSessionController {
     const history = this.chessGame.getHistory();
     const tree = this.activePgnTree(history);
     const shown = tree ? sideLinePathNodes(tree, path) : null;
-    const line = tree ? sideLineWholeLine(tree, path) : null;
+    // Promote by the exact branch at every level, so comments, marks and the
+    // other side lines stay where they were, even when two lines start with
+    // the same move.
+    const promotedTree = tree ? promoteSideLinePath(tree, path) : null;
+    const line = promotedTree?.moves;
     const startFen = history[0]?.beforeFen;
-    if (!tree || !shown || !line || startFen === undefined) {
+    if (!tree || !shown || !promotedTree || !line || startFen === undefined) {
       return err(
         createDomainError(
           "ILLEGAL_MOVE",
@@ -862,7 +866,7 @@ export class GameSessionController implements IGameSessionController {
     for (const input of inputs.slice(shared)) {
       this.chessGame.makeMove(input);
     }
-    this.pgnTree = followHistory(tree, this.chessGame.getHistory());
+    this.pgnTree = promotedTree;
     this.notifyListeners();
     return ok(shown.length - 1);
   }
