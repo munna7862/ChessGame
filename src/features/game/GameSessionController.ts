@@ -636,9 +636,6 @@ export class GameSessionController implements IGameSessionController {
   }
 
   /**
-   * Export PGN with optional tags.
-   */
-  /**
    * Exports the game as PGN. With `evaluations`, one per move played, each
    * main-line move's comment gets that evaluation as an `[%eval]` command.
    */
