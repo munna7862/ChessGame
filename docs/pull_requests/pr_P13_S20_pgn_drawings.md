@@ -15,6 +15,8 @@ After: the move list and side lines show only a comment's own words. The shown m
 
 How: `src/domain/chess/pgnCommentCommands.ts` splits a comment; `MoveHistoryPanel` and `SideLineView` show its words; `Board` takes `moveDrawings`; `App` passes the drawings of the reviewed move, the shown side-line move or the last move (none while trying moves or in blindfold mode) and keeps commands when a comment is saved.
 
+The 2,000-character comment limit counts only the words the player sees, so imported commands never block a save, and a refused save keeps the Annotate dialog open with the draft (found in Kira's review on #69).
+
 No dependency, Tauri, CSP or workflow changes; saved data keeps its shape.
 
 ---
@@ -24,6 +26,6 @@ No dependency, Tauri, CSP or workflow changes; saved data keeps its shape.
 - `npm run format:check`: PASS
 - `npm run lint`: PASS
 - `npm run typecheck` and `tsc -p tsconfig.e2e.json`: PASS
-- `npm test`: PASS (181 files, 1,326 tests)
+- `npm test`: PASS (181 files, 1,329 tests)
 - `npm run build`: PASS
 - `npm run test:e2e`: runs in CI (`tests/e2e/pgn-drawings.spec.ts`)
