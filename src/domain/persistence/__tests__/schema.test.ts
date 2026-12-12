@@ -34,6 +34,7 @@ describe("Persistence Schema & Validation (TC-PERSIST-04 & TC-PERSIST-05)", () =
         showLegalMoves: true,
         showLastMove: true,
         showEvalBar: false,
+        engineLines: 0,
         soundEnabled: false,
         autoQueen: true,
         engineDifficulty: 6,

@@ -14,6 +14,7 @@ const baseSettings: PersistedSettings = {
   showLegalMoves: true,
   showLastMove: true,
   showEvalBar: false,
+  engineLines: 0,
   soundEnabled: true,
   autoQueen: false,
   engineDifficulty: 3,

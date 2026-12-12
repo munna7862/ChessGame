@@ -27,6 +27,7 @@ import {
   usePositionEvaluation,
   EngineErrorBanner,
   EvaluationBar,
+  EngineLinesPanel,
 } from "./features/engine";
 import { useClock } from "./features/clock";
 import {
@@ -371,8 +372,9 @@ const AppContent: React.FC<AppContentProps> = ({
     fen: reviewSnapshot
       ? reviewSnapshot.position.fen
       : sessionState.position.fen,
-    enabled: settings.showEvalBar,
+    enabled: settings.showEvalBar || settings.engineLines > 0,
     paused: isEngineTurn || isEngineThinking,
+    multiPv: Math.max(1, settings.engineLines),
   });
 
   const handleSelectHistoryPly = useCallback(
@@ -1011,6 +1013,19 @@ const AppContent: React.FC<AppContentProps> = ({
             }}
             onViewResult={() => setHasDismissedResultModal(false)}
           />
+
+          {settings.engineLines > 0 && (
+            <EngineLinesPanel
+              fen={
+                reviewSnapshot
+                  ? reviewSnapshot.position.fen
+                  : sessionState.position.fen
+              }
+              lines={evaluation.lines}
+              status={evaluation.status}
+              lineCount={settings.engineLines}
+            />
+          )}
 
           <MoveHistoryPanel
             moveHistory={sessionState.moveHistory}

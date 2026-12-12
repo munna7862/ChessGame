@@ -136,6 +136,13 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
     [updateSettings]
   );
 
+  const setEngineLines = useCallback(
+    (engineLines: number) => {
+      updateSettings({ engineLines });
+    },
+    [updateSettings]
+  );
+
   const setSoundEnabled = useCallback(
     (soundEnabled: boolean) => {
       updateSettings({ soundEnabled });
@@ -185,6 +192,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       setShowLegalMoves,
       setShowLastMove,
       setShowEvalBar,
+      setEngineLines,
       setSoundEnabled,
       setAutoQueen,
       setEngineDifficulty,
@@ -204,6 +212,7 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       setShowLegalMoves,
       setShowLastMove,
       setShowEvalBar,
+      setEngineLines,
       setSoundEnabled,
       setAutoQueen,
       setEngineDifficulty,

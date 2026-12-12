@@ -1,6 +1,8 @@
 import React from "react";
 import { useSettings } from "../useSettings";
 
+const ENGINE_LINE_OPTIONS = [0, 1, 3, 5] as const;
+
 export const GameplaySettingsSection: React.FC = () => {
   const {
     settings,
@@ -9,6 +11,7 @@ export const GameplaySettingsSection: React.FC = () => {
     setShowLegalMoves,
     setShowLastMove,
     setShowEvalBar,
+    setEngineLines,
     setAutoQueen,
   } = useSettings();
 
@@ -159,6 +162,42 @@ export const GameplaySettingsSection: React.FC = () => {
           >
             <span className="toggle-handle" />
           </button>
+        </div>
+
+        <div className="settings-toggle-item">
+          <div className="settings-toggle-text">
+            <span className="settings-toggle-label" id="engine-lines-label">
+              Engine Lines
+            </span>
+            <span className="settings-toggle-desc">
+              List the local engine's best continuations for the displayed
+              position, with their evaluations
+            </span>
+          </div>
+          <div
+            className="settings-segmented"
+            role="radiogroup"
+            aria-labelledby="engine-lines-label"
+            data-testid="engine-lines-group"
+          >
+            {ENGINE_LINE_OPTIONS.map((count) => (
+              <button
+                key={count}
+                type="button"
+                role="radio"
+                aria-checked={settings.engineLines === count}
+                className={`settings-segmented__btn ${
+                  settings.engineLines === count
+                    ? "settings-segmented__btn--active"
+                    : ""
+                }`}
+                data-testid={`engine-lines-${count}`}
+                onClick={() => setEngineLines(count)}
+              >
+                {count === 0 ? "Off" : count}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="settings-toggle-item">
