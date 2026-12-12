@@ -15,3 +15,4 @@ export * from "./PgnExportModal";
 export * from "./FenModal";
 export * from "./fenPresets";
 export * from "./GameActionDock";
+export * from "./useOpeningClassification";
