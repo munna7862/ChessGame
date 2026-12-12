@@ -69,6 +69,13 @@ export class StockfishWorkerBridge implements EngineWorkerBridge {
   private pendingInitConfig: EngineConfig | null = null;
   private activeSearchToken: string | null = null;
   private cancelledSearchToken: string | null = null;
+  /**
+   * Tokens of stopped searches whose `bestmove` the engine has not sent yet,
+   * oldest first. UCI answers every `go` with exactly one `bestmove`, so until
+   * these drain, worker output belongs to a stopped search even if a new
+   * search was already dispatched.
+   */
+  private stoppedSearchTokens: string[] = [];
 
   private readonly boundOnMessage: (e: MessageEvent | ErrorEvent) => void;
   private readonly boundOnError: (e: MessageEvent | ErrorEvent) => void;
@@ -143,7 +150,10 @@ export class StockfishWorkerBridge implements EngineWorkerBridge {
       case "STOP": {
         const token = this.activeSearchToken ?? this.cancelledSearchToken ?? "";
         this.sendToWorker(formatStop());
-        this.cancelledSearchToken = this.activeSearchToken;
+        if (this.activeSearchToken) {
+          this.stoppedSearchTokens.push(this.activeSearchToken);
+          this.cancelledSearchToken = this.activeSearchToken;
+        }
         this.activeSearchToken = null;
         this.emitMessage({ type: "STOPPED", searchToken: token });
         break;
@@ -186,6 +196,7 @@ export class StockfishWorkerBridge implements EngineWorkerBridge {
     this.handshakeStage = "UNINITIALIZED";
     this.activeSearchToken = null;
     this.cancelledSearchToken = null;
+    this.stoppedSearchTokens = [];
   }
 
   // ---------------------------------------------------------------------------
@@ -260,7 +271,9 @@ export class StockfishWorkerBridge implements EngineWorkerBridge {
       }
 
       case "INFO": {
-        if (this.activeSearchToken) {
+        // Lines still streaming from a stopped search must not be credited to
+        // the search that replaced it.
+        if (this.activeSearchToken && this.stoppedSearchTokens.length === 0) {
           this.emitMessage({
             type: "SEARCH_INFO",
             searchToken: this.activeSearchToken,
@@ -277,7 +290,20 @@ export class StockfishWorkerBridge implements EngineWorkerBridge {
       }
 
       case "BEST_MOVE": {
-        if (this.activeSearchToken) {
+        const stoppedToken = this.stoppedSearchTokens.shift();
+        if (stoppedToken !== undefined) {
+          // Late answer of a stopped search: report it under its own token so
+          // consumers discard it, and keep waiting for the active search.
+          if (this.cancelledSearchToken === stoppedToken) {
+            this.cancelledSearchToken = null;
+          }
+          this.emitMessage({
+            type: "BEST_MOVE",
+            searchToken: stoppedToken,
+            uciMove: msg.uciMove,
+            ...(msg.ponderMove ? { ponderMove: msg.ponderMove } : {}),
+          });
+        } else if (this.activeSearchToken) {
           const token = this.activeSearchToken;
           this.activeSearchToken = null;
           this.emitMessage({
