@@ -6,6 +6,7 @@ import React, {
   useRef,
 } from "react";
 import type { Color, Move } from "./domain/chess/types";
+import type { CheckedPgnMoveNode } from "./domain/chess/pgnTree";
 import type { TimeProvider } from "./domain/clock/types";
 import { PersistenceService } from "./domain/persistence/PersistenceService";
 import { Header } from "./components/Header";
@@ -49,6 +50,8 @@ import {
   FenModal,
   calculateMaterialAdvantage,
   derivePositionAtPly,
+  annotationsByPly,
+  sideLineSnapshot,
   useOpeningClassification,
   type ResolvedNewGameSession,
   type NewGameConfigOptions,
@@ -364,18 +367,38 @@ const AppContent: React.FC<AppContentProps> = ({
     historyReview.ply < moveCount - 1
       ? historyReview.ply
       : null;
-  const isReviewingHistory = reviewPlyIndex !== null;
+  // A side line from an imported PGN shown on the read-only board.
+  const [sideLineView, setSideLineView] = useState<{
+    readonly key: string;
+    readonly path: string;
+    readonly node: CheckedPgnMoveNode;
+    readonly label: string;
+  } | null>(null);
+  const pgnAnnotations = sessionState.pgnAnnotations;
+  const activeSideLine =
+    sideLineView !== null &&
+    sideLineView.key === historyKey &&
+    pgnAnnotations !== undefined
+      ? sideLineView
+      : null;
+  const annotationsByMove = useMemo(
+    () => (pgnAnnotations ? annotationsByPly(pgnAnnotations) : undefined),
+    [pgnAnnotations]
+  );
+  const isReviewingHistory = reviewPlyIndex !== null || activeSideLine !== null;
 
   const reviewSnapshot = useMemo(
     () =>
-      reviewPlyIndex !== null
-        ? derivePositionAtPly(
-            sessionState.moveHistory,
-            undefined,
-            reviewPlyIndex
-          )
-        : null,
-    [reviewPlyIndex, sessionState.moveHistory]
+      activeSideLine !== null
+        ? sideLineSnapshot(activeSideLine.node)
+        : reviewPlyIndex !== null
+          ? derivePositionAtPly(
+              sessionState.moveHistory,
+              undefined,
+              reviewPlyIndex
+            )
+          : null,
+    [activeSideLine, reviewPlyIndex, sessionState.moveHistory]
   );
 
   // Whole-game analysis needs the engine to itself: only once the game is
@@ -416,6 +439,7 @@ const AppContent: React.FC<AppContentProps> = ({
       if (moveCount === 0) return;
       handlePromotionCancel();
       clearSelection(false);
+      setSideLineView(null);
       if (plyIndex >= moveCount - 1) {
         setHistoryReview(null);
         setAnnouncement("Showing the live position.");
@@ -442,8 +466,28 @@ const AppContent: React.FC<AppContentProps> = ({
 
   const handleJumpToLive = useCallback(() => {
     setHistoryReview(null);
+    setSideLineView(null);
     setAnnouncement("Showing the live position.");
   }, [setAnnouncement]);
+
+  const handleSelectSideLineMove = useCallback(
+    (path: string, node: CheckedPgnMoveNode, label: string) => {
+      handlePromotionCancel();
+      clearSelection(false);
+      setSideLineView({ key: historyKey, path, node, label });
+      setAnnouncement(`Showing side line move ${label}. Board is read-only.`);
+    },
+    [historyKey, handlePromotionCancel, clearSelection, setAnnouncement]
+  );
+
+  const handleExitSideLine = useCallback(() => {
+    setSideLineView(null);
+    setAnnouncement(
+      reviewPlyIndex === null
+        ? "Back to the live position."
+        : "Back to the game."
+    );
+  }, [reviewPlyIndex, setAnnouncement]);
 
   // When a new move lands (e.g. the engine replies) while the user is reviewing,
   // the review is dropped automatically; tell the user why the board changed.
@@ -869,7 +913,24 @@ const AppContent: React.FC<AppContentProps> = ({
             </div>
 
             <div className="status-group">
-              {isReviewingHistory && (
+              {activeSideLine !== null && (
+                <span
+                  className="history-review-indicator"
+                  data-testid="sideline-banner"
+                >
+                  Side line: {activeSideLine.label}
+                  <button
+                    type="button"
+                    className="history-review-indicator__live-btn"
+                    data-testid="btn-exit-sideline"
+                    onClick={handleExitSideLine}
+                  >
+                    Back to game
+                  </button>
+                </span>
+              )}
+
+              {activeSideLine === null && reviewPlyIndex !== null && (
                 <span
                   className="history-review-indicator"
                   data-testid="history-review-banner"
@@ -1084,6 +1145,9 @@ const AppContent: React.FC<AppContentProps> = ({
             onJumpToLive={handleJumpToLive}
             opening={openingClassification.opening}
             moveMarks={moveMarks}
+            annotations={annotationsByMove}
+            activeSideLine={activeSideLine?.path}
+            onSelectSideLineMove={handleSelectSideLineMove}
           />
 
           {canAnalyzeGame && (
