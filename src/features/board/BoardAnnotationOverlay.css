@@ -1,0 +1,54 @@
+.board-annotation-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 9;
+  overflow: visible;
+}
+
+.board-annotation-highlight {
+  fill-opacity: 0.42;
+  stroke-width: 0.06;
+  stroke-opacity: 0.85;
+}
+
+.board-annotation-arrow {
+  fill-opacity: 0.78;
+  stroke: rgba(0, 0, 0, 0.25);
+  stroke-width: 0.015;
+}
+
+.board-annotation--green {
+  fill: #22c55e;
+  stroke: #15803d;
+}
+
+.board-annotation--red {
+  fill: #ef4444;
+  stroke: #b91c1c;
+}
+
+.board-annotation--amber {
+  fill: #f59e0b;
+  stroke: #b45309;
+}
+
+.board-annotation--cyan {
+  fill: #06b6d4;
+  stroke: #0e7490;
+}
+
+@media (forced-colors: active) {
+  .board-annotation-highlight {
+    fill: none;
+    stroke: Highlight;
+    stroke-opacity: 1;
+  }
+
+  .board-annotation-arrow {
+    fill: Highlight;
+    fill-opacity: 1;
+  }
+}
