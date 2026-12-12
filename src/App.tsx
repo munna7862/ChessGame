@@ -55,6 +55,8 @@ import {
   sideLineSnapshot,
   sideLinePathNodes,
   sideLineMoveLabel,
+  nodeFromMove,
+  MoveCommentModal,
   useOpeningClassification,
   useBookMoves,
   type ResolvedNewGameSession,
@@ -621,6 +623,65 @@ const AppContent: React.FC<AppContentProps> = ({
     setAnnouncement,
   ]);
 
+  // The move whose comment is being edited.
+  const [commentEdit, setCommentEdit] = useState<{
+    readonly at: SideLineAnchor;
+    readonly label: string;
+    readonly comment: string;
+  } | null>(null);
+  const commentableMove = useMemo<{
+    readonly at: SideLineAnchor;
+    readonly label: string;
+    readonly comment: string;
+  } | null>(() => {
+    if (activeSideLine !== null) {
+      return {
+        at: { kind: "side", path: activeSideLine.path },
+        label: activeSideLine.label,
+        comment: activeSideLine.node.comment ?? "",
+      };
+    }
+    if (reviewPlyIndex === null || reviewPlyIndex < 0) return null;
+    const move = sessionState.moveHistory[reviewPlyIndex];
+    if (!move) return null;
+    return {
+      at: { kind: "main", ply: reviewPlyIndex },
+      label: sideLineMoveLabel(nodeFromMove(move), true),
+      comment: pgnAnnotations?.moves[reviewPlyIndex]?.comment ?? "",
+    };
+  }, [
+    activeSideLine,
+    reviewPlyIndex,
+    sessionState.moveHistory,
+    pgnAnnotations,
+  ]);
+
+  const handleSaveComment = useCallback(
+    (text: string) => {
+      if (commentEdit === null) return;
+      const saved = sessionController.setMoveComment(commentEdit.at, text);
+      setCommentEdit(null);
+      if (!saved.success) {
+        setAnnouncement(saved.error.message);
+        return;
+      }
+      if (commentEdit.at.kind === "side") {
+        const path = commentEdit.at.path;
+        setSideLineView((view) =>
+          view !== null && view.path === path
+            ? { ...view, node: saved.data }
+            : view
+        );
+      }
+      setAnnouncement(
+        saved.data.comment
+          ? `Comment saved on ${commentEdit.label}.`
+          : `Comment removed from ${commentEdit.label}.`
+      );
+    },
+    [commentEdit, sessionController, setAnnouncement]
+  );
+
   const handleExitSideLine = useCallback(() => {
     setSideLineView(null);
     setAnnouncement(
@@ -1060,6 +1121,16 @@ const AppContent: React.FC<AppContentProps> = ({
                   data-testid="sideline-banner"
                 >
                   Side line: {activeSideLine.label}
+                  {commentableMove !== null && (
+                    <button
+                      type="button"
+                      className="history-review-indicator__live-btn"
+                      data-testid="btn-edit-comment"
+                      onClick={() => setCommentEdit(commentableMove)}
+                    >
+                      Comment
+                    </button>
+                  )}
                   {canExplore && !isExploring && (
                     <button
                       type="button"
@@ -1107,6 +1178,16 @@ const AppContent: React.FC<AppContentProps> = ({
                   {reviewPlyIndex === -1
                     ? "Reviewing start position"
                     : `Reviewing ply ${(reviewPlyIndex ?? 0) + 1} of ${moveCount}`}
+                  {commentableMove !== null && (
+                    <button
+                      type="button"
+                      className="history-review-indicator__live-btn"
+                      data-testid="btn-edit-comment"
+                      onClick={() => setCommentEdit(commentableMove)}
+                    >
+                      Comment
+                    </button>
+                  )}
                   {canExplore && !isExploring && (
                     <button
                       type="button"
@@ -1407,6 +1488,15 @@ const AppContent: React.FC<AppContentProps> = ({
             }
           }
         />
+
+        {commentEdit !== null && (
+          <MoveCommentModal
+            moveLabel={commentEdit.label}
+            initialComment={commentEdit.comment}
+            onSave={handleSaveComment}
+            onCancel={() => setCommentEdit(null)}
+          />
+        )}
 
         <ConfirmationModal
           isOpen={isDeleteSideLineOpen && activeSideLine !== null}

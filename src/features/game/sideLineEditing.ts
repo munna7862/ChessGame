@@ -319,3 +319,57 @@ export function deleteSideLineFrom(
   const target = previousTarget(updated, parsed);
   return target ? { tree: updated, target } : null;
 }
+
+/** The longest comment a move can have. */
+export const MAX_MOVE_COMMENT_LENGTH = 2000;
+
+/** A comment as it is kept: one line, trimmed; empty means none. */
+export function normalizeMoveComment(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
+function withComment(
+  node: CheckedPgnMoveNode,
+  comment: string
+): CheckedPgnMoveNode {
+  const { comment: _previous, ...rest } = node;
+  return comment ? { ...rest, comment } : rest;
+}
+
+/**
+ * Sets the comment after a game move (`{kind: "main", ply}`, ply 0 or later)
+ * or a side-line move; an empty comment removes it. Returns the new tree and
+ * the changed move, or null when there is no such move.
+ */
+export function setMoveComment(
+  tree: CheckedPgnGameTree,
+  at: SideLineAnchor,
+  text: string
+): {
+  readonly tree: CheckedPgnGameTree;
+  readonly node: CheckedPgnMoveNode;
+} | null {
+  const comment = normalizeMoveComment(text);
+  if (at.kind === "main") {
+    const node = tree.moves[at.ply];
+    if (at.ply < 0 || !node) return null;
+    const updated = withComment(node, comment);
+    return {
+      tree: {
+        ...tree,
+        moves: tree.moves.map((n, j) => (j === at.ply ? updated : n)),
+      },
+      node: updated,
+    };
+  }
+  const parsed = parsePath(at.path);
+  const node = parsed ? nodeAt(tree, parsed) : null;
+  if (!parsed || !node) return null;
+  const depth = parsed.segments.length - 1;
+  const index = parsed.segments[depth]![1];
+  const updated = withComment(node, comment);
+  const next = replaceLine(tree, parsed, depth, (line) =>
+    line.map((n, j) => (j === index ? updated : n))
+  );
+  return next ? { tree: next, node: updated } : null;
+}

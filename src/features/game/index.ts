@@ -20,3 +20,4 @@ export * from "./useBookMoves";
 export * from "./pgnAnnotations";
 export * from "./sideLineEditing";
 export * from "./SideLineView";
+export * from "./MoveCommentModal";
