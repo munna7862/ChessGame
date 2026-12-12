@@ -25,6 +25,8 @@ import {
   MAX_MOVE_COMMENT_LENGTH,
   normalizeMoveComment,
   setMoveComment,
+  setMoveMarkNag,
+  type MoveMarkNag,
   nodeFromMove,
   treeForHistory,
   type SideLineAnchor,
@@ -833,6 +835,44 @@ export class GameSessionController implements IGameSessionController {
     this.pgnTree = edit.tree;
     this.notifyListeners();
     return ok(edit.node);
+  }
+
+  /**
+   * Sets a move's comment and its mark (! ? !! ?? !? ?!, or none) together.
+   * Returns the changed move.
+   */
+  public annotateMove(
+    at: SideLineAnchor,
+    annotation: { readonly comment: string; readonly mark: MoveMarkNag | null }
+  ): Result<CheckedPgnMoveNode, ChessDomainError> {
+    if (
+      normalizeMoveComment(annotation.comment).length > MAX_MOVE_COMMENT_LENGTH
+    ) {
+      return err(
+        createDomainError(
+          "INVALID_PGN",
+          `A comment can be at most ${MAX_MOVE_COMMENT_LENGTH} characters.`
+        )
+      );
+    }
+    const history = this.chessGame.getHistory();
+    const tree = treeForHistory(
+      history,
+      this.activePgnTree(history),
+      this.variant
+    );
+    const commented = setMoveComment(tree, at, annotation.comment);
+    const marked = commented
+      ? setMoveMarkNag(commented.tree, at, annotation.mark)
+      : null;
+    if (!marked) {
+      return err(
+        createDomainError("ILLEGAL_MOVE", "That move is not in the game.")
+      );
+    }
+    this.pgnTree = marked.tree;
+    this.notifyListeners();
+    return ok(marked.node);
   }
 
   public getLegalMoves(square?: Square): Move[] {

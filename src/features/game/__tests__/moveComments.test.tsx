@@ -115,7 +115,7 @@ describe("comments on moves (P13-S16)", () => {
     fireEvent.click(screen.getByTestId("move-cell-0"));
     fireEvent.click(screen.getByTestId("btn-edit-comment"));
     expect(screen.getByTestId("move-comment-modal")).toHaveTextContent(
-      "Comment on 1. e4"
+      "Annotate 1. e4"
     );
     fireEvent.change(screen.getByTestId("move-comment-input"), {
       target: { value: "Best by test" },

@@ -56,7 +56,9 @@ import {
   sideLinePathNodes,
   sideLineMoveLabel,
   nodeFromMove,
+  moveMarkNagOf,
   MoveCommentModal,
+  type MoveMarkNag,
   useOpeningClassification,
   useBookMoves,
   type ResolvedNewGameSession,
@@ -628,26 +630,31 @@ const AppContent: React.FC<AppContentProps> = ({
     readonly at: SideLineAnchor;
     readonly label: string;
     readonly comment: string;
+    readonly mark: MoveMarkNag | null;
   } | null>(null);
   const commentableMove = useMemo<{
     readonly at: SideLineAnchor;
     readonly label: string;
     readonly comment: string;
+    readonly mark: MoveMarkNag | null;
   } | null>(() => {
     if (activeSideLine !== null) {
       return {
         at: { kind: "side", path: activeSideLine.path },
         label: activeSideLine.label,
         comment: activeSideLine.node.comment ?? "",
+        mark: moveMarkNagOf(activeSideLine.node),
       };
     }
     if (reviewPlyIndex === null || reviewPlyIndex < 0) return null;
     const move = sessionState.moveHistory[reviewPlyIndex];
     if (!move) return null;
+    const mainNode = pgnAnnotations?.moves[reviewPlyIndex];
     return {
       at: { kind: "main", ply: reviewPlyIndex },
       label: sideLineMoveLabel(nodeFromMove(move), true),
-      comment: pgnAnnotations?.moves[reviewPlyIndex]?.comment ?? "",
+      comment: mainNode?.comment ?? "",
+      mark: mainNode ? moveMarkNagOf(mainNode) : null,
     };
   }, [
     activeSideLine,
@@ -657,9 +664,12 @@ const AppContent: React.FC<AppContentProps> = ({
   ]);
 
   const handleSaveComment = useCallback(
-    (text: string) => {
+    (comment: string, mark: MoveMarkNag | null) => {
       if (commentEdit === null) return;
-      const saved = sessionController.setMoveComment(commentEdit.at, text);
+      const saved = sessionController.annotateMove(commentEdit.at, {
+        comment,
+        mark,
+      });
       setCommentEdit(null);
       if (!saved.success) {
         setAnnouncement(saved.error.message);
@@ -673,11 +683,7 @@ const AppContent: React.FC<AppContentProps> = ({
             : view
         );
       }
-      setAnnouncement(
-        saved.data.comment
-          ? `Comment saved on ${commentEdit.label}.`
-          : `Comment removed from ${commentEdit.label}.`
-      );
+      setAnnouncement(`Annotation saved on ${commentEdit.label}.`);
     },
     [commentEdit, sessionController, setAnnouncement]
   );
@@ -1128,7 +1134,7 @@ const AppContent: React.FC<AppContentProps> = ({
                       data-testid="btn-edit-comment"
                       onClick={() => setCommentEdit(commentableMove)}
                     >
-                      Comment
+                      Annotate
                     </button>
                   )}
                   {canExplore && !isExploring && (
@@ -1185,7 +1191,7 @@ const AppContent: React.FC<AppContentProps> = ({
                       data-testid="btn-edit-comment"
                       onClick={() => setCommentEdit(commentableMove)}
                     >
-                      Comment
+                      Annotate
                     </button>
                   )}
                   {canExplore && !isExploring && (
@@ -1493,6 +1499,7 @@ const AppContent: React.FC<AppContentProps> = ({
           <MoveCommentModal
             moveLabel={commentEdit.label}
             initialComment={commentEdit.comment}
+            initialMark={commentEdit.mark}
             onSave={handleSaveComment}
             onCancel={() => setCommentEdit(null)}
           />

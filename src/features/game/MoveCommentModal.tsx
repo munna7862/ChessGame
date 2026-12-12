@@ -1,26 +1,43 @@
 import React, { useRef, useState } from "react";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
-import { MAX_MOVE_COMMENT_LENGTH } from "./sideLineEditing";
+import { nagSymbol } from "./pgnAnnotations";
+import {
+  MAX_MOVE_COMMENT_LENGTH,
+  MOVE_MARK_NAGS,
+  type MoveMarkNag,
+} from "./sideLineEditing";
+
+const MARK_NAMES: Readonly<Record<MoveMarkNag, string>> = {
+  1: "Good move",
+  2: "Mistake",
+  3: "Brilliant move",
+  4: "Blunder",
+  5: "Interesting move",
+  6: "Dubious move",
+};
 
 export interface MoveCommentModalProps {
   /** The move the comment is for, as PGN writes it (`2... exf4`). */
   readonly moveLabel: string;
   readonly initialComment: string;
-  readonly onSave: (comment: string) => void;
+  readonly initialMark: MoveMarkNag | null;
+  readonly onSave: (comment: string, mark: MoveMarkNag | null) => void;
   readonly onCancel: () => void;
 }
 
 /**
- * Dialog to add, change or remove the comment after one move. Mount it only
- * while open, so each opening starts from the move's current comment.
+ * Dialog to set one move's comment and mark (! ? !! ?? !? ?!). Mount it only
+ * while open, so each opening starts from the move's current annotation.
  */
 export const MoveCommentModal: React.FC<MoveCommentModalProps> = ({
   moveLabel,
   initialComment,
+  initialMark,
   onSave,
   onCancel,
 }) => {
   const [text, setText] = useState(initialComment);
+  const [mark, setMark] = useState<MoveMarkNag | null>(initialMark);
   const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   useFocusTrap({
@@ -49,7 +66,7 @@ export const MoveCommentModal: React.FC<MoveCommentModalProps> = ({
       >
         <header className="modal-header confirm-header">
           <h2 id="move-comment-title" className="modal-title">
-            Comment on {moveLabel}
+            Annotate {moveLabel}
           </h2>
           <button
             type="button"
@@ -61,8 +78,37 @@ export const MoveCommentModal: React.FC<MoveCommentModalProps> = ({
           </button>
         </header>
         <div className="modal-body confirm-body">
+          <fieldset
+            className="move-mark-options"
+            data-testid="move-mark-options"
+          >
+            <legend className="confirm-message">Mark</legend>
+            <label>
+              <input
+                type="radio"
+                name="move-mark"
+                data-testid="move-mark-option-none"
+                checked={mark === null}
+                onChange={() => setMark(null)}
+              />
+              None
+            </label>
+            {MOVE_MARK_NAGS.map((nag) => (
+              <label key={nag} title={MARK_NAMES[nag]}>
+                <input
+                  type="radio"
+                  name="move-mark"
+                  data-testid={`move-mark-option-${nag}`}
+                  aria-label={`${nagSymbol(nag)} ${MARK_NAMES[nag]}`}
+                  checked={mark === nag}
+                  onChange={() => setMark(nag)}
+                />
+                {nagSymbol(nag)}
+              </label>
+            ))}
+          </fieldset>
           <label htmlFor="move-comment-input" className="confirm-message">
-            Leave it empty to remove the comment.
+            Comment. Leave it empty to remove the comment.
           </label>
           <textarea
             id="move-comment-input"
@@ -93,7 +139,7 @@ export const MoveCommentModal: React.FC<MoveCommentModalProps> = ({
             className="btn-primary"
             data-testid="btn-save-comment"
             disabled={tooLong}
-            onClick={() => onSave(text)}
+            onClick={() => onSave(text, mark)}
           >
             Save
           </button>
