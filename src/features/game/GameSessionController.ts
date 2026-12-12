@@ -39,6 +39,7 @@ import {
   type SideLineTarget,
 } from "./sideLineEditing";
 import {
+  pgnTreeHasCommands,
   plainPgnLine,
   promoteSideLinePath,
   sideLinePathNodes,
@@ -656,13 +657,18 @@ export class GameSessionController implements IGameSessionController {
       evaluations !== undefined &&
       evaluations.length === this.chessGame.getHistory().length &&
       evaluations.some((value) => value !== undefined);
-    // Only a PGN with a command in it has anything to leave out.
-    const stripCommands = options?.plainComments === true && pgn.includes("[%");
-    if (!writeEvals && !stripCommands) {
+    const plainComments = options?.plainComments === true;
+    if (!writeEvals && !plainComments) {
       return pgn;
     }
     const parsed = parsePgnGameTree(pgn);
     if (!parsed.success) {
+      return pgn;
+    }
+    // Only a game whose comments hold a command has anything to leave out;
+    // without one the export stays exactly as it was.
+    const stripCommands = plainComments && pgnTreeHasCommands(parsed.data);
+    if (!writeEvals && !stripCommands) {
       return pgn;
     }
     let tree: PgnGameTree = parsed.data;

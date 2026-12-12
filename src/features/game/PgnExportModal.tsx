@@ -3,6 +3,8 @@ import { useFocusTrap } from "../../hooks/useFocusTrap";
 import type { PgnTags } from "../../domain/chess/pgn";
 import { PgnFileService } from "../../domain/persistence/PgnFileService";
 import type { PgnEval } from "../../domain/chess/pgnCommentCommands";
+import { parsePgnGameTree } from "../../domain/chess/pgnTree";
+import { pgnTreeHasCommands } from "./pgnAnnotations";
 import type { PgnExportOptions, PlayerConfig } from "./types";
 import "./PgnExportModal.css";
 import { useToast } from "../../components/toastContext";
@@ -47,6 +49,16 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
   const [showTagCustomizer, setShowTagCustomizer] = useState<boolean>(false);
   const [includeEvals, setIncludeEvals] = useState<boolean>(false);
   const [plainComments, setPlainComments] = useState<boolean>(false);
+  // The export options are for one opening of the dialog: closing it sets
+  // them back off, so the next game starts from the full export.
+  const [wasOpen, setWasOpen] = useState<boolean>(isOpen);
+  if (wasOpen !== isOpen) {
+    setWasOpen(isOpen);
+    if (!isOpen) {
+      setIncludeEvals(false);
+      setPlainComments(false);
+    }
+  }
   const canIncludeEvals =
     evaluations !== undefined &&
     evaluations.some((value) => value !== undefined);
@@ -71,7 +83,8 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
 
     const raw = onExportPgn(tags);
     // Only a game whose comments hold commands offers to leave them out.
-    const withCommands = raw.includes("[%");
+    const parsed = parsePgnGameTree(raw);
+    const withCommands = parsed.success && pgnTreeHasCommands(parsed.data);
     const options: PgnExportOptions = {
       ...(includeEvals && canIncludeEvals ? { evaluations } : {}),
       ...(plainComments && withCommands ? { plainComments: true } : {}),

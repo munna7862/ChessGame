@@ -211,4 +211,73 @@ describe("export a PGN without comment commands (P13-S27)", () => {
       screen.queryByTestId("checkbox-export-plain-comments")
     ).not.toBeInTheDocument();
   });
+
+  it("TC-P13S27-06: closing the dialog sets the export options back off for the next game", () => {
+    const evaluations: PgnEval[] = [{ kind: "cp", centipawns: 20 }];
+    const exportGame =
+      (move: string) =>
+      (_tags?: unknown, options?: PgnExportOptions): string => {
+        const words = options?.plainComments
+          ? "{Note}"
+          : "{Note [%clk 0:05:00]}";
+        const evalText = options?.evaluations ? " [%eval 0.20]" : "";
+        return `1. ${move} ${words}${evalText} *`;
+      };
+    const props = {
+      onClose: () => {},
+      players: PLAYERS,
+      moveCount: 1,
+      isGameOver: false,
+      evaluations,
+    };
+    const { rerender } = render(
+      <PgnExportModal isOpen onExportPgn={exportGame("e4")} {...props} />
+    );
+    fireEvent.click(screen.getByTestId("checkbox-export-plain-comments"));
+    fireEvent.click(screen.getByTestId("checkbox-export-evals"));
+    expect(screen.getByTestId("pgn-export-textarea")).toHaveValue(
+      "1. e4 {Note} [%eval 0.20] *"
+    );
+
+    rerender(
+      <PgnExportModal
+        isOpen={false}
+        onExportPgn={exportGame("e4")}
+        {...props}
+      />
+    );
+    rerender(
+      <PgnExportModal isOpen onExportPgn={exportGame("d4")} {...props} />
+    );
+    expect(
+      screen.getByTestId("checkbox-export-plain-comments")
+    ).not.toBeChecked();
+    expect(screen.getByTestId("checkbox-export-evals")).not.toBeChecked();
+    expect(screen.getByTestId("pgn-export-textarea")).toHaveValue(
+      "1. d4 {Note [%clk 0:05:00]} *"
+    );
+  });
+
+  it("TC-P13S27-07: text like a command in a tag is not a comment command", () => {
+    const pgn = `[Event "Literal [% not a command"]\n[Result "*"]\n\n1. e4 {Plain words} *`;
+    const session = createGameSession();
+    expect(session.importPgnGame(pgn).success).toBe(true);
+    const full = session.exportPgn();
+    expect(full).toContain("[%");
+    expect(session.exportPgn(undefined, { plainComments: true })).toBe(full);
+
+    render(
+      <PgnExportModal
+        isOpen
+        onClose={() => {}}
+        onExportPgn={() => full}
+        players={PLAYERS}
+        moveCount={1}
+        isGameOver={false}
+      />
+    );
+    expect(
+      screen.queryByTestId("checkbox-export-plain-comments")
+    ).not.toBeInTheDocument();
+  });
 });

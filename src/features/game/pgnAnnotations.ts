@@ -3,9 +3,13 @@ import type {
   CheckedPgnGameTree,
   CheckedPgnLine,
   CheckedPgnMoveNode,
+  PgnGameTree,
   PgnLine,
 } from "../../domain/chess/pgnTree";
-import { pgnCommentText } from "../../domain/chess/pgnCommentCommands";
+import {
+  pgnCommentText,
+  splitPgnComment,
+} from "../../domain/chess/pgnCommentCommands";
 import type { Square } from "../../domain/chess/types";
 import { findKingSquare, type HistoricalPlySnapshot } from "./moveHistoryUtils";
 
@@ -229,4 +233,25 @@ export function plainPgnLine(line: PgnLine): PgnLine {
     comment: pgnCommentText(node.comment),
     variations: node.variations.map(plainPgnLine),
   }));
+}
+
+function hasCommand(comment: string | undefined): boolean {
+  return splitPgnComment(comment).commands.length > 0;
+}
+
+function lineHasCommands(line: PgnLine): boolean {
+  return line.some(
+    (node) =>
+      hasCommand(node.commentBefore) ||
+      hasCommand(node.comment) ||
+      node.variations.some(lineHasCommands)
+  );
+}
+
+/**
+ * Whether any comment of the game, side lines included, holds a `[%…]`
+ * command. Tags are not comments, so text in them does not count.
+ */
+export function pgnTreeHasCommands(tree: PgnGameTree): boolean {
+  return hasCommand(tree.gameComment) || lineHasCommands(tree.moves);
 }

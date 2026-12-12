@@ -15,6 +15,8 @@
 | **TC-P13S27-03**     | Tier 1              | With engine evaluations asked for too, old commands go and the new `[%eval]` are written; comment words stay.                               | same                                               |
 | **TC-P13S27-04**     | Tier 2 (fast-check) | Any mix of words and commands exports plain and imports back with the same moves and words, and no commands.                                | same                                               |
 | **TC-P13S27-05**     | Tier 4 (Component)  | The export dialog offers the option only when the export holds a command, off by default; ticking it removes the commands.                  | same                                               |
+| **TC-P13S27-06**     | Tier 4 (Component)  | Closing the dialog sets both export options (plain comments, engine evaluations) back off, so the next game opens on the full export.       | same                                               |
+| **TC-P13S27-07**     | Tier 1 / Tier 4     | Text like `[%` inside a tag is not a comment command: no checkbox, and the plain export is byte-for-byte the full one.                      | same                                               |
 | **TC-P13S27-E2E-01** | Tier 5 (Playwright) | After importing a lichess game, the export leaves out its commands once the box is ticked.                                                  | `tests/e2e/plain-export.spec.ts`                   |
 
 ---
