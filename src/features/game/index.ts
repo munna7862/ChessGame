@@ -18,4 +18,5 @@ export * from "./GameActionDock";
 export * from "./useOpeningClassification";
 export * from "./useBookMoves";
 export * from "./pgnAnnotations";
+export * from "./sideLineEditing";
 export * from "./SideLineView";

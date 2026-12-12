@@ -17,6 +17,15 @@ import {
   type PgnLine,
 } from "../../domain/chess/pgnTree";
 import type { ChessGame } from "../../domain/chess/ports";
+import { createAdapterForFen } from "../../domain/chess/adapters/variantAdapter";
+import {
+  addSideLineMove,
+  nodeFromMove,
+  treeForHistory,
+  type SideLineAnchor,
+  type SideLineTarget,
+} from "./sideLineEditing";
+import { sideLinePathNodes } from "./pgnAnnotations";
 import type {
   Color,
   GameStatus,
@@ -702,6 +711,67 @@ export class GameSessionController implements IGameSessionController {
     this.notifyListeners();
 
     return ok(preview);
+  }
+
+  /**
+   * Adds the user's move, played from a reviewed main-line position or a
+   * side-line move, to the game's move tree as a side line. Returns where
+   * the move is: a new or existing side-line move, or the main-line move
+   * when it is the one the game played.
+   */
+  public addSideLineMove(
+    anchor: SideLineAnchor,
+    input: MoveInput
+  ): Result<SideLineTarget, ChessDomainError> {
+    const history = this.chessGame.getHistory();
+    if (anchor.kind === "main" && anchor.ply >= history.length - 1) {
+      return err(
+        createDomainError(
+          "ILLEGAL_MOVE",
+          "Side lines start from an earlier position of the game."
+        )
+      );
+    }
+    const tree = treeForHistory(
+      history,
+      this.activePgnTree(history),
+      this.variant
+    );
+    let fen: string | undefined;
+    if (anchor.kind === "main") {
+      fen =
+        anchor.ply < 0 ? history[0]?.beforeFen : history[anchor.ply]?.afterFen;
+    } else {
+      fen = sideLinePathNodes(tree, anchor.path)?.at(-1)?.fenAfter;
+    }
+    if (fen === undefined) {
+      return err(
+        createDomainError("ILLEGAL_MOVE", "That position is not in the game.")
+      );
+    }
+    let played: Result<Move, ChessDomainError>;
+    try {
+      played = createAdapterForFen(fen).makeMove(input);
+    } catch (e: unknown) {
+      return err(
+        createDomainError(
+          "INVALID_FEN",
+          e instanceof Error ? e.message : "That position is invalid."
+        )
+      );
+    }
+    if (!played.success) return played;
+    const edit = addSideLineMove(tree, anchor, nodeFromMove(played.data));
+    if (!edit) {
+      return err(
+        createDomainError("ILLEGAL_MOVE", "The move could not be added.")
+      );
+    }
+    if (edit.tree !== tree || this.pgnTree !== tree) {
+      this.pgnTree = edit.tree;
+      this.notifyListeners();
+    }
+    return ok(edit.target);
   }
 
   public getLegalMoves(square?: Square): Move[] {

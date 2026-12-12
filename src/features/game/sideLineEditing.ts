@@ -1,0 +1,255 @@
+/**
+ * Adding the user's own side lines to a game's move tree.
+ *
+ * A side-line id is the one the move list uses: `p{ply}v{k}.{i}` is move `i`
+ * of side line `k` that replaces main-line move `ply`; each further
+ * `v{k}.{i}` goes one side line deeper, replacing the move before it.
+ */
+
+import type {
+  CheckedPgnGameTree,
+  CheckedPgnLine,
+  CheckedPgnMoveNode,
+} from "../../domain/chess/pgnTree";
+import type { Move } from "../../domain/chess/types";
+
+const STANDARD_START_POSITION =
+  "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq";
+
+/** Where a new move is played from. */
+export type SideLineAnchor =
+  | {
+      readonly kind: "main";
+      /** Main-line ply shown, -1 for the starting position. */
+      readonly ply: number;
+    }
+  | { readonly kind: "side"; readonly path: string };
+
+/** Where the board should go after a move was added. */
+export type SideLineTarget =
+  | { readonly kind: "main"; readonly ply: number }
+  | {
+      readonly kind: "side";
+      readonly path: string;
+      readonly node: CheckedPgnMoveNode;
+    };
+
+export interface SideLineEdit {
+  readonly tree: CheckedPgnGameTree;
+  readonly target: SideLineTarget;
+}
+
+/** A move tree node for a move played on the board. */
+export function nodeFromMove(move: Move): CheckedPgnMoveNode {
+  return {
+    san: move.san,
+    nags: [],
+    variations: [],
+    uci: move.lan,
+    fenBefore: move.beforeFen,
+    fenAfter: move.afterFen,
+  };
+}
+
+/** Same placement and side to move; the other FEN fields can be written differently. */
+function samePosition(a: string, b: string): boolean {
+  const key = (fen: string) => fen.trim().split(/\s+/).slice(0, 2).join(" ");
+  return key(a) === key(b);
+}
+
+function startsNormally(fen: string): boolean {
+  return (
+    fen.trim().split(/\s+/).slice(0, 3).join(" ") === STANDARD_START_POSITION
+  );
+}
+
+/**
+ * The tree to add side lines to: `base` with its main line extended to the
+ * whole game, or a new tree of the game's moves when there is none.
+ */
+export function treeForHistory(
+  history: readonly Move[],
+  base: CheckedPgnGameTree | null,
+  variant: "standard" | "chess960" = "standard"
+): CheckedPgnGameTree {
+  if (base) {
+    if (base.moves.length >= history.length) return base;
+    return {
+      ...base,
+      moves: [
+        ...base.moves,
+        ...history.slice(base.moves.length).map(nodeFromMove),
+      ],
+    };
+  }
+  const startFen = history[0]?.beforeFen;
+  const customStart = startFen !== undefined && !startsNormally(startFen);
+  return {
+    tags: variant === "chess960" ? { Variant: "Chess960" } : {},
+    result: "*",
+    ...(customStart ? { startingFen: startFen } : {}),
+    moves: history.map(nodeFromMove),
+  };
+}
+
+interface ParsedPath {
+  readonly ply: number;
+  readonly segments: readonly (readonly [number, number])[];
+}
+
+function parsePath(path: string): ParsedPath | null {
+  const match = /^p(\d+)((?:v\d+\.\d+)+)$/.exec(path);
+  if (!match) return null;
+  const segments = [...match[2]!.matchAll(/v(\d+)\.(\d+)/g)].map(
+    (segment) => [Number(segment[1]), Number(segment[2])] as const
+  );
+  return { ply: Number(match[1]), segments };
+}
+
+function formatPath(parsed: ParsedPath): string {
+  return `p${parsed.ply}${parsed.segments.map(([k, i]) => `v${k}.${i}`).join("")}`;
+}
+
+/**
+ * Puts `node` as the move after `index` in `line` (`index` -1: first move).
+ * Returns the new line and where the move is: the next move when it is the
+ * same, an existing side line starting with it, or a new side line.
+ */
+function placeAfter(
+  line: CheckedPgnLine,
+  index: number,
+  node: CheckedPgnMoveNode
+):
+  | { readonly line: CheckedPgnLine; readonly next: "same" }
+  | { readonly line: CheckedPgnLine; readonly next: "append" }
+  | {
+      readonly line: CheckedPgnLine;
+      readonly next: "variation";
+      readonly variation: number;
+    } {
+  const following = line[index + 1];
+  if (!following) {
+    return { line: [...line, node], next: "append" };
+  }
+  if (following.san === node.san) {
+    return { line, next: "same" };
+  }
+  const existing = following.variations.findIndex(
+    (variation) => variation[0]?.san === node.san
+  );
+  if (existing !== -1) {
+    return { line, next: "variation", variation: existing };
+  }
+  const updated: CheckedPgnMoveNode = {
+    ...following,
+    variations: [...following.variations, [node]],
+  };
+  return {
+    line: line.map((n, i) => (i === index + 1 ? updated : n)),
+    next: "variation",
+    variation: following.variations.length,
+  };
+}
+
+/** Replaces the line a parsed path points into, returning the new tree. */
+function replaceLine(
+  tree: CheckedPgnGameTree,
+  parsed: ParsedPath,
+  depth: number,
+  replace: (line: CheckedPgnLine) => CheckedPgnLine
+): CheckedPgnGameTree | null {
+  const rewrite = (
+    line: CheckedPgnLine,
+    parentIndex: number,
+    level: number
+  ): CheckedPgnLine | null => {
+    const parent = line[parentIndex];
+    const segment = parsed.segments[level];
+    if (!parent || !segment) return null;
+    const [k, i] = segment;
+    const variation = parent.variations[k];
+    if (!variation || !variation[i]) return null;
+    const newVariation =
+      level === depth ? replace(variation) : rewrite(variation, i, level + 1);
+    if (!newVariation) return null;
+    const newParent: CheckedPgnMoveNode = {
+      ...parent,
+      variations: parent.variations.map((v, j) => (j === k ? newVariation : v)),
+    };
+    return line.map((n, j) => (j === parentIndex ? newParent : n));
+  };
+  const moves = rewrite(tree.moves, parsed.ply, 0);
+  return moves ? { ...tree, moves } : null;
+}
+
+function nodeAt(
+  tree: CheckedPgnGameTree,
+  parsed: ParsedPath
+): CheckedPgnMoveNode | null {
+  let parent = tree.moves[parsed.ply];
+  let node: CheckedPgnMoveNode | undefined;
+  for (const [k, i] of parsed.segments) {
+    node = parent?.variations[k]?.[i];
+    if (!node) return null;
+    parent = node;
+  }
+  return node ?? null;
+}
+
+/**
+ * Adds `node`, played from `anchor`, to `tree`. A move that is already there
+ * is not added again: the result points at it. Null when the anchor is not a
+ * position of the tree or the move does not start from it.
+ */
+export function addSideLineMove(
+  tree: CheckedPgnGameTree,
+  anchor: SideLineAnchor,
+  node: CheckedPgnMoveNode
+): SideLineEdit | null {
+  if (anchor.kind === "main") {
+    const nextPly = anchor.ply + 1;
+    const replaced = tree.moves[nextPly];
+    if (!replaced || !samePosition(replaced.fenBefore, node.fenBefore)) {
+      return null;
+    }
+    const placed = placeAfter(tree.moves, anchor.ply, node);
+    if (placed.next === "same") {
+      return { tree, target: { kind: "main", ply: nextPly } };
+    }
+    if (placed.next !== "variation") return null;
+    const newTree = { ...tree, moves: placed.line };
+    const path = `p${nextPly}v${placed.variation}.0`;
+    const added = newTree.moves[nextPly]!.variations[placed.variation]![0]!;
+    return { tree: newTree, target: { kind: "side", path, node: added } };
+  }
+
+  const parsed = parsePath(anchor.path);
+  if (!parsed) return null;
+  const current = nodeAt(tree, parsed);
+  if (!current || !samePosition(current.fenAfter, node.fenBefore)) {
+    return null;
+  }
+  const depth = parsed.segments.length - 1;
+  const [k, index] = parsed.segments[depth]!;
+  let outcome: ReturnType<typeof placeAfter> | null = null;
+  const newTree = replaceLine(tree, parsed, depth, (line) => {
+    outcome = placeAfter(line, index, node);
+    return outcome.line;
+  });
+  const placed = outcome as ReturnType<typeof placeAfter> | null;
+  if (!newTree || !placed) return null;
+
+  const nextSegments = [...parsed.segments];
+  nextSegments[depth] = [k, index + 1];
+  const nextParsed: ParsedPath = { ply: parsed.ply, segments: nextSegments };
+  const targetParsed: ParsedPath =
+    placed.next === "variation"
+      ? { ...nextParsed, segments: [...nextSegments, [placed.variation, 0]] }
+      : nextParsed;
+  const target = nodeAt(newTree, targetParsed);
+  if (!target) return null;
+  return {
+    tree: placed.next === "same" ? tree : newTree,
+    target: { kind: "side", path: formatPath(targetParsed), node: target },
+  };
+}
