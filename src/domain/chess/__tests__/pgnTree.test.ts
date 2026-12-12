@@ -11,6 +11,7 @@ import {
 } from "../pgnTree";
 import { parsePgn, formatPgn } from "../pgn";
 import { createChessAdapter } from "../adapters/chessJsAdapter";
+import { chess960StartFen } from "../chess960";
 
 const ANNOTATED = `[Event "Training"]
 [White "Ana"]
@@ -27,7 +28,7 @@ function line(text: string): PgnLine {
   return parsed.data.moves;
 }
 
-describe("PGN variation tree (TC-P13S09-01 to -12)", () => {
+describe("PGN variation tree (TC-P13S09-01 to -13)", () => {
   it("TC-P13S09-01: reads the main line, variations, comments and NAGs", () => {
     const parsed = parsePgnGameTree(ANNOTATED);
     expect(parsed.success).toBe(true);
@@ -265,5 +266,23 @@ describe("PGN variation tree (TC-P13S09-01 to -12)", () => {
       ),
       { numRuns: 60, seed: 1103 }
     );
+  });
+  it("TC-P13S09-13: Chess960 games check by their own castling rules", () => {
+    const fen = chess960StartFen(0); // BBQNNRKR: king g1, rooks f1 and h1
+    const pgn = `[Variant "Chess960"]\n[SetUp "1"]\n[FEN "${fen}"]\n\n1. f4 a6 2. Rf3 (2. Rf2 a5) 2... a5 3. O-O *`;
+    const parsed = parsePgnGameTree(pgn);
+    if (!parsed.success) throw new Error(parsed.error.message);
+    const checked = checkPgnTree(parsed.data);
+    expect(checked.success).toBe(true);
+    if (!checked.success) return;
+    const castle = checked.data.moves[4]!;
+    expect(castle.san).toBe("O-O");
+    // King g1 takes its own rook on h1: king stays on g1, rook goes to f1.
+    expect(castle.fenAfter.split(" ")[0]!.split("/")[7]).toBe("BBQNNRK1");
+    expect(checked.data.moves[2]!.variations[0]![0]!.uci).toBe("f1f2");
+
+    // Under standard rules the same castling is not legal.
+    const standard = checkPgnTree(parsed.data, createChessAdapter);
+    expect(standard.success).toBe(false);
   });
 });

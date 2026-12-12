@@ -10,13 +10,13 @@ v1.1 post-release backlog `BL-1103` (annotated PGN with variations), taken at th
 
 ## Dependencies
 
-None. Part A is domain only. Part B (later) shows and edits variations in the move list.
+#82 (Chess960 in the app) for `createAdapterForFen`. Part A is domain only. Part B (later) shows and edits variations in the move list.
 
 ## Scope
 
 1. `src/domain/chess/pgnTree.ts`:
    - `parsePgnMoveTree` and `parsePgnGameTree` read move text into a tree with comments before and after moves, NAGs and nested variations, and reject broken structure with a clear `INVALID_PGN` error.
-   - `checkPgnTree` replays every line, main and side, from the right position, fills in UCI, FEN before and after and the rules' own SAN, and names the place of any illegal move.
+   - `checkPgnTree` replays every line, main and side, from the right position, under Chess960 rules where the castling rights need them (#82's `createAdapterForFen`), fills in UCI, FEN before and after and the rules' own SAN, and names the place of any illegal move.
    - `formatPgnMoveTree` and `formatPgnGameTree` write the tree back with move numbers, `N...` after a comment or variation, `$n` NAGs, comments and variations.
    - `pgnTreeMainLine` gives the main line as SAN.
 2. `formatPgnTagSection` is taken out of `formatPgn` so both writers share the tag section; `formatPgn` output is unchanged.

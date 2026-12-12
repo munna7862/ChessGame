@@ -13,7 +13,7 @@ import {
   type PgnTags,
 } from "./pgn";
 import type { ChessGame } from "./ports";
-import { createChessAdapter } from "./adapters/chessJsAdapter";
+import { createAdapterForFen } from "./adapters/variantAdapter";
 
 /**
  * One move in a PGN move tree, with the alternatives to it.
@@ -400,12 +400,13 @@ function stripCheckMarks(san: string): string {
  * positions before and after it. Fails on the first illegal move, naming
  * where it is.
  *
- * @param createGame builds a game from a FEN; defaults to the standard
- * adapter (pass a Chess960 one for Chess960 games).
+ * @param createGame builds a game from a FEN; defaults to the adapter that
+ * plays that position correctly, so Chess960 games (castling rights that
+ * need Chess960 rules, as in an X-FEN or Shredder-FEN start) check too.
  */
 export function checkPgnTree(
   tree: PgnGameTree,
-  createGame: (fen: string) => ChessGame = createChessAdapter
+  createGame: (fen: string) => ChessGame = createAdapterForFen
 ): Result<CheckedPgnGameTree, ChessDomainError> {
   const checkLine = (
     line: PgnLine,

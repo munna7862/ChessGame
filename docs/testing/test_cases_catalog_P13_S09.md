@@ -24,6 +24,7 @@ All cases live in `src/domain/chess/__tests__/pgnTree.test.ts`.
 | **TC-P13S09-10** | Tier 1              | Writing then reading an annotated game gives the same tree and result.                                                  |
 | **TC-P13S09-11** | Tier 1              | A game without variations is written exactly as `formatPgn` writes it.                                                  |
 | **TC-P13S09-12** | Tier 2 (fast-check) | Random legal games with a random side line round-trip to the same tree and check (60 runs, fixed seed).                 |
+| **TC-P13S09-13** | Tier 1              | A Chess960 game (position 0) with a side line checks under Chess960 castling; standard rules reject it.                 |
 
 ---
 
