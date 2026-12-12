@@ -41,6 +41,7 @@ describe("Phase 08 · Sprint 05: Settings Schema & Validation (TC-SET-01 to TC-S
       showLegalMoves: false,
       showLastMove: true,
       showEvalBar: true,
+      engineLines: 3,
       soundEnabled: false,
       autoQueen: true,
       engineDifficulty: 7,

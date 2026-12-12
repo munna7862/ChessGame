@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import App from "../../../App";
 import { MockEngineWorkerBridge } from "../MockEngineWorkerBridge";
 import { EngineServiceImpl } from "../EngineServiceImpl";
@@ -47,6 +53,8 @@ describe("Phase 12 · Sprint 05B: evaluation bar in the app (TC-P12S05B-17 to -1
   });
 
   afterEach(() => {
+    // Unmount before disposing, so no hook reacts to the disposal outside act.
+    cleanup();
     setSharedEngineService(null);
     engine.dispose();
     vi.useRealTimers();

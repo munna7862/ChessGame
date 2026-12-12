@@ -27,6 +27,7 @@ import {
   usePositionEvaluation,
   EngineErrorBanner,
   EvaluationBar,
+  EngineLinesPanel,
 } from "./features/engine";
 import { useGameAnalysis, GameAnalysisPanel } from "./features/analysis";
 import { useClock } from "./features/clock";
@@ -44,6 +45,7 @@ import {
   FenModal,
   calculateMaterialAdvantage,
   derivePositionAtPly,
+  useOpeningClassification,
   type ResolvedNewGameSession,
   type NewGameConfigOptions,
 } from "./features/game";
@@ -384,9 +386,15 @@ const AppContent: React.FC<AppContentProps> = ({
     fen: reviewSnapshot
       ? reviewSnapshot.position.fen
       : sessionState.position.fen,
-    enabled: settings.showEvalBar,
+    enabled: settings.showEvalBar || settings.engineLines > 0,
     paused:
       isEngineTurn || isEngineThinking || gameAnalysis.status === "running",
+    multiPv: Math.max(1, settings.engineLines),
+  });
+
+  const openingClassification = useOpeningClassification({
+    moveHistory: sessionState.moveHistory,
+    activePlyIndex: reviewPlyIndex ?? undefined,
   });
 
   const handleSelectHistoryPly = useCallback(
@@ -1026,6 +1034,19 @@ const AppContent: React.FC<AppContentProps> = ({
             onViewResult={() => setHasDismissedResultModal(false)}
           />
 
+          {settings.engineLines > 0 && (
+            <EngineLinesPanel
+              fen={
+                reviewSnapshot
+                  ? reviewSnapshot.position.fen
+                  : sessionState.position.fen
+              }
+              lines={evaluation.lines}
+              status={evaluation.status}
+              lineCount={settings.engineLines}
+            />
+          )}
+
           <MoveHistoryPanel
             moveHistory={sessionState.moveHistory}
             capturedPieces={sessionState.capturedPieces}
@@ -1034,6 +1055,7 @@ const AppContent: React.FC<AppContentProps> = ({
             activePlyIndex={reviewPlyIndex ?? undefined}
             onSelectMove={handleSelectHistoryPly}
             onJumpToLive={handleJumpToLive}
+            opening={openingClassification.opening}
           />
 
           {canAnalyzeGame && (

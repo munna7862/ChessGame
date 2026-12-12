@@ -53,6 +53,8 @@ export const PersistedSettingsSchema = z.object({
   showLegalMoves: z.boolean().default(true),
   showLastMove: z.boolean().default(true),
   showEvalBar: z.boolean().default(false),
+  /** Engine analysis lines to show (0 = off). */
+  engineLines: z.number().int().min(0).max(5).default(0),
   soundEnabled: z.boolean().default(true),
   autoQueen: z.boolean().default(false),
   engineDifficulty: z.number().int().min(1).max(8).default(3),
@@ -155,6 +157,7 @@ export const DEFAULT_PERSISTED_SETTINGS: Readonly<PersistedSettings> =
     showLegalMoves: true,
     showLastMove: true,
     showEvalBar: false,
+    engineLines: 0,
     soundEnabled: true,
     autoQueen: false,
     engineDifficulty: 3,

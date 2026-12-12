@@ -76,6 +76,8 @@ export class StockfishWorkerBridge implements EngineWorkerBridge {
    * search was already dispatched.
    */
   private stoppedSearchTokens: string[] = [];
+  /** MultiPV value the engine currently has, so searches only change it when needed. */
+  private currentMultiPv = 1;
 
   private readonly boundOnMessage: (e: MessageEvent | ErrorEvent) => void;
   private readonly boundOnError: (e: MessageEvent | ErrorEvent) => void;
@@ -111,11 +113,15 @@ export class StockfishWorkerBridge implements EngineWorkerBridge {
                 : {}),
             }
           : null;
+        this.currentMultiPv = request.config?.multiPv ?? 1;
         this.sendToWorker(formatUci());
         break;
       }
 
       case "SET_OPTION": {
+        if (request.name === "MultiPV" && typeof request.value === "number") {
+          this.currentMultiPv = request.value;
+        }
         this.sendToWorker(formatSetOption(request.name, request.value));
         break;
       }
@@ -132,6 +138,14 @@ export class StockfishWorkerBridge implements EngineWorkerBridge {
           this.sendToWorker(
             formatSetOption("Skill Level", request.request.skillLevel)
           );
+        }
+        // MultiPV is engine-wide: set it for every search that needs a
+        // different value, so an analysis search never leaves the opponent
+        // searching several lines.
+        const multiPv = request.request.multiPv ?? 1;
+        if (multiPv !== this.currentMultiPv) {
+          this.sendToWorker(formatSetOption("MultiPV", multiPv));
+          this.currentMultiPv = multiPv;
         }
         this.sendToWorker(formatPosition(request.request.fen));
         this.sendToWorker(
@@ -197,6 +211,7 @@ export class StockfishWorkerBridge implements EngineWorkerBridge {
     this.activeSearchToken = null;
     this.cancelledSearchToken = null;
     this.stoppedSearchTokens = [];
+    this.currentMultiPv = 1;
   }
 
   // ---------------------------------------------------------------------------
@@ -284,6 +299,7 @@ export class StockfishWorkerBridge implements EngineWorkerBridge {
             ...(msg.nps !== undefined ? { nps: msg.nps } : {}),
             ...(msg.timeMs !== undefined ? { timeMs: msg.timeMs } : {}),
             ...(msg.pv && msg.pv.length > 0 ? { pv: msg.pv } : {}),
+            ...(msg.multipv !== undefined ? { multipv: msg.multipv } : {}),
           });
         }
         break;
