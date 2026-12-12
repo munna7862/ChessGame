@@ -253,3 +253,69 @@ export function addSideLineMove(
     target: { kind: "side", path: formatPath(targetParsed), node: target },
   };
 }
+
+/** The move shown before the move at `parsed`: in its own line, or before the move its line replaces. */
+function previousTarget(
+  tree: CheckedPgnGameTree,
+  parsed: ParsedPath
+): SideLineTarget | null {
+  const last = parsed.segments.at(-1);
+  if (!last) {
+    return { kind: "main", ply: parsed.ply - 1 };
+  }
+  const prefix = parsed.segments.slice(0, -1);
+  const [k, i] = last;
+  if (i > 0) {
+    const previous: ParsedPath = {
+      ply: parsed.ply,
+      segments: [...prefix, [k, i - 1]],
+    };
+    const node = nodeAt(tree, previous);
+    return node ? { kind: "side", path: formatPath(previous), node } : null;
+  }
+  return previousTarget(tree, { ply: parsed.ply, segments: prefix });
+}
+
+/**
+ * Removes the side-line move at `path`, the moves after it in its line and
+ * the lines branching from them. Returns the new tree and the move to show
+ * next (the one before it), or null when `path` names no side-line move.
+ */
+export function deleteSideLineFrom(
+  tree: CheckedPgnGameTree,
+  path: string
+): SideLineEdit | null {
+  const parsed = parsePath(path);
+  if (!parsed || !nodeAt(tree, parsed)) return null;
+  const depth = parsed.segments.length - 1;
+  const [k, i] = parsed.segments[depth]!;
+  const parentPath: ParsedPath = {
+    ply: parsed.ply,
+    segments: parsed.segments.slice(0, -1),
+  };
+  let updated: CheckedPgnGameTree | null;
+  if (i > 0) {
+    updated = replaceLine(tree, parsed, depth, (line) => line.slice(0, i));
+  } else {
+    const removeVariation = (node: CheckedPgnMoveNode): CheckedPgnMoveNode => ({
+      ...node,
+      variations: node.variations.filter((_, j) => j !== k),
+    });
+    if (depth === 0) {
+      updated = {
+        ...tree,
+        moves: tree.moves.map((node, j) =>
+          j === parsed.ply ? removeVariation(node) : node
+        ),
+      };
+    } else {
+      const [, pi] = parentPath.segments[depth - 1]!;
+      updated = replaceLine(tree, parentPath, depth - 1, (line) =>
+        line.map((node, j) => (j === pi ? removeVariation(node) : node))
+      );
+    }
+  }
+  if (!updated) return null;
+  const target = previousTarget(updated, parsed);
+  return target ? { tree: updated, target } : null;
+}

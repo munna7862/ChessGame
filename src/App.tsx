@@ -581,6 +581,46 @@ const AppContent: React.FC<AppContentProps> = ({
     explore.clearSelection(false);
   }, [explore]);
 
+  const [isDeleteSideLineOpen, setIsDeleteSideLineOpen] = useState(false);
+  const handleConfirmDeleteSideLine = useCallback(() => {
+    setIsDeleteSideLineOpen(false);
+    if (activeSideLine === null) return;
+    const deleted = sessionController.deleteSideLine(activeSideLine.path);
+    if (!deleted.success) {
+      setAnnouncement(deleted.error.message);
+      return;
+    }
+    explore.clearSelection(false);
+    const target = deleted.data;
+    if (target.kind === "side") {
+      const label = sideLineMoveLabel(target.node, true);
+      setSideLineView({
+        key: historyKey,
+        path: target.path,
+        node: target.node,
+        label,
+      });
+      setAnnouncement(`Side line deleted. Showing ${label}.`);
+      return;
+    }
+    setSideLineView(null);
+    if (target.ply >= moveCount - 1) {
+      setHistoryReview(null);
+      setExploreKey(null);
+      setAnnouncement("Side line deleted. Showing the live position.");
+    } else {
+      setHistoryReview({ key: historyKey, ply: target.ply });
+      setAnnouncement("Side line deleted.");
+    }
+  }, [
+    activeSideLine,
+    sessionController,
+    explore,
+    historyKey,
+    moveCount,
+    setAnnouncement,
+  ]);
+
   const handleExitSideLine = useCallback(() => {
     setSideLineView(null);
     setAnnouncement(
@@ -1048,6 +1088,14 @@ const AppContent: React.FC<AppContentProps> = ({
                   >
                     Back to game
                   </button>
+                  <button
+                    type="button"
+                    className="history-review-indicator__live-btn"
+                    data-testid="btn-delete-side-line"
+                    onClick={() => setIsDeleteSideLineOpen(true)}
+                  >
+                    Delete from here
+                  </button>
                 </span>
               )}
 
@@ -1358,6 +1406,20 @@ const AppContent: React.FC<AppContentProps> = ({
               player1Color: orientation,
             }
           }
+        />
+
+        <ConfirmationModal
+          isOpen={isDeleteSideLineOpen && activeSideLine !== null}
+          title="Delete side line?"
+          message={`This removes ${activeSideLine?.label ?? "this move"} and every move after it in this side line, with any lines branching from them. The game's own moves are not changed.`}
+          confirmLabel="Delete"
+          cancelLabel="Cancel"
+          variant="danger"
+          dialogTestId="delete-side-line-modal"
+          confirmTestId="btn-confirm-delete-side-line"
+          cancelTestId="btn-cancel-delete-side-line"
+          onConfirm={handleConfirmDeleteSideLine}
+          onCancel={() => setIsDeleteSideLineOpen(false)}
         />
 
         <ConfirmationModal

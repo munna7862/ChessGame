@@ -20,6 +20,7 @@ import type { ChessGame } from "../../domain/chess/ports";
 import { createAdapterForFen } from "../../domain/chess/adapters/variantAdapter";
 import {
   addSideLineMove,
+  deleteSideLineFrom,
   nodeFromMove,
   treeForHistory,
   type SideLineAnchor,
@@ -771,6 +772,29 @@ export class GameSessionController implements IGameSessionController {
       this.pgnTree = edit.tree;
       this.notifyListeners();
     }
+    return ok(edit.target);
+  }
+
+  /**
+   * Removes a side-line move, the moves after it in its line and the lines
+   * branching from them. Returns the move to show next: the one before it.
+   */
+  public deleteSideLine(
+    path: string
+  ): Result<SideLineTarget, ChessDomainError> {
+    const history = this.chessGame.getHistory();
+    const tree = this.activePgnTree(history);
+    const edit = tree ? deleteSideLineFrom(tree, path) : null;
+    if (!edit) {
+      return err(
+        createDomainError(
+          "ILLEGAL_MOVE",
+          "That side-line move is not in the game."
+        )
+      );
+    }
+    this.pgnTree = edit.tree;
+    this.notifyListeners();
     return ok(edit.target);
   }
 
