@@ -40,6 +40,7 @@ import {
   useGameAnalysis,
   GameAnalysisPanel,
   moveQualityMarks,
+  pgnEvalReport,
 } from "./features/analysis";
 import { useClock } from "./features/clock";
 import {
@@ -429,6 +430,16 @@ const AppContent: React.FC<AppContentProps> = ({
     moveHistory: sessionState.moveHistory,
     available: canAnalyzeGame,
   });
+
+  // An imported PGN with an evaluation on every move has its review built in.
+  const pgnReport = useMemo(
+    () =>
+      pgnAnnotations
+        ? pgnEvalReport(sessionState.moveHistory, pgnAnnotations.moves)
+        : null,
+    [pgnAnnotations, sessionState.moveHistory]
+  );
+  const showPgnReport = gameAnalysis.status === "idle" && pgnReport !== null;
 
   const analysisReport = gameAnalysis.report;
   const moveMarks = useMemo(
@@ -1595,10 +1606,11 @@ const AppContent: React.FC<AppContentProps> = ({
 
           {canAnalyzeGame && (
             <GameAnalysisPanel
-              status={gameAnalysis.status}
+              status={showPgnReport ? "done" : gameAnalysis.status}
               analysed={gameAnalysis.analysed}
               total={gameAnalysis.total}
-              report={gameAnalysis.report}
+              report={showPgnReport ? pgnReport : gameAnalysis.report}
+              source={showPgnReport ? "pgn" : "engine"}
               whiteName={sessionState.players.w.name}
               blackName={sessionState.players.b.name}
               activePlyIndex={reviewPlyIndex ?? undefined}

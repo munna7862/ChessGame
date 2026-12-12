@@ -21,6 +21,8 @@ export interface GameAnalysisPanelProps {
   readonly analysed: number;
   readonly total: number;
   readonly report: GameAnalysisReport | null;
+  /** Where the report's evaluations came from: the engine, or the imported PGN. */
+  readonly source?: "engine" | "pgn" | undefined;
   readonly whiteName: string;
   readonly blackName: string;
   readonly activePlyIndex?: number | undefined;
@@ -45,6 +47,7 @@ export const GameAnalysisPanel: React.FC<GameAnalysisPanelProps> = ({
   analysed,
   total,
   report,
+  source = "engine",
   whiteName,
   blackName,
   activePlyIndex,
@@ -81,7 +84,11 @@ export const GameAnalysisPanel: React.FC<GameAnalysisPanelProps> = ({
             data-testid="btn-analyze-game"
             onClick={onStart}
           >
-            {status === "idle" ? "Analyze game" : "Analyze again"}
+            {source === "pgn"
+              ? "Analyze with engine"
+              : status === "idle"
+                ? "Analyze game"
+                : "Analyze again"}
           </button>
         )}
       </div>
@@ -117,6 +124,14 @@ export const GameAnalysisPanel: React.FC<GameAnalysisPanelProps> = ({
 
       {status === "done" && report && (
         <>
+          {source === "pgn" && (
+            <p
+              className="game-analysis__note"
+              data-testid="analysis-source-pgn"
+            >
+              From the evaluations in the imported PGN.
+            </p>
+          )}
           <table
             className="game-analysis__summary"
             data-testid="analysis-summary"
