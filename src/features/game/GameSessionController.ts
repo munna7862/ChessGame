@@ -9,6 +9,7 @@ import {
   type Result,
 } from "../../domain/chess/errors";
 import { parsePgn, parsePgnTags, type PgnTags } from "../../domain/chess/pgn";
+import { pgnCommentText } from "../../domain/chess/pgnCommentCommands";
 import {
   checkPgnTree,
   formatPgnGameTree,
@@ -194,6 +195,15 @@ function generateSessionId(): string {
  * Authoritative controller managing the lifecycle, moves, status, and state distribution
  * of an active chess game session.
  */
+/**
+ * How long a comment's own words are. PGN commands such as `[%clk]`, `[%eval]`
+ * or `[%cal]` that an imported comment carries are not counted, because the
+ * player cannot see or edit them.
+ */
+function visibleCommentLength(comment: string): number {
+  return (pgnCommentText(normalizeMoveComment(comment)) ?? "").length;
+}
+
 export class GameSessionController implements IGameSessionController {
   private chessGame: ChessGame;
   private variant: GameVariant;
@@ -810,7 +820,7 @@ export class GameSessionController implements IGameSessionController {
     at: SideLineAnchor,
     text: string
   ): Result<CheckedPgnMoveNode, ChessDomainError> {
-    if (normalizeMoveComment(text).length > MAX_MOVE_COMMENT_LENGTH) {
+    if (visibleCommentLength(text) > MAX_MOVE_COMMENT_LENGTH) {
       return err(
         createDomainError(
           "INVALID_PGN",
@@ -843,9 +853,7 @@ export class GameSessionController implements IGameSessionController {
     at: SideLineAnchor,
     annotation: { readonly comment: string; readonly mark: MoveMarkNag | null }
   ): Result<CheckedPgnMoveNode, ChessDomainError> {
-    if (
-      normalizeMoveComment(annotation.comment).length > MAX_MOVE_COMMENT_LENGTH
-    ) {
+    if (visibleCommentLength(annotation.comment) > MAX_MOVE_COMMENT_LENGTH) {
       return err(
         createDomainError(
           "INVALID_PGN",
