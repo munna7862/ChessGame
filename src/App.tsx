@@ -29,7 +29,11 @@ import {
   EvaluationBar,
   EngineLinesPanel,
 } from "./features/engine";
-import { useGameAnalysis, GameAnalysisPanel } from "./features/analysis";
+import {
+  useGameAnalysis,
+  GameAnalysisPanel,
+  moveQualityMarks,
+} from "./features/analysis";
 import { useClock } from "./features/clock";
 import {
   useGameSession,
@@ -54,6 +58,8 @@ import {
   useSettings,
   SettingsModal,
 } from "./features/settings";
+import { BlindfoldBar, useBlindfold } from "./features/blindfold";
+import { CoordinateTrainerModal } from "./features/training";
 import { soundService } from "./services/sound";
 import type { SettingsService } from "./domain/persistence/settings";
 import "./App.css";
@@ -108,6 +114,8 @@ const AppContent: React.FC<AppContentProps> = ({
   const [isShortcutsModalOpen, setIsShortcutsModalOpen] =
     useState<boolean>(false);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState<boolean>(false);
+  const blindfold = useBlindfold();
+  const [isTrainerOpen, setIsTrainerOpen] = useState<boolean>(false);
   const [hasDismissedResultModal, setHasDismissedResultModal] =
     useState<boolean>(false);
   const { prefersReducedMotion, toggleReducedMotion } = useReducedMotion();
@@ -381,6 +389,12 @@ const AppContent: React.FC<AppContentProps> = ({
     moveHistory: sessionState.moveHistory,
     available: canAnalyzeGame,
   });
+
+  const analysisReport = gameAnalysis.report;
+  const moveMarks = useMemo(
+    () => (analysisReport ? moveQualityMarks(analysisReport) : undefined),
+    [analysisReport]
+  );
 
   const evaluation = usePositionEvaluation({
     fen: reviewSnapshot
@@ -746,7 +760,8 @@ const AppContent: React.FC<AppContentProps> = ({
     isResultModalOpen ||
     isRecoveryModalOpen ||
     isShortcutsModalOpen ||
-    isAboutModalOpen;
+    isAboutModalOpen ||
+    isTrainerOpen;
 
   const hasCriticalStatus =
     (gameStatus.isCheck &&
@@ -927,6 +942,14 @@ const AppContent: React.FC<AppContentProps> = ({
             isGameOver={sessionState.isGameOver}
           />
 
+          {blindfold.enabled && (
+            <BlindfoldBar
+              peeking={blindfold.peeking}
+              onPeekChange={blindfold.setPeeking}
+              onTurnOff={blindfold.disable}
+            />
+          )}
+
           <div
             className={`board-with-eval${
               settings.showEvalBar ? " board-with-eval--active" : ""
@@ -944,6 +967,7 @@ const AppContent: React.FC<AppContentProps> = ({
             )}
             <Board
               id="main-chessboard"
+              className={blindfold.hidden ? "board--blindfold" : undefined}
               orientation={orientation}
               position={reviewSnapshot ? reviewSnapshot.position : position}
               selectedSquare={reviewSnapshot ? null : selectedSquare}
@@ -1032,6 +1056,9 @@ const AppContent: React.FC<AppContentProps> = ({
               setReducedMotion(nextMotion);
             }}
             onViewResult={() => setHasDismissedResultModal(false)}
+            blindfold={blindfold.enabled}
+            onToggleBlindfold={blindfold.toggle}
+            onOpenTraining={() => setIsTrainerOpen(true)}
           />
 
           {settings.engineLines > 0 && (
@@ -1056,6 +1083,7 @@ const AppContent: React.FC<AppContentProps> = ({
             onSelectMove={handleSelectHistoryPly}
             onJumpToLive={handleJumpToLive}
             opening={openingClassification.opening}
+            moveMarks={moveMarks}
           />
 
           {canAnalyzeGame && (
@@ -1197,6 +1225,11 @@ const AppContent: React.FC<AppContentProps> = ({
         <AboutModal
           isOpen={isAboutModalOpen}
           onClose={() => setIsAboutModalOpen(false)}
+        />
+
+        <CoordinateTrainerModal
+          isOpen={isTrainerOpen}
+          onClose={() => setIsTrainerOpen(false)}
         />
       </main>
     </div>
