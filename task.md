@@ -2,35 +2,35 @@
 
 ## Active Sprint
 
-**Phase 13 · Sprint 07: Chess960 Rules (v1.1 backlog `BL-1101`, part A)**  
-Branch: `claude/p13-s07-chess960-rules` (claimed in coordination issue #69, Claim 11). Domain layer only; the new-game option and engine support are part B.
+**Phase 13 · Sprint 08: Chess960 in the App (v1.1 backlog `BL-1101`, part B)**  
+Branch: `claude/p13-s08-chess960-play` (claimed in coordination issue #69, Claim 12). Builds on Sprint 07 (#81).
 
 ---
 
 ## Sprint Tasks Breakdown
 
-- [x] **SM-1307**: [Scrum Master] Sync `main`, claim BL-1101 in #69, add `planning/sprints/P13-S07-chess960-rules.md`.
-- [x] **CDA-1307**: [Chess Domain Architect] FIDE Chess960 castling (empty-square, attacked-square and shielding-rook rules), X-FEN rights, repetition key including castling rights.
-- [x] **SDET-1313**: [SDET Architect] Author `docs/testing/test_cases_catalog_P13_S07.md` (`TC-P13S07-01` to `-19`); perft expectations from Stockfish `UCI_Chess960`.
-- [x] **DEV-1307**: [Dev Architect / Senior SDE] `chess960.ts`, `Chess960Adapter`, exports.
-- [x] **SEC-1307**: [Security Officer] Pure domain code; no IPC, capability, CSP, network or dependency changes.
-- [x] **SDET-1314**: [SDET Architect] Local gates: format, lint, typecheck, `npm test`, build. E2E runs in CI.
-- [x] **PO-1307**: [Product Owner] Acceptance: 960 positions, Stockfish-matching perft, X-FEN and PGN round trips.
-- [x] **DO-1307**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S07_chess960_rules.md`, push, open PR.
+- [x] **SM-1308**: [Scrum Master] Claim BL-1101 part B in #69, add `planning/sprints/P13-S08-chess960-play.md`.
+- [x] **CDA-1308**: [Chess Domain Architect] Variant-aware adapter factories; Chess960 castling needed only for kings off the e-file or rooks off a/h.
+- [x] **SDET-1315**: [SDET Architect] Author `docs/testing/test_cases_catalog_P13_S08.md` (`TC-P13S08-01` to `-21`, `-E2E-01`).
+- [x] **DEV-1308**: [Dev Architect / Senior SDE] Session variant, saves, PGN import, New Game Rules choice, board castling input, engine `UCI_Chess960`.
+- [x] **SEC-1308**: [Security Officer] New save fields are optional and schema-validated; no IPC, capability, CSP, network or dependency changes.
+- [x] **SDET-1316**: [SDET Architect] Local gates: format, lint, typecheck, `npm test`, build. E2E runs in CI.
+- [x] **PO-1308**: [Product Owner] Acceptance: start by number or at random, castle both ways, resume after reload, PGN round trip.
+- [x] **DO-1308**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S08_chess960_play.md`, push, open PR.
 
 ---
 
 ## Persona Handoff Status
 
 - **Current Persona:** DevOps Engineer
-- **Handoff Target:** CI + merge (`P13-S07`), then BL-1101 part B (new-game option, board input, engine `UCI_Chess960`)
+- **Handoff Target:** CI + merge (`P13-S08`) after #81
 - **Sprint Status:** **READY FOR PR**
 
 ---
 
 ## Sprint Review Comments & Refinement Loop
 
-- `[CHESS_DOMAIN_ARCHITECT] -> [SDET_ARCHITECT]`: Castling legality matches Stockfish, including the shielding-rook case (`rR1K4 w Q`); covered by TC-P13S07-07 and -09. Status: **APPROVED**.
-- `[DEV_ARCHITECT] -> [SDET_ARCHITECT]`: The standard `ChessJsAdapter` is untouched; the new adapter is additive. Status: **APPROVED**.
+- `[CHESS_DOMAIN_ARCHITECT] -> [SDET_ARCHITECT]`: Standard games keep the standard adapter everywhere; the Chess960 adapter is used only for Chess960 sessions or positions whose castling needs it (TC-P13S08-01, -03, -15). Status: **APPROVED**.
+- `[DEV_ARCHITECT] -> [SDET_ARCHITECT]`: Saves stay backward compatible (optional fields); a failed PGN import changes nothing (TC-P13S08-10). Status: **APPROVED**.
 - `[SDET_ARCHITECT] -> [PRODUCT_OWNER]`: All local gates green; no skips, no real-time sleeps. Status: **APPROVED**.
-- `[PRODUCT_OWNER] -> [DEVOPS_ENGINEER]`: No user-visible change until part B. Status: **APPROVED**.
+- `[PRODUCT_OWNER] -> [DEVOPS_ENGINEER]`: Opening names for non-standard starts are out of scope. Status: **APPROVED**.

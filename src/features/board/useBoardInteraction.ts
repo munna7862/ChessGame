@@ -67,8 +67,11 @@ export function computeLegalDestinations(
     const toSquare = move.to;
     const destPiece = game.getPiece(toSquare);
 
+    // A Chess960 castling move goes onto the king's own rook: not a capture.
     const isCapture = Boolean(
-      move.captured || move.isEnPassant || destPiece !== null
+      move.captured ||
+      move.isEnPassant ||
+      (destPiece !== null && destPiece.color !== move.piece.color)
     );
 
     const targetType: LegalTargetType = isCapture ? "capture" : "move";
@@ -78,6 +81,22 @@ export function computeLegalDestinations(
       targetType,
       move,
     });
+  }
+
+  // Chess960 castling names the rook's square. Also offer the king's own
+  // destination (the g- or c-file) when nothing else moves there, so castling
+  // works the familiar way too.
+  for (const move of legalMoves) {
+    if (!move.isCastling || move.piece.type !== "k") continue;
+    const kingTarget =
+      `${move.isCastling === "kingside" ? "g" : "c"}${move.to[1] ?? ""}` as Square;
+    if (kingTarget !== fromSquare && !destinations.has(kingTarget)) {
+      destinations.set(kingTarget, {
+        square: kingTarget,
+        targetType: "move",
+        move,
+      });
+    }
   }
 
   return destinations;

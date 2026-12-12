@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createChessAdapter } from "../../domain/chess/adapters/chessJsAdapter";
+import { createAdapterForFen } from "../../domain/chess/adapters/variantAdapter";
 import type { Move } from "../../domain/chess/types";
 import {
   EngineSearchCancelledError,
@@ -69,7 +69,7 @@ function bestMoveSan(fen: string, uci: string): string | undefined {
   const input = parseUciMoveToInput(uci);
   if (!input) return undefined;
   try {
-    const result = createChessAdapter(fen).makeMove(input);
+    const result = createAdapterForFen(fen).makeMove(input);
     return result.success ? result.data.san : undefined;
   } catch {
     return undefined;

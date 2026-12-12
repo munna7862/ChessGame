@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { validateFen } from "../../domain/chess/fen";
-import { createChessAdapter } from "../../domain/chess/adapters/chessJsAdapter";
+import { parseChess960Fen } from "../../domain/chess/adapters/chess960Adapter";
+import { createAdapterForFen } from "../../domain/chess/adapters/variantAdapter";
 import type { Color } from "../../domain/chess/types";
 import type { TimeControl } from "../../domain/clock/types";
 import type { PersistenceService } from "../../domain/persistence/PersistenceService";
@@ -57,8 +58,9 @@ export function isRecoverableSession(
   }
 
   // 1. Verify FEN validity
+  // (a Chess960 save may write castling rights as rook files, e.g. "HFhf")
   const validation = validateFen(snapshot.fen);
-  if (!validation.isValid) {
+  if (!validation.isValid && !parseChess960Fen(snapshot.fen).success) {
     return false;
   }
 
@@ -73,7 +75,7 @@ export function isRecoverableSession(
 
   // 3. Ensure the position is not already in a terminal game over state
   try {
-    const adapter = createChessAdapter(snapshot.fen);
+    const adapter = createAdapterForFen(snapshot.fen);
     const status = adapter.getStatus();
     if (status.isOver) {
       return false;

@@ -327,3 +327,35 @@
     transform: translateY(0) scale(1);
   }
 }
+
+/* Chess960 start-position options */
+.chess960-options {
+  margin-top: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.chess960-options__row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.chess960-options__input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.chess960-options__random {
+  flex: 0 0 auto;
+}
+
+.chess960-options__preview {
+  font-size: 1.5rem;
+  letter-spacing: 0.15rem;
+}
+
+.chess960-options__hint {
+  font-size: 0.8rem;
+  opacity: 0.8;
+}

@@ -7,7 +7,7 @@ import type {
 } from "../../domain/chess/types";
 import { SQUARES } from "../../domain/chess/types";
 import { FEN_START_POSITION } from "../../domain/chess/fen";
-import { createChessAdapter } from "../../domain/chess/adapters/chessJsAdapter";
+import { createAdapterForFen } from "../../domain/chess/adapters/variantAdapter";
 import type { CapturedPieces } from "./types";
 
 export const PIECE_VALUES: Record<PieceType, number> = Object.freeze({
@@ -191,7 +191,7 @@ export function derivePositionAtPly(
     moveHistory[0]?.beforeFen ?? initialFen?.trim() ?? FEN_START_POSITION;
   const fen = move ? move.afterFen : startFen || FEN_START_POSITION;
 
-  const position = createChessAdapter(fen).getPosition();
+  const position = createAdapterForFen(fen).getPosition();
 
   return {
     plyIndex: move ? ply : -1,
