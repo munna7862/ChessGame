@@ -336,6 +336,39 @@ function withComment(
   return comment ? { ...rest, comment } : rest;
 }
 
+/** Changes one game move (ply 0 or later) or side-line move. */
+function updateMove(
+  tree: CheckedPgnGameTree,
+  at: SideLineAnchor,
+  change: (node: CheckedPgnMoveNode) => CheckedPgnMoveNode
+): {
+  readonly tree: CheckedPgnGameTree;
+  readonly node: CheckedPgnMoveNode;
+} | null {
+  if (at.kind === "main") {
+    const node = tree.moves[at.ply];
+    if (at.ply < 0 || !node) return null;
+    const updated = change(node);
+    return {
+      tree: {
+        ...tree,
+        moves: tree.moves.map((n, j) => (j === at.ply ? updated : n)),
+      },
+      node: updated,
+    };
+  }
+  const parsed = parsePath(at.path);
+  const node = parsed ? nodeAt(tree, parsed) : null;
+  if (!parsed || !node) return null;
+  const depth = parsed.segments.length - 1;
+  const index = parsed.segments[depth]![1];
+  const updated = change(node);
+  const next = replaceLine(tree, parsed, depth, (line) =>
+    line.map((n, j) => (j === index ? updated : n))
+  );
+  return next ? { tree: next, node: updated } : null;
+}
+
 /**
  * Sets the comment after a game move (`{kind: "main", ply}`, ply 0 or later)
  * or a side-line move; an empty comment removes it. Returns the new tree and
@@ -350,26 +383,36 @@ export function setMoveComment(
   readonly node: CheckedPgnMoveNode;
 } | null {
   const comment = normalizeMoveComment(text);
-  if (at.kind === "main") {
-    const node = tree.moves[at.ply];
-    if (at.ply < 0 || !node) return null;
-    const updated = withComment(node, comment);
-    return {
-      tree: {
-        ...tree,
-        moves: tree.moves.map((n, j) => (j === at.ply ? updated : n)),
-      },
-      node: updated,
-    };
-  }
-  const parsed = parsePath(at.path);
-  const node = parsed ? nodeAt(tree, parsed) : null;
-  if (!parsed || !node) return null;
-  const depth = parsed.segments.length - 1;
-  const index = parsed.segments[depth]![1];
-  const updated = withComment(node, comment);
-  const next = replaceLine(tree, parsed, depth, (line) =>
-    line.map((n, j) => (j === index ? updated : n))
-  );
-  return next ? { tree: next, node: updated } : null;
+  return updateMove(tree, at, (node) => withComment(node, comment));
+}
+
+/** The move marks: ! ? !! ?? !? ?! as PGN NAGs $1 to $6. */
+export const MOVE_MARK_NAGS = [1, 2, 3, 4, 5, 6] as const;
+export type MoveMarkNag = (typeof MOVE_MARK_NAGS)[number];
+
+export function isMoveMarkNag(nag: number): nag is MoveMarkNag {
+  return (MOVE_MARK_NAGS as readonly number[]).includes(nag);
+}
+
+/** The move's mark, if it has one. */
+export function moveMarkNagOf(node: CheckedPgnMoveNode): MoveMarkNag | null {
+  return node.nags.find(isMoveMarkNag) ?? null;
+}
+
+/**
+ * Sets a move's mark, or removes it with null. Other NAGs on the move, such
+ * as a position judgement, are kept after the mark.
+ */
+export function setMoveMarkNag(
+  tree: CheckedPgnGameTree,
+  at: SideLineAnchor,
+  mark: MoveMarkNag | null
+): {
+  readonly tree: CheckedPgnGameTree;
+  readonly node: CheckedPgnMoveNode;
+} | null {
+  return updateMove(tree, at, (node) => {
+    const others = node.nags.filter((nag) => !isMoveMarkNag(nag));
+    return { ...node, nags: mark === null ? others : [mark, ...others] };
+  });
 }

@@ -421,3 +421,12 @@
   font: inherit;
   resize: vertical;
 }
+
+.move-mark-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  border: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+}
