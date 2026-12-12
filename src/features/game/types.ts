@@ -273,4 +273,9 @@ export interface PgnExportOptions {
   readonly plainComments?: boolean | undefined;
   /** Leave the side lines out; the main line keeps its comments and marks. */
   readonly mainLineOnly?: boolean | undefined;
+  /**
+   * One review mark per move played, as a NAG (`$6`, `$2`, `$4`); undefined
+   * skips a move. A move that already has a mark keeps its own.
+   */
+  readonly reviewMarks?: readonly (number | undefined)[] | undefined;
 }

@@ -214,6 +214,11 @@ function generateSessionId(): string {
  * or `[%cal]` that an imported comment carries are not counted, because the
  * player cannot see or edit them.
  */
+/** Whether a NAG is one of the move marks `!` `?` `!!` `??` `!?` `?!` ($1 to $6). */
+function isMoveMarkNag(nag: number): boolean {
+  return nag >= 1 && nag <= 6;
+}
+
 function visibleCommentLength(comment: string): number {
   return (pgnCommentText(normalizeMoveComment(comment)) ?? "").length;
 }
@@ -649,7 +654,8 @@ export class GameSessionController implements IGameSessionController {
    * With `plainComments`, every `[%…]` command already in the comments is
    * left out first, in side lines too; the comments keep their own words.
    * With `mainLineOnly`, the side lines are left out and the main line keeps
-   * its own comments and marks.
+   * its own comments and marks. With `reviewMarks`, one per move played, each
+   * main-line move without a mark of its own gets the review's mark as a NAG.
    */
   public exportPgn(
     tags?: Partial<PgnTags>,
@@ -663,7 +669,12 @@ export class GameSessionController implements IGameSessionController {
       evaluations.some((value) => value !== undefined);
     const plainComments = options?.plainComments === true;
     const mainLineOnly = options?.mainLineOnly === true;
-    if (!writeEvals && !plainComments && !mainLineOnly) {
+    const reviewMarks = options?.reviewMarks;
+    const writeMarks =
+      reviewMarks !== undefined &&
+      reviewMarks.length === this.chessGame.getHistory().length &&
+      reviewMarks.some((nag) => nag !== undefined);
+    if (!writeEvals && !plainComments && !mainLineOnly && !writeMarks) {
       return pgn;
     }
     const parsed = parsePgnGameTree(pgn);
@@ -674,7 +685,7 @@ export class GameSessionController implements IGameSessionController {
     // without one the export stays exactly as it was.
     const stripCommands = plainComments && pgnTreeHasCommands(parsed.data);
     const dropSideLines = mainLineOnly && pgnTreeHasSideLines(parsed.data);
-    if (!writeEvals && !stripCommands && !dropSideLines) {
+    if (!writeEvals && !stripCommands && !dropSideLines && !writeMarks) {
       return pgn;
     }
     let tree: PgnGameTree = parsed.data;
@@ -696,6 +707,17 @@ export class GameSessionController implements IGameSessionController {
           return value === undefined
             ? node
             : { ...node, comment: withPgnEval(node.comment, value) };
+        }),
+      };
+    }
+    if (writeMarks && tree.moves.length === reviewMarks.length) {
+      tree = {
+        ...tree,
+        moves: tree.moves.map((node, i) => {
+          const nag = reviewMarks[i];
+          return nag === undefined || node.nags.some(isMoveMarkNag)
+            ? node
+            : { ...node, nags: [nag, ...node.nags] };
         }),
       };
     }
