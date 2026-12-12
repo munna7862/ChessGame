@@ -55,6 +55,15 @@
   gap: 0.3rem;
 }
 
+/* Blindfold and coordinate training share one full-width row. */
+.game-action-dock__util-pair {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.4rem;
+}
+
 @media (max-width: 520px) {
   .game-action-dock__primary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -63,8 +72,4 @@
   .game-action-dock__utilities {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
-
-.game-action-dock__util-btn--wide {
-  grid-column: 1 / -1;
 }

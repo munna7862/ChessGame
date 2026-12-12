@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook } from "@testing-library/react";
 import { MockEngineWorkerBridge } from "../MockEngineWorkerBridge";
 import { EngineServiceImpl } from "../EngineServiceImpl";
 import type { EngineWorkerRequest } from "../types";
@@ -64,6 +64,8 @@ describe("Phase 12 · Sprint 05B: usePositionEvaluation with MockEngineWorkerBri
   });
 
   afterEach(() => {
+    // Unmount before disposing, so no hook reacts to the disposal outside act.
+    cleanup();
     engine.dispose();
     vi.useRealTimers();
   });
@@ -73,7 +75,12 @@ describe("Phase 12 · Sprint 05B: usePositionEvaluation with MockEngineWorkerBri
     await advance(2000);
     expect(searches()).toHaveLength(0);
     expect(engine.state).toBe("idle");
-    expect(result.current).toEqual({ score: null, depth: null, status: "off" });
+    expect(result.current).toEqual({
+      score: null,
+      depth: null,
+      status: "off",
+      lines: [],
+    });
   });
 
   it("TC-P12S05B-10: debounces rapid scrubbing to one search for the settled position", async () => {
@@ -114,6 +121,8 @@ describe("Phase 12 · Sprint 05B: usePositionEvaluation with MockEngineWorkerBri
       score: { kind: "cp", value: 24 },
       depth: 14,
       status: "ready",
+      // These info lines carry no moves, so no engine line is listed.
+      lines: [],
     });
   });
 
@@ -236,6 +245,7 @@ describe("Phase 12 · Sprint 05B: usePositionEvaluation with MockEngineWorkerBri
       score: { kind: "cp", value: 18 },
       depth: 7,
       status: "ready",
+      lines: [],
     });
   });
 

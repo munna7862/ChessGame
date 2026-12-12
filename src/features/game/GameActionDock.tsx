@@ -11,6 +11,7 @@ import {
   NewGameIcon,
   ResignIcon,
   RestartIcon,
+  TargetIcon,
   TrophyIcon,
   UndoIcon,
 } from "../../components/icons/AppIcons";
@@ -37,6 +38,8 @@ export interface GameActionDockProps {
   /** Blindfold mode state; the toggle is shown only with onToggleBlindfold. */
   readonly blindfold?: boolean | undefined;
   readonly onToggleBlindfold?: (() => void) | undefined;
+  /** Opens coordinate training; the button is shown only when provided. */
+  readonly onOpenTraining?: (() => void) | undefined;
 }
 
 /**
@@ -63,6 +66,7 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
   onViewResult,
   blindfold = false,
   onToggleBlindfold,
+  onOpenTraining,
 }) => {
   return (
     <section
@@ -208,18 +212,34 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
           <MotionIcon size={13} />
           <span>Motion: {reducedMotion ? "Reduced" : "Standard"}</span>
         </button>
-        {onToggleBlindfold && (
-          <button
-            type="button"
-            className="btn-control game-action-dock__util-btn game-action-dock__util-btn--wide"
-            data-testid="btn-toggle-blindfold"
-            aria-pressed={blindfold}
-            onClick={onToggleBlindfold}
-            title="Hide the pieces and play from memory"
-          >
-            <BlindfoldIcon size={13} />
-            <span>Blindfold: {blindfold ? "On" : "Off"}</span>
-          </button>
+        {(onToggleBlindfold || onOpenTraining) && (
+          <div className="game-action-dock__util-pair">
+            {onToggleBlindfold && (
+              <button
+                type="button"
+                className="btn-control game-action-dock__util-btn"
+                data-testid="btn-toggle-blindfold"
+                aria-pressed={blindfold}
+                onClick={onToggleBlindfold}
+                title="Hide the pieces and play from memory"
+              >
+                <BlindfoldIcon size={13} />
+                <span>Blindfold: {blindfold ? "On" : "Off"}</span>
+              </button>
+            )}
+            {onOpenTraining && (
+              <button
+                type="button"
+                className="btn-control game-action-dock__util-btn"
+                data-testid="btn-open-training"
+                onClick={onOpenTraining}
+                title="Practise finding squares by their coordinates"
+              >
+                <TargetIcon size={13} />
+                <span>Coordinate Training</span>
+              </button>
+            )}
+          </div>
         )}
       </div>
     </section>

@@ -27,7 +27,9 @@ import {
   usePositionEvaluation,
   EngineErrorBanner,
   EvaluationBar,
+  EngineLinesPanel,
 } from "./features/engine";
+import { useGameAnalysis, GameAnalysisPanel } from "./features/analysis";
 import { useClock } from "./features/clock";
 import {
   useGameSession,
@@ -53,6 +55,7 @@ import {
   SettingsModal,
 } from "./features/settings";
 import { BlindfoldBar, useBlindfold } from "./features/blindfold";
+import { CoordinateTrainerModal } from "./features/training";
 import { soundService } from "./services/sound";
 import type { SettingsService } from "./domain/persistence/settings";
 import "./App.css";
@@ -108,6 +111,7 @@ const AppContent: React.FC<AppContentProps> = ({
     useState<boolean>(false);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState<boolean>(false);
   const blindfold = useBlindfold();
+  const [isTrainerOpen, setIsTrainerOpen] = useState<boolean>(false);
   const [hasDismissedResultModal, setHasDismissedResultModal] =
     useState<boolean>(false);
   const { prefersReducedMotion, toggleReducedMotion } = useReducedMotion();
@@ -370,12 +374,26 @@ const AppContent: React.FC<AppContentProps> = ({
     [reviewPlyIndex, sessionState.moveHistory]
   );
 
+  // Whole-game analysis needs the engine to itself: only once the game is
+  // over, or in a game with no engine opponent.
+  const canAnalyzeGame =
+    sessionState.moveHistory.length > 0 &&
+    !isEngineTurn &&
+    !isEngineThinking &&
+    (sessionState.isGameOver || sessionState.mode === "human_vs_human");
+  const gameAnalysis = useGameAnalysis({
+    moveHistory: sessionState.moveHistory,
+    available: canAnalyzeGame,
+  });
+
   const evaluation = usePositionEvaluation({
     fen: reviewSnapshot
       ? reviewSnapshot.position.fen
       : sessionState.position.fen,
-    enabled: settings.showEvalBar,
-    paused: isEngineTurn || isEngineThinking,
+    enabled: settings.showEvalBar || settings.engineLines > 0,
+    paused:
+      isEngineTurn || isEngineThinking || gameAnalysis.status === "running",
+    multiPv: Math.max(1, settings.engineLines),
   });
 
   const openingClassification = useOpeningClassification({
@@ -732,7 +750,8 @@ const AppContent: React.FC<AppContentProps> = ({
     isResultModalOpen ||
     isRecoveryModalOpen ||
     isShortcutsModalOpen ||
-    isAboutModalOpen;
+    isAboutModalOpen ||
+    isTrainerOpen;
 
   const hasCriticalStatus =
     (gameStatus.isCheck &&
@@ -1029,7 +1048,21 @@ const AppContent: React.FC<AppContentProps> = ({
             onViewResult={() => setHasDismissedResultModal(false)}
             blindfold={blindfold.enabled}
             onToggleBlindfold={blindfold.toggle}
+            onOpenTraining={() => setIsTrainerOpen(true)}
           />
+
+          {settings.engineLines > 0 && (
+            <EngineLinesPanel
+              fen={
+                reviewSnapshot
+                  ? reviewSnapshot.position.fen
+                  : sessionState.position.fen
+              }
+              lines={evaluation.lines}
+              status={evaluation.status}
+              lineCount={settings.engineLines}
+            />
+          )}
 
           <MoveHistoryPanel
             moveHistory={sessionState.moveHistory}
@@ -1041,6 +1074,21 @@ const AppContent: React.FC<AppContentProps> = ({
             onJumpToLive={handleJumpToLive}
             opening={openingClassification.opening}
           />
+
+          {canAnalyzeGame && (
+            <GameAnalysisPanel
+              status={gameAnalysis.status}
+              analysed={gameAnalysis.analysed}
+              total={gameAnalysis.total}
+              report={gameAnalysis.report}
+              whiteName={sessionState.players.w.name}
+              blackName={sessionState.players.b.name}
+              activePlyIndex={reviewPlyIndex ?? undefined}
+              onStart={gameAnalysis.start}
+              onCancel={gameAnalysis.cancel}
+              onSelectPly={handleSelectHistoryPly}
+            />
+          )}
         </div>
 
         <NewGameModal
@@ -1166,6 +1214,11 @@ const AppContent: React.FC<AppContentProps> = ({
         <AboutModal
           isOpen={isAboutModalOpen}
           onClose={() => setIsAboutModalOpen(false)}
+        />
+
+        <CoordinateTrainerModal
+          isOpen={isTrainerOpen}
+          onClose={() => setIsTrainerOpen(false)}
         />
       </main>
     </div>

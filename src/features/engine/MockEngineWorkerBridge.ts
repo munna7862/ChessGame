@@ -123,6 +123,7 @@ export class MockEngineWorkerBridge implements EngineWorkerBridge {
       nps: info.nps,
       timeMs: info.timeMs,
       pv: info.pv ? [...info.pv] : undefined,
+      multipv: info.multipv,
     });
   }
 

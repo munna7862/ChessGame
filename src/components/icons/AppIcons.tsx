@@ -220,3 +220,11 @@ export const BoltIcon: React.FC<IconProps> = ({ size = 18, className }) => (
     <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" />
   </svg>
 );
+
+export const TargetIcon: React.FC<IconProps> = ({ size = 13, className }) => (
+  <svg {...baseSvgProps(size, className)}>
+    <circle cx="12" cy="12" r="9" />
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+  </svg>
+);
