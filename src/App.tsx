@@ -6,6 +6,7 @@ import React, {
   useRef,
 } from "react";
 import type { Color, Move } from "./domain/chess/types";
+import { createAdapterForFen } from "./domain/chess/adapters/variantAdapter";
 import type { CheckedPgnMoveNode } from "./domain/chess/pgnTree";
 import type { TimeProvider } from "./domain/clock/types";
 import { PersistenceService } from "./domain/persistence/PersistenceService";
@@ -53,10 +54,12 @@ import {
   annotationsByPly,
   sideLineSnapshot,
   sideLinePathNodes,
+  sideLineMoveLabel,
   useOpeningClassification,
   useBookMoves,
   type ResolvedNewGameSession,
   type NewGameConfigOptions,
+  type SideLineAnchor,
 } from "./features/game";
 import {
   SettingsProvider,
@@ -376,6 +379,8 @@ const AppContent: React.FC<AppContentProps> = ({
     readonly node: CheckedPgnMoveNode;
     readonly label: string;
   } | null>(null);
+  // Set while "Try a move" is on, keyed like the review.
+  const [exploreKey, setExploreKey] = useState<string | null>(null);
   const pgnAnnotations = sessionState.pgnAnnotations;
   const activeSideLine =
     sideLineView !== null &&
@@ -461,6 +466,7 @@ const AppContent: React.FC<AppContentProps> = ({
       setSideLineView(null);
       if (plyIndex >= moveCount - 1) {
         setHistoryReview(null);
+        setExploreKey(null);
         setAnnouncement("Showing the live position.");
         return;
       }
@@ -486,6 +492,7 @@ const AppContent: React.FC<AppContentProps> = ({
   const handleJumpToLive = useCallback(() => {
     setHistoryReview(null);
     setSideLineView(null);
+    setExploreKey(null);
     setAnnouncement("Showing the live position.");
   }, [setAnnouncement]);
 
@@ -498,6 +505,81 @@ const AppContent: React.FC<AppContentProps> = ({
     },
     [historyKey, handlePromotionCancel, clearSelection, setAnnouncement]
   );
+
+  // "Try a move": moves played on the board while reviewing go into the
+  // game's move tree as side lines. The live game is not touched.
+  const canExplore =
+    reviewSnapshot !== null && !isEngineThinking && !isEngineTurn;
+  const isExploring = canExplore && exploreKey === historyKey;
+  const exploreFen = reviewSnapshot?.position.fen ?? sessionState.position.fen;
+  const exploreGame = useMemo(
+    () => createAdapterForFen(exploreFen),
+    [exploreFen]
+  );
+  const exploreAnchor = useMemo<SideLineAnchor | null>(
+    () =>
+      activeSideLine !== null
+        ? { kind: "side", path: activeSideLine.path }
+        : reviewPlyIndex !== null
+          ? { kind: "main", ply: reviewPlyIndex }
+          : null,
+    [activeSideLine, reviewPlyIndex]
+  );
+
+  const handleExploreMove = useCallback(
+    (move: Move) => {
+      if (exploreAnchor === null) return;
+      const added = sessionController.addSideLineMove(exploreAnchor, {
+        from: move.from,
+        to: move.to,
+        ...(move.promotion ? { promotion: move.promotion } : {}),
+      });
+      if (!added.success) {
+        setAnnouncement(added.error.message);
+        return;
+      }
+      const target = added.data;
+      if (target.kind === "side") {
+        const label = sideLineMoveLabel(target.node, true);
+        setSideLineView({
+          key: historyKey,
+          path: target.path,
+          node: target.node,
+          label,
+        });
+        setAnnouncement(`Side line move ${label} added.`);
+        return;
+      }
+      setSideLineView(null);
+      if (target.ply >= moveCount - 1) {
+        setHistoryReview(null);
+        setExploreKey(null);
+        setAnnouncement("That is the game's move. Showing the live position.");
+      } else {
+        setHistoryReview({ key: historyKey, ply: target.ply });
+        setAnnouncement("That is the game's move.");
+      }
+    },
+    [exploreAnchor, sessionController, historyKey, moveCount, setAnnouncement]
+  );
+
+  const explore = useBoardInteraction({
+    game: exploreGame,
+    onMoveExecuted: handleExploreMove,
+    disabled: !isExploring,
+  });
+
+  const handleStartExplore = useCallback(() => {
+    setExploreKey(historyKey);
+    setAnnouncement(
+      "Play a move on the board to add it as a side line. The game is not changed."
+    );
+  }, [historyKey, setAnnouncement]);
+
+  const handleStopExplore = useCallback(() => {
+    setExploreKey(null);
+    explore.clearSelection(false);
+  }, [explore]);
 
   const handleExitSideLine = useCallback(() => {
     setSideLineView(null);
@@ -938,6 +1020,26 @@ const AppContent: React.FC<AppContentProps> = ({
                   data-testid="sideline-banner"
                 >
                   Side line: {activeSideLine.label}
+                  {canExplore && !isExploring && (
+                    <button
+                      type="button"
+                      className="history-review-indicator__live-btn"
+                      data-testid="btn-explore-side-line"
+                      onClick={handleStartExplore}
+                    >
+                      Try a move
+                    </button>
+                  )}
+                  {isExploring && (
+                    <button
+                      type="button"
+                      className="history-review-indicator__live-btn"
+                      data-testid="btn-stop-explore"
+                      onClick={handleStopExplore}
+                    >
+                      Stop trying moves
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="history-review-indicator__live-btn"
@@ -957,6 +1059,26 @@ const AppContent: React.FC<AppContentProps> = ({
                   {reviewPlyIndex === -1
                     ? "Reviewing start position"
                     : `Reviewing ply ${(reviewPlyIndex ?? 0) + 1} of ${moveCount}`}
+                  {canExplore && !isExploring && (
+                    <button
+                      type="button"
+                      className="history-review-indicator__live-btn"
+                      data-testid="btn-explore-side-line"
+                      onClick={handleStartExplore}
+                    >
+                      Try a move
+                    </button>
+                  )}
+                  {isExploring && (
+                    <button
+                      type="button"
+                      className="history-review-indicator__live-btn"
+                      data-testid="btn-stop-explore"
+                      onClick={handleStopExplore}
+                    >
+                      Stop trying moves
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="history-review-indicator__live-btn"
@@ -1050,18 +1172,48 @@ const AppContent: React.FC<AppContentProps> = ({
               className={blindfold.hidden ? "board--blindfold" : undefined}
               orientation={orientation}
               position={reviewSnapshot ? reviewSnapshot.position : position}
-              selectedSquare={reviewSnapshot ? null : selectedSquare}
-              focusedSquare={focusedSquare}
-              legalDestinations={reviewSnapshot ? null : legalDestinations}
+              selectedSquare={
+                isExploring
+                  ? explore.selectedSquare
+                  : reviewSnapshot
+                    ? null
+                    : selectedSquare
+              }
+              focusedSquare={
+                isExploring ? explore.focusedSquare : focusedSquare
+              }
+              legalDestinations={
+                isExploring
+                  ? explore.legalDestinations
+                  : reviewSnapshot
+                    ? null
+                    : legalDestinations
+              }
               lastMove={reviewSnapshot ? reviewSnapshot.lastMove : lastMove}
               checkSquare={
                 reviewSnapshot ? reviewSnapshot.checkSquare : checkSquare
               }
               isCheckmate={reviewSnapshot ? false : isCheckmate}
-              pendingPromotion={reviewSnapshot ? null : pendingPromotion}
-              onPromotionSelect={handlePromotionSelect}
-              onPromotionCancel={handlePromotionCancel}
-              onClearSelection={clearSelection}
+              pendingPromotion={
+                isExploring
+                  ? explore.pendingPromotion
+                  : reviewSnapshot
+                    ? null
+                    : pendingPromotion
+              }
+              onPromotionSelect={
+                isExploring
+                  ? explore.handlePromotionSelect
+                  : handlePromotionSelect
+              }
+              onPromotionCancel={
+                isExploring
+                  ? explore.handlePromotionCancel
+                  : handlePromotionCancel
+              }
+              onClearSelection={
+                isExploring ? explore.clearSelection : clearSelection
+              }
               announcement={announcement}
               theme={settings.boardTheme}
               pieceSet={settings.pieceSet}
@@ -1070,9 +1222,17 @@ const AppContent: React.FC<AppContentProps> = ({
               showLegalMoves={settings.showLegalMoves}
               showLastMove={settings.showLastMove}
               reducedMotion={settings.reducedMotion || prefersReducedMotion}
-              disabled={isGameOver || isInputDisabled || isReviewingHistory}
-              onSquareClick={handleSquareClick}
-              onPieceDrop={handlePieceDrop}
+              disabled={
+                isExploring
+                  ? false
+                  : isGameOver || isInputDisabled || isReviewingHistory
+              }
+              onSquareClick={
+                isExploring ? explore.handleSquareClick : handleSquareClick
+              }
+              onPieceDrop={
+                isExploring ? explore.handlePieceDrop : handlePieceDrop
+              }
             />
           </div>
 
