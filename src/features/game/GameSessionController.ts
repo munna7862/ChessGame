@@ -14,6 +14,7 @@ import {
   formatPgnGameTree,
   parsePgnGameTree,
   type CheckedPgnGameTree,
+  type CheckedPgnMoveNode,
   type PgnLine,
 } from "../../domain/chess/pgnTree";
 import type { ChessGame } from "../../domain/chess/ports";
@@ -21,6 +22,9 @@ import { createAdapterForFen } from "../../domain/chess/adapters/variantAdapter"
 import {
   addSideLineMove,
   deleteSideLineFrom,
+  MAX_MOVE_COMMENT_LENGTH,
+  normalizeMoveComment,
+  setMoveComment,
   nodeFromMove,
   treeForHistory,
   type SideLineAnchor,
@@ -796,6 +800,39 @@ export class GameSessionController implements IGameSessionController {
     this.pgnTree = edit.tree;
     this.notifyListeners();
     return ok(edit.target);
+  }
+
+  /**
+   * Sets the comment after a game move or a side-line move; an empty comment
+   * removes it. Returns the changed move.
+   */
+  public setMoveComment(
+    at: SideLineAnchor,
+    text: string
+  ): Result<CheckedPgnMoveNode, ChessDomainError> {
+    if (normalizeMoveComment(text).length > MAX_MOVE_COMMENT_LENGTH) {
+      return err(
+        createDomainError(
+          "INVALID_PGN",
+          `A comment can be at most ${MAX_MOVE_COMMENT_LENGTH} characters.`
+        )
+      );
+    }
+    const history = this.chessGame.getHistory();
+    const tree = treeForHistory(
+      history,
+      this.activePgnTree(history),
+      this.variant
+    );
+    const edit = setMoveComment(tree, at, text);
+    if (!edit) {
+      return err(
+        createDomainError("ILLEGAL_MOVE", "That move is not in the game.")
+      );
+    }
+    this.pgnTree = edit.tree;
+    this.notifyListeners();
+    return ok(edit.node);
   }
 
   public getLegalMoves(square?: Square): Move[] {

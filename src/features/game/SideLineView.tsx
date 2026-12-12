@@ -57,7 +57,12 @@ export const SideLineView: React.FC<SideLineViewProps> = ({
             {nags && <span className="side-line__nags">{nags}</span>}
           </button>
           {node.comment !== undefined && (
-            <span className="side-line__comment">{node.comment}</span>
+            <span
+              className="side-line__comment"
+              data-testid={`sideline-comment-${movePath}`}
+            >
+              {node.comment}
+            </span>
           )}
           {node.variations.map((variation, k) => (
             <SideLineView
