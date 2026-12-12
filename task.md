@@ -2,33 +2,35 @@
 
 ## Active Sprint
 
-**Phase 12 · Sprint 06: UI Studio Refresh Verification & Acceptance Gate**  
-Branch: `claude/p12-s06-ui-acceptance-gate` (claimed in coordination issue #69). Sprints 01–05 merged (part B in #72).
+**Phase 13 · Sprint 01: Opening Name & ECO Code (v1.1 backlog `BL-1102`)**  
+Branch: `claude/p13-s01-eco-opening-classifier` (claimed in coordination issue #69). Phase 12 complete; v1.1 backlog work started at the owner's direction.
 
 ---
 
 ## Sprint Tasks Breakdown
 
-- [x] **SM-1207**: [Scrum Master] Sync `main` (`46f7a9a`, after #72), claim P12-S06 in #69, branch `claude/p12-s06-ui-acceptance-gate`.
-- [x] **SDET-1213**: [SDET Architect] Author `docs/testing/test_cases_catalog_P12_S06.md` (`TC-P12S06-01` to `-04`, `E2E-01` to `-06`).
-- [x] **SDET-1214**: [SDET Architect] Playwright acceptance suite `tests/e2e/ui-studio-refresh-acceptance.spec.ts`: viewports, 4 UI themes, full journey, reduced motion + forced colors, network and heap budget.
-- [x] **SDET-1215**: [SDET Architect] Style invariants `src/theme/__tests__/phase12AcceptanceInvariants.test.ts`; re-run contrast, token and layout invariant suites.
-- [x] **SEC-1207**: [Security Officer] No product, IPC, capability, CSP or dependency changes; E2E-06 confirms every request stays same-origin during a Human vs Engine game.
-- [x] **PO-1207**: [Product Owner] Acceptance against the sprint criteria, recorded in the gate report.
-- [x] **DO-1207**: [DevOps Engineer] Gate report `docs/testing/ui_studio_refresh_gate_report_P12_S06.md`, PR record `docs/pull_requests/pr_P12_S06_ui_acceptance_gate.md`, push, open PR.
+- [x] **SM-1301**: [Scrum Master] Sync `main`, claim BL-1102 in #69, add `planning/sprints/P13-S01-eco-opening-classifier.md`.
+- [x] **CDA-1301**: [Chess Domain Architect] Classify by position (placement, side, castling) so transpositions match; walk back to the last named position.
+- [x] **SDET-1301**: [SDET Architect] Author `docs/testing/test_cases_catalog_P13_S01.md` (`TC-P13S01-01` to `-15`, `E2E-01` to `-02`).
+- [x] **DEV-1301**: [Dev Architect / Senior SDE] Generator script, `src/domain/openings/`, lazy table chunk, `useOpeningClassification`, history panel label, App wiring.
+- [x] **SEC-1301**: [Security Officer] Data is bundled and CC0; nothing fetched at runtime; no IPC, capability, CSP or dependency changes.
+- [x] **SDET-1302**: [SDET Architect] Local gates: format, lint, typecheck, `npm test`, build. E2E runs in CI.
+- [x] **PO-1301**: [Product Owner] Acceptance: correct names for standard lines, follows review, no label at the start, no layout overflow.
+- [x] **DO-1301**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S01_eco_opening_classifier.md`, push, open PR.
 
 ---
 
 ## Persona Handoff Status
 
 - **Current Persona:** DevOps Engineer
-- **Handoff Target:** CI + merge (`P12-S06`). Phase 12 plan complete after this merge; next work is the v1.1 backlog, pending owner priority.
+- **Handoff Target:** CI + merge (`P13-S01`), then the next v1.1 backlog item
 - **Sprint Status:** **READY FOR PR**
 
 ---
 
 ## Sprint Review Comments & Refinement Loop
 
-- `[SDET_ARCHITECT] -> [PRODUCT_OWNER]`: All local gates green; 0 skips, no relaxed assertions, no real-time sleeps. Playwright results from CI recorded in the gate report. Status: **APPROVED**.
-- `[SECURITY_OFFICER] -> [PRODUCT_OWNER]`: Test-only change; zero-telemetry invariant checked by E2E-06 (same-origin requests only). Sign-off: **APPROVED**.
-- `[PRODUCT_OWNER] -> [DEVOPS_ENGINEER]`: Phase 12 acceptance criteria met as recorded in the gate report; the heap check covers the page JS heap, not the whole Tauri process. Sign-off: **APPROVED**.
+- `[CHESS_DOMAIN_ARCHITECT] -> [SDET_ARCHITECT]`: En passant is left out of the key so names do not depend on how a FEN writer reports it; covered by TC-P13S01-01. Status: **APPROVED**.
+- `[DEV_ARCHITECT] -> [SDET_ARCHITECT]`: The 441 kB table is a lazy chunk; a failed load hides the label (TC-P13S01-13). Status: **APPROVED**.
+- `[SDET_ARCHITECT] -> [PRODUCT_OWNER]`: All local gates green; no skips, no real-time sleeps. Status: **APPROVED**.
+- `[PRODUCT_OWNER] -> [DEVOPS_ENGINEER]`: Label is informational only and never blocks play. Status: **APPROVED**.

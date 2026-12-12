@@ -43,6 +43,7 @@ import {
   FenModal,
   calculateMaterialAdvantage,
   derivePositionAtPly,
+  useOpeningClassification,
   type ResolvedNewGameSession,
   type NewGameConfigOptions,
 } from "./features/game";
@@ -373,6 +374,11 @@ const AppContent: React.FC<AppContentProps> = ({
       : sessionState.position.fen,
     enabled: settings.showEvalBar,
     paused: isEngineTurn || isEngineThinking,
+  });
+
+  const openingClassification = useOpeningClassification({
+    moveHistory: sessionState.moveHistory,
+    activePlyIndex: reviewPlyIndex ?? undefined,
   });
 
   const handleSelectHistoryPly = useCallback(
@@ -1020,6 +1026,7 @@ const AppContent: React.FC<AppContentProps> = ({
             activePlyIndex={reviewPlyIndex ?? undefined}
             onSelectMove={handleSelectHistoryPly}
             onJumpToLive={handleJumpToLive}
+            opening={openingClassification.opening}
           />
         </div>
 

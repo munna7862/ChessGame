@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef } from "react";
 import type { Move } from "../../domain/chess/types";
 import type { PieceSet } from "../../domain/persistence/schema";
+import type { OpeningInfo } from "../../domain/openings";
 import type { CapturedPieces, PlayerConfig } from "./types";
 import {
   groupMovesIntoPairs,
@@ -28,6 +29,8 @@ export interface MoveHistoryPanelProps {
   readonly onSelectMove?: ((plyIndex: number) => void) | undefined;
   /** Returns the board to the live, authoritative position. */
   readonly onJumpToLive?: (() => void) | undefined;
+  /** Opening of the displayed position, shown under the title when known. */
+  readonly opening?: OpeningInfo | null | undefined;
   readonly className?: string | undefined;
 }
 
@@ -39,6 +42,7 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
   activePlyIndex,
   onSelectMove,
   onJumpToLive,
+  opening = null,
   className = "",
 }) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -142,6 +146,29 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
             {totalMoves} {totalMoves === 1 ? "ply" : "plies"}
           </span>
         </div>
+
+        {opening && (
+          <p
+            className="move-history-panel__opening"
+            data-testid="opening-label"
+            data-eco={opening.eco}
+            title={`${opening.eco} ${opening.name}`}
+          >
+            <span
+              className="move-history-panel__opening-eco"
+              data-testid="opening-eco"
+            >
+              {opening.eco}
+            </span>
+            <span
+              className="move-history-panel__opening-name"
+              data-testid="opening-name"
+            >
+              <span className="move-history-panel__sr-only">Opening: </span>
+              {opening.name}
+            </span>
+          </p>
+        )}
 
         {onSelectMove && (
           <div
