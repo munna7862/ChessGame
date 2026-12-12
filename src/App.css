@@ -176,6 +176,36 @@
   white-space: nowrap;
 }
 
+.history-review-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-family: var(--font-mono);
+  color: var(--color-warning, #fbbf24);
+  background: var(--surface-pill, rgba(30, 41, 59, 0.55));
+  padding: 0.125rem 0.25rem 0.125rem 0.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-warning, #fbbf24);
+  white-space: nowrap;
+}
+
+.history-review-indicator__live-btn {
+  font: inherit;
+  font-weight: 600;
+  padding: 0 0.4rem;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: var(--color-warning, #fbbf24);
+  color: var(--surface-base, #0f172a);
+  cursor: pointer;
+}
+
+.history-review-indicator__live-btn:focus-visible {
+  outline: 2px solid var(--accent-primary, #38bdf8);
+  outline-offset: 1px;
+}
+
 .selected-square-indicator {
   font-size: 0.75rem;
   font-family: var(--font-mono);
