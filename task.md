@@ -2,35 +2,33 @@
 
 ## Active Sprint
 
-**Phase 13 · Sprint 06: Advantage Graph and Move Marks (v1.1 backlog `BL-1106`, part B)**  
-Branch: `claude/p13-s06-analysis-graph` (claimed in coordination issue #69). Builds on post-game analysis (`BL-1106` part A, #77). Coordinate training (#78) and blindfold mode (#79) are separate PRs.
+**Phase 13 · Sprint 09: PGN Variations, Comments and NAGs (v1.1 backlog `BL-1103`, part A)**  
+Branch: `claude/p13-s09-pgn-variations` (claimed in coordination issue #69, Claim 13). Domain only; part B shows variations in the move list.
 
 ---
 
 ## Sprint Tasks Breakdown
 
-- [x] **SM-1306**: [Scrum Master] Claim BL-1106 part B in #69, add `planning/sprints/P13-S06-analysis-graph.md`; open the PR only after #77 merges.
-- [x] **CDA-1306**: [Chess Domain Architect] Plot White's winning chances from the report, the right way round for either mover.
-- [x] **SDET-1311**: [SDET Architect] Author `docs/testing/test_cases_catalog_P13_S06.md` (`TC-P13S06-01` to `-12`, `E2E-01` to `-02`).
-- [x] **DEV-1306**: [Dev Architect / Senior SDE] `advantageSeries`, `AdvantageGraph`, `MoveHistoryPanel` marks, App wiring.
-- [x] **SEC-1306**: [Security Officer] UI only; no IPC, capability, CSP, network or dependency changes; nothing persisted.
-- [x] **SDET-1312**: [SDET Architect] Local gates: format, lint, typecheck, `npm test`, build. E2E runs in CI.
-- [x] **PO-1306**: [Product Owner] Acceptance: graph with markers and cursor, marks in the move list, both clear when the game changes, fits 1200×800.
-- [x] **DO-1306**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S06_analysis_graph.md`, push, open PR.
+- [x] **SM-1309**: [Scrum Master] Claim BL-1103 part A in #69, add `planning/sprints/P13-S09-pgn-variations.md`.
+- [x] **CDA-1309**: [Chess Domain Architect] Tree shape: comments before and after a move, NAGs, variations that replace the move they hang on.
+- [x] **SDET-1317**: [SDET Architect] Author `docs/testing/test_cases_catalog_P13_S09.md` (`TC-P13S09-01` to `-12`).
+- [x] **DEV-1309**: [Dev Architect / Senior SDE] `pgnTree.ts` parse, check, write; `formatPgnTagSection` shared with `formatPgn`.
+- [x] **SEC-1309**: [Security Officer] Pure domain code; no IPC, capability, CSP, network or dependency changes.
+- [x] **SDET-1318**: [SDET Architect] Local gates: format, lint, typecheck, `npm test`, build.
+- [x] **DO-1309**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S09_pgn_variations.md`, push, open PR.
 
 ---
 
 ## Persona Handoff Status
 
 - **Current Persona:** DevOps Engineer
-- **Handoff Target:** CI + merge (`P13-S06`)
+- **Handoff Target:** CI + merge (`P13-S09`)
 - **Sprint Status:** **READY FOR PR**
 
 ---
 
 ## Sprint Review Comments & Refinement Loop
 
-- `[CHESS_DOMAIN_ARCHITECT] -> [SDET_ARCHITECT]`: The graph is always from White's side; a Black-first game is covered by TC-P13S06-02. Status: **APPROVED**.
-- `[DEV_ARCHITECT] -> [SDET_ARCHITECT]`: Graph and marks come from the same report that the panel uses, so they go stale together; covered by TC-P13S06-12. Status: **APPROVED**.
-- `[SDET_ARCHITECT] -> [PRODUCT_OWNER]`: All local gates green; no skips, no real-time sleeps. Status: **APPROVED**.
-- `[PRODUCT_OWNER] -> [DEVOPS_ENGINEER]`: Marked moves stay keyboard reachable as buttons on the graph and in the move list. Status: **APPROVED**.
+- `[CHESS_DOMAIN_ARCHITECT] -> [SDET_ARCHITECT]`: Side lines are checked from the position before the move they replace; nested lines covered by TC-P13S09-05. Status: **APPROVED**.
+- `[DEV_ARCHITECT] -> [SDET_ARCHITECT]`: `formatPgn` output unchanged, guarded by TC-P13S09-11 and the existing PGN tests. Status: **APPROVED**.
+- `[SDET_ARCHITECT] -> [DEVOPS_ENGINEER]`: All local gates green; no skips, no real-time sleeps. Status: **APPROVED**.

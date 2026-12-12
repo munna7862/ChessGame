@@ -286,9 +286,13 @@ export interface FormatPgnOptions {
 }
 
 /**
- * Formats a move history and tag pairs into standard PGN text.
+ * Writes the tag-pair section of a PGN: the Seven Tag Roster in canonical
+ * order (defaults filled in), then any other tags, with `SetUp`/`FEN` added
+ * for a non-standard start. Returns the section and the result it records.
  */
-export function formatPgn(options: FormatPgnOptions = {}): string {
+export function formatPgnTagSection(
+  options: Pick<FormatPgnOptions, "tags" | "result" | "startingFen"> = {}
+): { readonly tagSection: string; readonly result: string } {
   const mergedTags: Record<string, string> = { ...DEFAULT_PGN_TAGS };
 
   // Apply custom tags
@@ -329,6 +333,15 @@ export function formatPgn(options: FormatPgnOptions = {}): string {
     }
   }
 
+  return { tagSection: tagLines.join("\n"), result };
+}
+
+/**
+ * Formats a move history and tag pairs into standard PGN text.
+ */
+export function formatPgn(options: FormatPgnOptions = {}): string {
+  const { tagSection, result } = formatPgnTagSection(options);
+
   // Extract move SAN strings
   const sanList: string[] = [];
   if (options.historySan) {
@@ -359,5 +372,5 @@ export function formatPgn(options: FormatPgnOptions = {}): string {
 
   const moveText = moveTokens.join(" ");
 
-  return `${tagLines.join("\n")}\n\n${moveText}\n`;
+  return `${tagSection}\n\n${moveText}\n`;
 }
