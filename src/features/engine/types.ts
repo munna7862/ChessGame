@@ -38,6 +38,8 @@ export interface EngineSearchOptions {
   readonly movetimeMs?: number | undefined;
   readonly skillLevel?: number | undefined;
   readonly sessionId?: string | undefined;
+  /** Number of lines to search (UCI MultiPV). Defaults to 1. */
+  readonly multiPv?: number | undefined;
 }
 
 /**
@@ -52,6 +54,8 @@ export interface EngineSearchInfo {
   readonly nps?: number | undefined;
   readonly timeMs?: number | undefined;
   readonly pv?: readonly string[] | undefined;
+  /** 1-based line number when several lines are searched (MultiPV). */
+  readonly multipv?: number | undefined;
 }
 
 /**
@@ -69,6 +73,9 @@ export interface EngineEvaluationResult {
 // ---------------------------------------------------------------------------
 // Worker Request & Response Zod Schemas
 // ---------------------------------------------------------------------------
+
+/** Most engine lines a single search may request. */
+export const MAX_MULTI_PV = 5;
 
 export const EngineWorkerRequestSchema = z.discriminatedUnion("type", [
   z.object({
@@ -99,6 +106,7 @@ export const EngineWorkerRequestSchema = z.discriminatedUnion("type", [
       depth: z.number().int().min(1).optional(),
       movetimeMs: z.number().int().min(1).optional(),
       skillLevel: z.number().int().min(0).max(20).optional(),
+      multiPv: z.number().int().min(1).max(MAX_MULTI_PV).optional(),
     }),
   }),
   z.object({
@@ -126,6 +134,7 @@ export const EngineWorkerResponseSchema = z.discriminatedUnion("type", [
     nps: z.number().int().min(0).optional(),
     timeMs: z.number().int().min(0).optional(),
     pv: z.array(z.string()).optional(),
+    multipv: z.number().int().min(1).optional(),
   }),
   z.object({
     type: z.literal("BEST_MOVE"),

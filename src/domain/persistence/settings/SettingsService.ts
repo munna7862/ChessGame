@@ -69,6 +69,7 @@ export class SettingsService {
       showLastMove:
         validPatch.showLastMove ?? this.currentSettings.showLastMove,
       showEvalBar: validPatch.showEvalBar ?? this.currentSettings.showEvalBar,
+      engineLines: validPatch.engineLines ?? this.currentSettings.engineLines,
       soundEnabled:
         validPatch.soundEnabled ?? this.currentSettings.soundEnabled,
       autoQueen: validPatch.autoQueen ?? this.currentSettings.autoQueen,

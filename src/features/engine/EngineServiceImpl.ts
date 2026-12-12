@@ -196,6 +196,7 @@ export class EngineServiceImpl implements EngineService {
           depth: options.depth,
           movetimeMs: options.movetimeMs,
           skillLevel: options.skillLevel,
+          multiPv: options.multiPv,
         },
       });
     });
@@ -380,6 +381,7 @@ export class EngineServiceImpl implements EngineService {
           nps: response.nps,
           timeMs: response.timeMs,
           pv: response.pv ? [...response.pv] : undefined,
+          multipv: response.multipv,
         };
 
         this.latestSearchInfo = info;
