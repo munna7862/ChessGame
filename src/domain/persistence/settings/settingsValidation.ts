@@ -121,6 +121,13 @@ export function sanitizeSettings(raw: unknown): PersistedSettings {
     ? showLastMoveParsed.data
     : defaults.showLastMove;
 
+  const showEvalBarParsed = PersistedSettingsSchema.shape.showEvalBar.safeParse(
+    record.showEvalBar
+  );
+  const showEvalBar = showEvalBarParsed.success
+    ? showEvalBarParsed.data
+    : defaults.showEvalBar;
+
   const soundEnabledParsed =
     PersistedSettingsSchema.shape.soundEnabled.safeParse(record.soundEnabled);
   const soundEnabled = soundEnabledParsed.success
@@ -161,6 +168,7 @@ export function sanitizeSettings(raw: unknown): PersistedSettings {
     coordinateStyle,
     showLegalMoves,
     showLastMove,
+    showEvalBar,
     soundEnabled,
     autoQueen,
     engineDifficulty,

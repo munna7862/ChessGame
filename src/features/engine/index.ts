@@ -10,3 +10,6 @@ export * from "./useEngineDifficulty";
 export * from "./useEngineOpponent";
 export * from "./engineDiagnostics";
 export * from "./EngineErrorBanner";
+export * from "./evaluationScore";
+export * from "./EvaluationBar";
+export * from "./usePositionEvaluation";

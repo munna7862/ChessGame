@@ -13,6 +13,7 @@ const baseSettings: PersistedSettings = {
   coordinateStyle: "inside",
   showLegalMoves: true,
   showLastMove: true,
+  showEvalBar: false,
   soundEnabled: true,
   autoQueen: false,
   engineDifficulty: 3,

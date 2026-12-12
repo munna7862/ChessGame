@@ -191,6 +191,76 @@ describe("StockfishWorkerBridge Integration Suite (TC-SF-06 to TC-SF-11)", () =>
     });
   });
 
+  it("TC-P12S05B-23: never credits a stopped search's late output to the search that replaced it", () => {
+    const receivedResponses: EngineWorkerResponse[] = [];
+    bridge.onMessage((res) => receivedResponses.push(res));
+    bridge.postMessage({ type: "INIT" });
+    mockWorker.emitMessage("uciok\nreadyok\n");
+
+    bridge.postMessage({
+      type: "SEARCH",
+      request: { searchToken: "tok-eval", fen: "8/8/8/8/8/8/8/K6k w - - 0 1" },
+    });
+    bridge.postMessage({ type: "STOP" });
+    bridge.postMessage({
+      type: "SEARCH",
+      request: {
+        searchToken: "tok-opponent",
+        fen: "8/8/8/8/8/8/8/K6k b - - 0 1",
+      },
+    });
+    receivedResponses.length = 0;
+
+    // The stopped search finishes streaming and answers first.
+    mockWorker.emitMessage("info depth 9 score cp 42 nodes 1000 pv a1b1\n");
+    mockWorker.emitMessage("bestmove a1b1\n");
+    expect(receivedResponses).toEqual([
+      { type: "BEST_MOVE", searchToken: "tok-eval", uciMove: "a1b1" },
+    ]);
+
+    // Then the replacement search streams and answers under its own token.
+    mockWorker.emitMessage("info depth 5 score cp -10 nodes 500 pv h1g1\n");
+    mockWorker.emitMessage("bestmove h1g1\n");
+    expect(receivedResponses).toContainEqual(
+      expect.objectContaining({
+        type: "SEARCH_INFO",
+        searchToken: "tok-opponent",
+        depth: 5,
+        scoreCp: -10,
+      })
+    );
+    expect(receivedResponses.at(-1)).toEqual({
+      type: "BEST_MOVE",
+      searchToken: "tok-opponent",
+      uciMove: "h1g1",
+    });
+  });
+
+  it("TC-P12S05B-24: a STOP with no running search does not swallow the next answer", () => {
+    const receivedResponses: EngineWorkerResponse[] = [];
+    bridge.onMessage((res) => receivedResponses.push(res));
+    bridge.postMessage({ type: "INIT" });
+    mockWorker.emitMessage("uciok\nreadyok\n");
+
+    bridge.postMessage({
+      type: "SEARCH",
+      request: { searchToken: "tok-1", fen: "8/8/8/8/8/8/8/K6k w - - 0 1" },
+    });
+    mockWorker.emitMessage("bestmove a1b1\n");
+    bridge.postMessage({ type: "STOP" });
+
+    bridge.postMessage({
+      type: "SEARCH",
+      request: { searchToken: "tok-2", fen: "8/8/8/8/8/8/8/K6k w - - 0 1" },
+    });
+    mockWorker.emitMessage("bestmove a1a2\n");
+    expect(receivedResponses.at(-1)).toEqual({
+      type: "BEST_MOVE",
+      searchToken: "tok-2",
+      uciMove: "a1a2",
+    });
+  });
+
   it("forwards SET_OPTION and NEW_GAME commands (TC-SF-09)", () => {
     bridge.postMessage({ type: "SET_OPTION", name: "Threads", value: 4 });
     expect(mockWorker.sentMessages).toContain("setoption name Threads value 4");
