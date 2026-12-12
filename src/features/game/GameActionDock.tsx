@@ -10,6 +10,7 @@ import {
   NewGameIcon,
   ResignIcon,
   RestartIcon,
+  TargetIcon,
   TrophyIcon,
   UndoIcon,
 } from "../../components/icons/AppIcons";
@@ -33,6 +34,8 @@ export interface GameActionDockProps {
   readonly onOpenFen: () => void;
   readonly onToggleMotion: () => void;
   readonly onViewResult?: (() => void) | undefined;
+  /** Opens coordinate training; the button is shown only when provided. */
+  readonly onOpenTraining?: (() => void) | undefined;
 }
 
 /**
@@ -57,6 +60,7 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
   onOpenFen,
   onToggleMotion,
   onViewResult,
+  onOpenTraining,
 }) => {
   return (
     <section
@@ -202,6 +206,18 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
           <MotionIcon size={13} />
           <span>Motion: {reducedMotion ? "Reduced" : "Standard"}</span>
         </button>
+        {onOpenTraining && (
+          <button
+            type="button"
+            className="btn-control game-action-dock__util-btn game-action-dock__util-btn--wide"
+            data-testid="btn-open-training"
+            onClick={onOpenTraining}
+            title="Practise finding squares by their coordinates"
+          >
+            <TargetIcon size={13} />
+            <span>Coordinate Training</span>
+          </button>
+        )}
       </div>
     </section>
   );
