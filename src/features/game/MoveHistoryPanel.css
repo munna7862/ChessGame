@@ -363,6 +363,15 @@
   color: var(--accent-primary, #38bdf8);
 }
 
+.move-cell__clock {
+  float: right;
+  margin-left: 0.5em;
+  font-size: 0.75rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted, #64748b);
+}
+
 .move-notes {
   padding: 2px 8px 4px 48px;
   font-size: 0.8rem;

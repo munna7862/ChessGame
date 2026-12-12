@@ -141,3 +141,24 @@ export function replacePgnCommentText(
   const joined = [words, commands].filter((part) => part.length > 0).join(" ");
   return joined.length > 0 ? joined : undefined;
 }
+
+const CLOCK = /\[%clk\s+(\d+):([0-5]\d):([0-5]\d)(\.\d+)?\s*\]/i;
+
+/**
+ * The time left on the mover's clock after the move, from a `[%clk H:MM:SS]`
+ * command, written as a chess clock shows it: `4:58`, `1:02:30`, `0:09.5`.
+ * Undefined when the comment has no clock time.
+ */
+export function pgnCommentClock(
+  comment: string | undefined
+): string | undefined {
+  if (comment === undefined) return undefined;
+  const m = CLOCK.exec(comment);
+  if (!m) return undefined;
+  const hours = Number(m[1]);
+  const minutes = Number(m[2]);
+  const seconds = `${m[3]!}${m[4] ?? ""}`;
+  return hours > 0
+    ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}`
+    : `${minutes}:${seconds}`;
+}

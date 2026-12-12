@@ -10,7 +10,10 @@ import {
 import { CapturedPiecesView } from "./CapturedPiecesView";
 import type { CheckedPgnMoveNode } from "../../domain/chess/pgnTree";
 import { nagText, type PlyAnnotation } from "./pgnAnnotations";
-import { pgnCommentText } from "../../domain/chess/pgnCommentCommands";
+import {
+  pgnCommentClock,
+  pgnCommentText,
+} from "../../domain/chess/pgnCommentCommands";
 import { SideLineView } from "./SideLineView";
 import "./MoveHistoryPanel.css";
 
@@ -108,6 +111,40 @@ function nagLabel(
   const nags =
     plyIndex === undefined ? undefined : annotations?.get(plyIndex)?.nags;
   return nags && nags.length > 0 ? ` ${nagText(nags)}` : "";
+}
+
+function moveClock(
+  annotations: ReadonlyMap<number, PlyAnnotation> | undefined,
+  plyIndex: number | undefined
+): string | undefined {
+  return plyIndex === undefined
+    ? undefined
+    : pgnCommentClock(annotations?.get(plyIndex)?.comment);
+}
+
+function renderClock(
+  annotations: ReadonlyMap<number, PlyAnnotation> | undefined,
+  plyIndex: number | undefined
+): React.ReactNode {
+  const clock = moveClock(annotations, plyIndex);
+  if (clock === undefined) return null;
+  return (
+    <span
+      className="move-cell__clock"
+      data-testid={`move-clock-${plyIndex}`}
+      aria-hidden="true"
+    >
+      {clock}
+    </span>
+  );
+}
+
+function clockLabel(
+  annotations: ReadonlyMap<number, PlyAnnotation> | undefined,
+  plyIndex: number | undefined
+): string {
+  const clock = moveClock(annotations, plyIndex);
+  return clock === undefined ? "" : `, ${clock} left`;
 }
 
 function markLabel(
@@ -524,11 +561,12 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
                         data-active={isWhiteActive}
                         aria-current={isWhiteActive ? "step" : undefined}
                         onClick={() => onSelectMove?.(pair.whitePlyIndex)}
-                        aria-label={`Move ${pair.moveNumber}, White, ${pair.white.san}${nagLabel(annotations, pair.whitePlyIndex)}${markLabel(moveMarks, pair.whitePlyIndex)}`}
+                        aria-label={`Move ${pair.moveNumber}, White, ${pair.white.san}${nagLabel(annotations, pair.whitePlyIndex)}${markLabel(moveMarks, pair.whitePlyIndex)}${clockLabel(annotations, pair.whitePlyIndex)}`}
                       >
                         {pair.white.san}
                         {renderNags(annotations, pair.whitePlyIndex)}
                         {renderMark(moveMarks, pair.whitePlyIndex)}
+                        {renderClock(annotations, pair.whitePlyIndex)}
                       </button>
 
                       {pair.black ? (
@@ -545,11 +583,12 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
                             pair.blackPlyIndex !== undefined &&
                             onSelectMove?.(pair.blackPlyIndex)
                           }
-                          aria-label={`Move ${pair.moveNumber}, Black, ${pair.black.san}${nagLabel(annotations, pair.blackPlyIndex)}${markLabel(moveMarks, pair.blackPlyIndex)}`}
+                          aria-label={`Move ${pair.moveNumber}, Black, ${pair.black.san}${nagLabel(annotations, pair.blackPlyIndex)}${markLabel(moveMarks, pair.blackPlyIndex)}${clockLabel(annotations, pair.blackPlyIndex)}`}
                         >
                           {pair.black.san}
                           {renderNags(annotations, pair.blackPlyIndex)}
                           {renderMark(moveMarks, pair.blackPlyIndex)}
+                          {renderClock(annotations, pair.blackPlyIndex)}
                         </button>
                       ) : (
                         <span
