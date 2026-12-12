@@ -29,7 +29,7 @@ No domain, persistence, engine, dependency, Tauri or workflow changes.
 - `npm run format:check`: PASS
 - `npm run lint`: PASS (0 errors, 0 warnings)
 - `npm run typecheck` and `tsc -p tsconfig.e2e.json`: PASS
-- `npm test`: PASS — 130 files / 1,058 tests on this branch (base 128 / 1,046), 0 skips
+- `npm test`: PASS — 134 files / 1,082 tests on this branch (base `main` after #70: 132 / 1,070), 0 skips
 - `npm run build`: PASS
 - `npm run test:e2e`: not run locally (Playwright browser download is blocked in this environment); `tests/e2e/board-annotations.spec.ts` runs in the CI `E2E Smoke Tests` job.
 
