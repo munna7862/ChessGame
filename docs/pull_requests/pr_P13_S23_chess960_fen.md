@@ -24,6 +24,6 @@ No dependency, Tauri, CSP or workflow changes.
 - `npm run format:check`: PASS
 - `npm run lint`: PASS
 - `npm run typecheck` and `tsc -p tsconfig.e2e.json`: PASS
-- `npm test`: PASS (184 files, 1,343 tests)
+- `npm test`: PASS (184 files, 1,349 tests)
 - `npm run build`: PASS
 - `npm run test:e2e`: runs in CI (`tests/e2e/chess960-fen.spec.ts`)
