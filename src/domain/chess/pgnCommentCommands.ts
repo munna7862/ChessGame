@@ -162,3 +162,35 @@ export function pgnCommentClock(
     ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}`
     : `${minutes}:${seconds}`;
 }
+
+/**
+ * An evaluation written in a PGN comment, from White's side: centipawns, or a
+ * forced mate in `moves` moves (positive when White mates, negative when
+ * Black does).
+ */
+export type PgnEval =
+  | { readonly kind: "cp"; readonly centipawns: number }
+  | { readonly kind: "mate"; readonly moves: number };
+
+const EVAL = /\[%eval\s+(#)?([+-]?\d+(?:\.\d+)?)(?:,\d+)?\s*\]/i;
+
+/**
+ * Reads the `[%eval 0.35]` or `[%eval #-3]` command that lichess and other
+ * tools write after each move. Undefined when the comment has none, or when a
+ * mate count does not say which side mates.
+ */
+export function pgnCommentEval(
+  comment: string | undefined
+): PgnEval | undefined {
+  if (comment === undefined) return undefined;
+  const m = EVAL.exec(comment);
+  if (!m) return undefined;
+  const value = Number(m[2]);
+  if (!Number.isFinite(value)) return undefined;
+  if (m[1] !== undefined) {
+    const moves = Math.trunc(value);
+    return moves === 0 ? undefined : { kind: "mate", moves };
+  }
+  const centipawns = Math.round(value * 100);
+  return { kind: "cp", centipawns: centipawns === 0 ? 0 : centipawns };
+}

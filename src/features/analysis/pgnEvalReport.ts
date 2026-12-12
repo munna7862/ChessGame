@@ -1,0 +1,57 @@
+import type { Move } from "../../domain/chess/types";
+import {
+  pgnCommentEval,
+  type PgnEval,
+} from "../../domain/chess/pgnCommentCommands";
+import type { EvaluationScore } from "../engine/evaluationScore";
+import { getTerminalScore } from "../engine/usePositionEvaluation";
+import {
+  buildGameAnalysis,
+  type GameAnalysisReport,
+  type PositionAnalysis,
+} from "./moveClassification";
+
+/** The part of a move-tree node the report reads. */
+export interface PgnEvalMove {
+  readonly san: string;
+  readonly comment?: string | undefined;
+}
+
+function toScore(value: PgnEval): EvaluationScore {
+  if (value.kind === "cp") {
+    return { kind: "cp", value: value.centipawns };
+  }
+  return {
+    kind: "mate",
+    winner: value.moves > 0 ? "w" : "b",
+    moves: Math.abs(value.moves),
+  };
+}
+
+/**
+ * Builds the game review from the `[%eval]` commands of an imported PGN, so
+ * no engine run is needed. Every move of `moveHistory` must match the tree's
+ * main line and carry an evaluation; a move that ends the game may go without
+ * one, as its result is known. The PGN has no evaluation before the first
+ * move, so the first move is judged against its own. Returns null when any
+ * evaluation is missing.
+ */
+export function pgnEvalReport(
+  moveHistory: readonly Move[],
+  mainLine: readonly PgnEvalMove[]
+): GameAnalysisReport | null {
+  if (moveHistory.length === 0 || mainLine.length < moveHistory.length) {
+    return null;
+  }
+  const after: PositionAnalysis[] = [];
+  for (let i = 0; i < moveHistory.length; i += 1) {
+    const move = moveHistory[i]!;
+    const node = mainLine[i]!;
+    if (node.san !== move.san) return null;
+    const written = pgnCommentEval(node.comment);
+    const score = written ? toScore(written) : getTerminalScore(move.afterFen);
+    if (score === null) return null;
+    after.push({ score });
+  }
+  return buildGameAnalysis(moveHistory, [after[0]!, ...after]);
+}
