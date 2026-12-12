@@ -2,36 +2,33 @@
 
 ## Active Sprint
 
-**Phase 12 · Sprint 05 (Part B): Optional Evaluation Bar**  
-Branch: `claude/p12-s05b-evaluation-bar` (claimed in coordination issue #69). Part A (annotations) merged in #71.
+**Phase 12 · Sprint 06: UI Studio Refresh Verification & Acceptance Gate**  
+Branch: `claude/p12-s06-ui-acceptance-gate` (claimed in coordination issue #69). Sprints 01–05 merged (part B in #72).
 
 ---
 
 ## Sprint Tasks Breakdown
 
-- [x] **SM-1206**: [Scrum Master] Sync `main` (`28a4403`, after #71), claim P12-S05 part B in #69, branch `claude/p12-s05b-evaluation-bar`.
-- [x] **CDA-1206**: [Chess Domain Architect] Scores normalized from side to move to White; checkmate/stalemate scored locally.
-- [x] **SDET-1211**: [SDET Architect] Author `docs/testing/test_cases_catalog_P12_S05B.md` (`TC-P12S05B-01` to `-24`, `E2E-01` to `-02`).
-- [x] **DEV-1209**: [Dev Architect / Senior SDE] `evaluationScore.ts`, `EvaluationBar`, `usePositionEvaluation`, `showEvalBar` setting and toggle, App wiring (`BL-1109`–`BL-1111`).
-- [x] **DEV-1210**: [Dev Architect / Senior SDE] Fix `StockfishWorkerBridge` crediting a stopped search's late output to the next search.
-- [x] **SEC-1206**: [Security Officer] Local worker only; no IPC, capability, CSP or network changes; setting is a validated boolean.
-- [x] **SDET-1212**: [SDET Architect] Local gates: format, lint, typecheck, `npm test`, build. E2E runs in CI (browser download blocked locally).
-- [x] **PO-1206**: [Product Owner] Acceptance: opt-in bar, smooth and accessible, never blocks the engine opponent, persists with backward-compatible default.
-- [x] **DO-1206**: [DevOps Engineer] PR record `docs/pull_requests/pr_P12_S05B_evaluation_bar.md`, push, open PR.
+- [x] **SM-1207**: [Scrum Master] Sync `main` (`46f7a9a`, after #72), claim P12-S06 in #69, branch `claude/p12-s06-ui-acceptance-gate`.
+- [x] **SDET-1213**: [SDET Architect] Author `docs/testing/test_cases_catalog_P12_S06.md` (`TC-P12S06-01` to `-04`, `E2E-01` to `-06`).
+- [x] **SDET-1214**: [SDET Architect] Playwright acceptance suite `tests/e2e/ui-studio-refresh-acceptance.spec.ts`: viewports, 4 UI themes, full journey, reduced motion + forced colors, network and heap budget.
+- [x] **SDET-1215**: [SDET Architect] Style invariants `src/theme/__tests__/phase12AcceptanceInvariants.test.ts`; re-run contrast, token and layout invariant suites.
+- [x] **SEC-1207**: [Security Officer] No product, IPC, capability, CSP or dependency changes; E2E-06 confirms every request stays same-origin during a Human vs Engine game.
+- [x] **PO-1207**: [Product Owner] Acceptance against the sprint criteria, recorded in the gate report.
+- [x] **DO-1207**: [DevOps Engineer] Gate report `docs/testing/ui_studio_refresh_gate_report_P12_S06.md`, PR record `docs/pull_requests/pr_P12_S06_ui_acceptance_gate.md`, push, open PR.
 
 ---
 
 ## Persona Handoff Status
 
 - **Current Persona:** DevOps Engineer
-- **Handoff Target:** CI + merge (`P12-S05` part B), then `P12-S06` verification and acceptance
+- **Handoff Target:** CI + merge (`P12-S06`). Phase 12 plan complete after this merge; next work is the v1.1 backlog, pending owner priority.
 - **Sprint Status:** **READY FOR PR**
 
 ---
 
 ## Sprint Review Comments & Refinement Loop
 
-- `[CHESS_DOMAIN_ARCHITECT] -> [SDET_ARCHITECT]`: Engine scores are side-to-move; the hook flips them for Black to move. Status: **APPROVED**.
-- `[DEV_ARCHITECT] -> [SDET_ARCHITECT]`: Opponent priority relies on synchronous `cancelSearch` in effect cleanup; covered by TC-P12S05B-13 and -19. Bridge race found in review and fixed with TC-P12S05B-23/24. Status: **APPROVED**.
-- `[SDET_ARCHITECT] -> [PRODUCT_OWNER]`: All local gates green; no skips, no real-time sleeps. Status: **APPROVED**.
-- `[PRODUCT_OWNER] -> [DEVOPS_ENGINEER]`: Off by default; with it off the board layout is unchanged (`display: contents` wrapper). Status: **APPROVED**.
+- `[SDET_ARCHITECT] -> [PRODUCT_OWNER]`: All local gates green; 0 skips, no relaxed assertions, no real-time sleeps. Playwright results from CI recorded in the gate report. Status: **APPROVED**.
+- `[SECURITY_OFFICER] -> [PRODUCT_OWNER]`: Test-only change; zero-telemetry invariant checked by E2E-06 (same-origin requests only). Sign-off: **APPROVED**.
+- `[PRODUCT_OWNER] -> [DEVOPS_ENGINEER]`: Phase 12 acceptance criteria met as recorded in the gate report; the heap check covers the page JS heap, not the whole Tauri process. Sign-off: **APPROVED**.
