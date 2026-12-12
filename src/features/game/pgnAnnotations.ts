@@ -3,7 +3,13 @@ import type {
   CheckedPgnGameTree,
   CheckedPgnLine,
   CheckedPgnMoveNode,
+  PgnGameTree,
+  PgnLine,
 } from "../../domain/chess/pgnTree";
+import {
+  pgnCommentText,
+  splitPgnComment,
+} from "../../domain/chess/pgnCommentCommands";
 import type { Square } from "../../domain/chess/types";
 import { findKingSquare, type HistoricalPlySnapshot } from "./moveHistoryUtils";
 
@@ -213,4 +219,39 @@ export function promoteSideLinePath(
   };
   const moves = promoteIn(tree.moves, Number(match[1]), segments);
   return moves ? { ...tree, moves } : null;
+}
+
+/**
+ * The line with every `[%…]` command (clock times, evaluations, arrows and
+ * highlights) left out of its comments, side lines included. Each comment
+ * keeps its own words; one left with none is dropped.
+ */
+export function plainPgnLine(line: PgnLine): PgnLine {
+  return line.map((node) => ({
+    ...node,
+    commentBefore: pgnCommentText(node.commentBefore),
+    comment: pgnCommentText(node.comment),
+    variations: node.variations.map(plainPgnLine),
+  }));
+}
+
+function hasCommand(comment: string | undefined): boolean {
+  return splitPgnComment(comment).commands.length > 0;
+}
+
+function lineHasCommands(line: PgnLine): boolean {
+  return line.some(
+    (node) =>
+      hasCommand(node.commentBefore) ||
+      hasCommand(node.comment) ||
+      node.variations.some(lineHasCommands)
+  );
+}
+
+/**
+ * Whether any comment of the game, side lines included, holds a `[%…]`
+ * command. Tags are not comments, so text in them does not count.
+ */
+export function pgnTreeHasCommands(tree: PgnGameTree): boolean {
+  return hasCommand(tree.gameComment) || lineHasCommands(tree.moves);
 }
