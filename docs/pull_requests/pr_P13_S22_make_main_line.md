@@ -15,6 +15,8 @@ After: "Make main line" on the side-line banner plays the shown line as the game
 
 How: `sideLineWholeLine` in `pgnAnnotations.ts`; `GameSessionController.promoteSideLine` checks the whole line on a separate board first, then undoes to the branch point and plays the line, and `followHistory` (Sprint 19) rebuilds the tree. A failure changes nothing.
 
+With the new button the side-line banner holds up to five buttons, so it now wraps inside the board column; before, it ran under the sidebar at 1200×800 and the sidebar covered “Delete from here” (caught by `delete-side-line.spec.ts` in CI).
+
 No dependency, Tauri, CSP or workflow changes.
 
 ---

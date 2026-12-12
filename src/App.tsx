@@ -1238,7 +1238,7 @@ const AppContent: React.FC<AppContentProps> = ({
             <div className="status-group">
               {activeSideLine !== null && (
                 <span
-                  className="history-review-indicator"
+                  className="history-review-indicator history-review-indicator--wrap"
                   data-testid="sideline-banner"
                 >
                   Side line: {activeSideLine.label}
