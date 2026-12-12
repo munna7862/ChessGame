@@ -3,7 +3,9 @@ import type {
   CheckedPgnGameTree,
   CheckedPgnLine,
   CheckedPgnMoveNode,
+  PgnLine,
 } from "../../domain/chess/pgnTree";
+import { pgnCommentText } from "../../domain/chess/pgnCommentCommands";
 import type { Square } from "../../domain/chess/types";
 import { findKingSquare, type HistoricalPlySnapshot } from "./moveHistoryUtils";
 
@@ -213,4 +215,18 @@ export function promoteSideLinePath(
   };
   const moves = promoteIn(tree.moves, Number(match[1]), segments);
   return moves ? { ...tree, moves } : null;
+}
+
+/**
+ * The line with every `[%…]` command (clock times, evaluations, arrows and
+ * highlights) left out of its comments, side lines included. Each comment
+ * keeps its own words; one left with none is dropped.
+ */
+export function plainPgnLine(line: PgnLine): PgnLine {
+  return line.map((node) => ({
+    ...node,
+    commentBefore: pgnCommentText(node.commentBefore),
+    comment: pgnCommentText(node.comment),
+    variations: node.variations.map(plainPgnLine),
+  }));
 }

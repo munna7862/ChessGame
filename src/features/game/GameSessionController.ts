@@ -19,6 +19,7 @@ import {
   parsePgnGameTree,
   type CheckedPgnGameTree,
   type CheckedPgnMoveNode,
+  type PgnGameTree,
   type PgnLine,
 } from "../../domain/chess/pgnTree";
 import type { ChessGame } from "../../domain/chess/ports";
@@ -37,7 +38,11 @@ import {
   type SideLineAnchor,
   type SideLineTarget,
 } from "./sideLineEditing";
-import { promoteSideLinePath, sideLinePathNodes } from "./pgnAnnotations";
+import {
+  plainPgnLine,
+  promoteSideLinePath,
+  sideLinePathNodes,
+} from "./pgnAnnotations";
 import type {
   Color,
   GameStatus,
@@ -638,6 +643,8 @@ export class GameSessionController implements IGameSessionController {
   /**
    * Exports the game as PGN. With `evaluations`, one per move played, each
    * main-line move's comment gets that evaluation as an `[%eval]` command.
+   * With `plainComments`, every `[%…]` command already in the comments is
+   * left out first, in side lines too; the comments keep their own words.
    */
   public exportPgn(
     tags?: Partial<PgnTags>,
@@ -645,26 +652,39 @@ export class GameSessionController implements IGameSessionController {
   ): string {
     const pgn = this.exportPgnText(tags);
     const evaluations = options?.evaluations;
-    if (
-      evaluations === undefined ||
-      evaluations.length !== this.chessGame.getHistory().length ||
-      evaluations.every((value) => value === undefined)
-    ) {
+    const writeEvals =
+      evaluations !== undefined &&
+      evaluations.length === this.chessGame.getHistory().length &&
+      evaluations.some((value) => value !== undefined);
+    // Only a PGN with a command in it has anything to leave out.
+    const stripCommands = options?.plainComments === true && pgn.includes("[%");
+    if (!writeEvals && !stripCommands) {
       return pgn;
     }
     const parsed = parsePgnGameTree(pgn);
-    if (!parsed.success || parsed.data.moves.length !== evaluations.length) {
+    if (!parsed.success) {
       return pgn;
     }
-    return formatPgnGameTree({
-      ...parsed.data,
-      moves: parsed.data.moves.map((node, i) => {
-        const value = evaluations[i];
-        return value === undefined
-          ? node
-          : { ...node, comment: withPgnEval(node.comment, value) };
-      }),
-    });
+    let tree: PgnGameTree = parsed.data;
+    if (stripCommands) {
+      tree = {
+        ...tree,
+        gameComment: pgnCommentText(tree.gameComment),
+        moves: plainPgnLine(tree.moves),
+      };
+    }
+    if (writeEvals && tree.moves.length === evaluations.length) {
+      tree = {
+        ...tree,
+        moves: tree.moves.map((node, i) => {
+          const value = evaluations[i];
+          return value === undefined
+            ? node
+            : { ...node, comment: withPgnEval(node.comment, value) };
+        }),
+      };
+    }
+    return formatPgnGameTree(tree);
   }
 
   private exportPgnText(tags?: Partial<PgnTags>): string {

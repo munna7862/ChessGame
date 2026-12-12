@@ -266,4 +266,9 @@ export interface IGameSessionController {
 export interface PgnExportOptions {
   /** One evaluation per move played, written as `[%eval]`; undefined skips a move. */
   readonly evaluations?: readonly (PgnEval | undefined)[] | undefined;
+  /**
+   * Leave every `[%…]` command out of the comments (clock times, evaluations,
+   * arrows), keeping their words. `evaluations` are still written after.
+   */
+  readonly plainComments?: boolean | undefined;
 }
