@@ -24,6 +24,8 @@ export interface PgnExportModalProps {
   readonly isGameOver: boolean;
   /** Engine evaluations after each move, from a game review; offers to write them in. */
   readonly evaluations?: readonly (PgnEval | undefined)[] | undefined;
+  /** Review marks as NAGs, one per move, from a game review; offers to write them in. */
+  readonly reviewMarks?: readonly (number | undefined)[] | undefined;
   readonly fileService?: PgnFileService | undefined;
 }
 
@@ -35,6 +37,7 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
   moveCount,
   isGameOver,
   evaluations,
+  reviewMarks,
   fileService: injectedFileService,
 }) => {
   const [defaultFileService] = useState(() => new PgnFileService());
@@ -50,6 +53,9 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
   const [includeEvals, setIncludeEvals] = useState<boolean>(false);
   const [plainComments, setPlainComments] = useState<boolean>(false);
   const [mainLineOnly, setMainLineOnly] = useState<boolean>(false);
+  const [includeMarks, setIncludeMarks] = useState<boolean>(false);
+  const canIncludeMarks =
+    reviewMarks !== undefined && reviewMarks.some((nag) => nag !== undefined);
   // The export options are for one opening of the dialog: closing it sets
   // them back off, so the next game starts from the full export.
   const [wasOpen, setWasOpen] = useState<boolean>(isOpen);
@@ -59,6 +65,7 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
       setIncludeEvals(false);
       setPlainComments(false);
       setMainLineOnly(false);
+      setIncludeMarks(false);
     }
   }
   const canIncludeEvals =
@@ -94,6 +101,7 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
       ...(includeEvals && canIncludeEvals ? { evaluations } : {}),
       ...(plainComments && withCommands ? { plainComments: true } : {}),
       ...(mainLineOnly && withSideLines ? { mainLineOnly: true } : {}),
+      ...(includeMarks && canIncludeMarks ? { reviewMarks } : {}),
     };
     return {
       formattedPgn:
@@ -113,6 +121,9 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
     evaluations,
     plainComments,
     mainLineOnly,
+    includeMarks,
+    canIncludeMarks,
+    reviewMarks,
   ]);
 
   // Focus trap & Escape to close
@@ -285,6 +296,20 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
                   onChange={(e) => setIncludeEvals(e.target.checked)}
                 />
                 <span>Include engine evaluations from the game review</span>
+              </label>
+            </div>
+          )}
+
+          {canIncludeMarks && (
+            <div className="pgn-options-group">
+              <label className="pgn-checkbox-label">
+                <input
+                  type="checkbox"
+                  data-testid="checkbox-export-review-marks"
+                  checked={includeMarks}
+                  onChange={(e) => setIncludeMarks(e.target.checked)}
+                />
+                <span>Include the review&apos;s marks (?!, ?, ??)</span>
               </label>
             </div>
           )}
