@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+} from "react";
 import type { Color, Move } from "./domain/chess/types";
 import type { TimeProvider } from "./domain/clock/types";
 import { PersistenceService } from "./domain/persistence/PersistenceService";
@@ -6,6 +12,8 @@ import { Header } from "./components/Header";
 import { AboutModal } from "./components/AboutModal";
 import { ConfirmationModal } from "./components/ConfirmationModal";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { ToastProvider } from "./components/Toast";
+import { useToast } from "./components/toastContext";
 import {
   Board,
   useBoardInteraction,
@@ -29,6 +37,7 @@ import {
   PgnExportModal,
   FenModal,
   calculateMaterialAdvantage,
+  derivePositionAtPly,
   type ResolvedNewGameSession,
   type NewGameConfigOptions,
 } from "./features/game";
@@ -57,6 +66,7 @@ const AppContent: React.FC<AppContentProps> = ({
   activePersistenceService,
 }) => {
   const { settings, setReducedMotion } = useSettings();
+  const { showToast } = useToast();
 
   const {
     sessionState,
@@ -320,17 +330,104 @@ const AppContent: React.FC<AppContentProps> = ({
     },
   });
 
+  // --- Move history review (read-only historical preview) ---
+  // The review is keyed to the exact history it was opened on. Any change to the
+  // authoritative history (new move, undo, import, reset) invalidates it, so the
+  // board deterministically returns to the live position.
+  const moveCount = sessionState.moveHistory.length;
+  const latestHistoryFen =
+    sessionState.moveHistory[moveCount - 1]?.afterFen ?? "";
+  const historyKey = `${sessionState.id}|${moveCount}|${latestHistoryFen}`;
+  const [historyReview, setHistoryReview] = useState<{
+    readonly key: string;
+    readonly ply: number;
+  } | null>(null);
+  const reviewPlyIndex =
+    historyReview !== null &&
+    historyReview.key === historyKey &&
+    historyReview.ply < moveCount - 1
+      ? historyReview.ply
+      : null;
+  const isReviewingHistory = reviewPlyIndex !== null;
+
+  const reviewSnapshot = useMemo(
+    () =>
+      reviewPlyIndex !== null
+        ? derivePositionAtPly(
+            sessionState.moveHistory,
+            undefined,
+            reviewPlyIndex
+          )
+        : null,
+    [reviewPlyIndex, sessionState.moveHistory]
+  );
+
+  const handleSelectHistoryPly = useCallback(
+    (plyIndex: number) => {
+      if (moveCount === 0) return;
+      handlePromotionCancel();
+      clearSelection(false);
+      if (plyIndex >= moveCount - 1) {
+        setHistoryReview(null);
+        setAnnouncement("Showing the live position.");
+        return;
+      }
+      const ply = Math.max(plyIndex, -1);
+      setHistoryReview({ key: historyKey, ply });
+      const move = ply >= 0 ? sessionState.moveHistory[ply] : undefined;
+      setAnnouncement(
+        move
+          ? `Reviewing ply ${ply + 1} of ${moveCount}: ${move.san}. Board is read-only.`
+          : "Reviewing the starting position. Board is read-only."
+      );
+    },
+    [
+      moveCount,
+      historyKey,
+      sessionState.moveHistory,
+      handlePromotionCancel,
+      clearSelection,
+      setAnnouncement,
+    ]
+  );
+
+  const handleJumpToLive = useCallback(() => {
+    setHistoryReview(null);
+    setAnnouncement("Showing the live position.");
+  }, [setAnnouncement]);
+
+  // When a new move lands (e.g. the engine replies) while the user is reviewing,
+  // the review is dropped automatically; tell the user why the board changed.
+  const activeReviewRef = useRef<{ key: string; ply: number } | null>(null);
+  const prevHistoryRef = useRef<{ key: string; count: number }>({
+    key: historyKey,
+    count: moveCount,
+  });
+  useEffect(() => {
+    const prev = prevHistoryRef.current;
+    prevHistoryRef.current = { key: historyKey, count: moveCount };
+    if (prev.key === historyKey) return;
+    const active = activeReviewRef.current;
+    if (active && active.key === prev.key && moveCount > prev.count) {
+      setAnnouncement("A new move was played. Returned to the live position.");
+      showToast("New move played. Back to the live position.", {
+        variant: "info",
+      });
+    }
+  }, [historyKey, moveCount, setAnnouncement, showToast]);
+  useEffect(() => {
+    activeReviewRef.current = historyReview;
+  }, [historyReview]);
+
   const position = sessionState.position;
   const isResultModalOpen = sessionState.isGameOver && !hasDismissedResultModal;
 
   const toggleOrientation = () => {
-    setOrientation((prev) => {
-      const next = prev === "w" ? "b" : "w";
-      setAnnouncement(
-        `Board flipped to ${next === "w" ? "White" : "Black"} perspective.`
-      );
-      return next;
-    });
+    const next: BoardOrientation = orientation === "w" ? "b" : "w";
+    const perspective = next === "w" ? "White" : "Black";
+    setOrientation(next);
+    setAnnouncement(`Board flipped to ${perspective} perspective.`);
+    showToast(`Board flipped to ${perspective}`, { variant: "info" });
   };
 
   const handleOpenNewGame = () => {
@@ -373,9 +470,11 @@ const AppContent: React.FC<AppContentProps> = ({
         setIsResignModalOpen(false);
         setHasDismissedResultModal(false);
         setAnnouncement("Position loaded from FEN.");
+        showToast("Position loaded");
       }
     },
     [
+      showToast,
       cancelThinking,
       loadFen,
       handlePromotionCancel,
@@ -532,9 +631,11 @@ const AppContent: React.FC<AppContentProps> = ({
         setAnnouncement(
           `Game imported: ${res.data.whiteName} vs ${res.data.blackName} (${res.data.moveCount} plies).`
         );
+        showToast("PGN game imported");
       }
     },
     [
+      showToast,
       cancelThinking,
       importPgnGame,
       handlePromotionCancel,
@@ -718,7 +819,26 @@ const AppContent: React.FC<AppContentProps> = ({
             </div>
 
             <div className="status-group">
-              {lastMove && (
+              {isReviewingHistory && (
+                <span
+                  className="history-review-indicator"
+                  data-testid="history-review-banner"
+                >
+                  {reviewPlyIndex === -1
+                    ? "Reviewing start position"
+                    : `Reviewing ply ${(reviewPlyIndex ?? 0) + 1} of ${moveCount}`}
+                  <button
+                    type="button"
+                    className="history-review-indicator__live-btn"
+                    data-testid="btn-jump-to-live"
+                    onClick={handleJumpToLive}
+                  >
+                    Jump to Live
+                  </button>
+                </span>
+              )}
+
+              {!isReviewingHistory && lastMove && (
                 <span
                   className="last-move-indicator"
                   data-testid="last-move-indicator"
@@ -728,7 +848,7 @@ const AppContent: React.FC<AppContentProps> = ({
                 </span>
               )}
 
-              {selectedSquare && (
+              {!isReviewingHistory && selectedSquare && (
                 <span
                   className="selected-square-indicator"
                   data-testid="selected-square-indicator"
@@ -775,14 +895,16 @@ const AppContent: React.FC<AppContentProps> = ({
           <Board
             id="main-chessboard"
             orientation={orientation}
-            position={position}
-            selectedSquare={selectedSquare}
+            position={reviewSnapshot ? reviewSnapshot.position : position}
+            selectedSquare={reviewSnapshot ? null : selectedSquare}
             focusedSquare={focusedSquare}
-            legalDestinations={legalDestinations}
-            lastMove={lastMove}
-            checkSquare={checkSquare}
-            isCheckmate={isCheckmate}
-            pendingPromotion={pendingPromotion}
+            legalDestinations={reviewSnapshot ? null : legalDestinations}
+            lastMove={reviewSnapshot ? reviewSnapshot.lastMove : lastMove}
+            checkSquare={
+              reviewSnapshot ? reviewSnapshot.checkSquare : checkSquare
+            }
+            isCheckmate={reviewSnapshot ? false : isCheckmate}
+            pendingPromotion={reviewSnapshot ? null : pendingPromotion}
             onPromotionSelect={handlePromotionSelect}
             onPromotionCancel={handlePromotionCancel}
             onClearSelection={clearSelection}
@@ -794,7 +916,7 @@ const AppContent: React.FC<AppContentProps> = ({
             showLegalMoves={settings.showLegalMoves}
             showLastMove={settings.showLastMove}
             reducedMotion={settings.reducedMotion || prefersReducedMotion}
-            disabled={isGameOver || isInputDisabled}
+            disabled={isGameOver || isInputDisabled || isReviewingHistory}
             onSquareClick={handleSquareClick}
             onPieceDrop={handlePieceDrop}
           />
@@ -866,6 +988,9 @@ const AppContent: React.FC<AppContentProps> = ({
             capturedPieces={sessionState.capturedPieces}
             pieceSet={settings.pieceSet}
             players={sessionState.players}
+            activePlyIndex={reviewPlyIndex ?? undefined}
+            onSelectMove={handleSelectHistoryPly}
+            onJumpToLive={handleJumpToLive}
           />
         </div>
 
@@ -998,6 +1123,15 @@ const AppContent: React.FC<AppContentProps> = ({
   );
 };
 
+const ToastedAppContent: React.FC<AppContentProps> = (props) => {
+  const { settings } = useSettings();
+  return (
+    <ToastProvider reducedMotion={settings.reducedMotion}>
+      <AppContent {...props} />
+    </ToastProvider>
+  );
+};
+
 export const App: React.FC<AppProps> = ({
   timeProvider,
   persistenceService,
@@ -1013,7 +1147,7 @@ export const App: React.FC<AppProps> = ({
         persistenceService={activePersistenceService}
         service={settingsService}
       >
-        <AppContent
+        <ToastedAppContent
           timeProvider={timeProvider}
           activePersistenceService={activePersistenceService}
         />

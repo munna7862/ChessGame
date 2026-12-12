@@ -1,4 +1,13 @@
-import type { Move, PieceType } from "../../domain/chess/types";
+import type {
+  Color,
+  Move,
+  PieceType,
+  Position,
+  Square,
+} from "../../domain/chess/types";
+import { SQUARES } from "../../domain/chess/types";
+import { FEN_START_POSITION } from "../../domain/chess/fen";
+import { createChessAdapter } from "../../domain/chess/adapters/chessJsAdapter";
 import type { CapturedPieces } from "./types";
 
 export const PIECE_VALUES: Record<PieceType, number> = Object.freeze({
@@ -116,4 +125,87 @@ export function groupMovesIntoPairs(history: readonly Move[]): MovePair[] {
   }
 
   return pairs;
+}
+
+/**
+ * Read-only snapshot of the board at a historical ply, used for move review.
+ */
+export interface HistoricalPlySnapshot {
+  /** Ply index the snapshot represents (-1 = initial position before any move). */
+  readonly plyIndex: number;
+  /** Immutable position reconstructed through the domain chess adapter. */
+  readonly position: Position;
+  /** The move that produced this position, or null for the initial position. */
+  readonly lastMove: {
+    readonly from: Square;
+    readonly to: Square;
+    readonly isCapture: boolean;
+    readonly san: string;
+  } | null;
+  /** Square of the side-to-move king when it is in check, otherwise null. */
+  readonly checkSquare: Square | null;
+}
+
+/**
+ * Clamps a requested review ply into the valid range [-1, moveHistory.length - 1].
+ */
+export function clampPlyIndex(
+  moveHistory: readonly Move[],
+  plyIndex: number
+): number {
+  if (!Number.isFinite(plyIndex)) return moveHistory.length - 1;
+  const truncated = Math.trunc(plyIndex);
+  return Math.min(Math.max(truncated, -1), moveHistory.length - 1);
+}
+
+function findKingSquare(position: Position, color: Color): Square | null {
+  for (let rank = 0; rank < 8; rank++) {
+    const row = position.board[rank];
+    if (!row) continue;
+    for (let file = 0; file < 8; file++) {
+      const piece = row[file];
+      if (piece && piece.type === "k" && piece.color === color) {
+        return SQUARES[rank * 8 + file] ?? null;
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Reconstructs a read-only position (plus last-move highlight) for any historical ply
+ * without touching the live GameSessionController.
+ *
+ * - `plyIndex = -1` yields the game's starting position (custom FEN games included).
+ * - Out-of-range indices are clamped to the nearest valid ply.
+ * - The position is parsed by the domain chess adapter, so no chess rules live in the UI.
+ */
+export function derivePositionAtPly(
+  moveHistory: readonly Move[],
+  initialFen: string | undefined,
+  plyIndex: number
+): HistoricalPlySnapshot {
+  const ply = clampPlyIndex(moveHistory, plyIndex);
+  const move = ply >= 0 ? moveHistory[ply] : undefined;
+  const startFen =
+    moveHistory[0]?.beforeFen ?? initialFen?.trim() ?? FEN_START_POSITION;
+  const fen = move ? move.afterFen : startFen || FEN_START_POSITION;
+
+  const position = createChessAdapter(fen).getPosition();
+
+  return {
+    plyIndex: move ? ply : -1,
+    position,
+    lastMove: move
+      ? {
+          from: move.from,
+          to: move.to,
+          isCapture: Boolean(move.captured || move.isEnPassant),
+          san: move.san,
+        }
+      : null,
+    checkSquare: position.isCheck
+      ? findKingSquare(position, position.turn)
+      : null,
+  };
 }

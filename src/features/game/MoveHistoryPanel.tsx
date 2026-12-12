@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import type { Move } from "../../domain/chess/types";
 import type { PieceSet } from "../../domain/persistence/schema";
 import type { CapturedPieces, PlayerConfig } from "./types";
@@ -19,8 +19,15 @@ export interface MoveHistoryPanelProps {
         readonly b: PlayerConfig;
       }
     | undefined;
+  /**
+   * Ply currently previewed on the board while reviewing history.
+   * `undefined` means the live position; `-1` means the starting position.
+   */
   readonly activePlyIndex?: number | undefined;
+  /** Requests a historical preview of the given ply (-1 = starting position). */
   readonly onSelectMove?: ((plyIndex: number) => void) | undefined;
+  /** Returns the board to the live, authoritative position. */
+  readonly onJumpToLive?: (() => void) | undefined;
   readonly className?: string | undefined;
 }
 
@@ -31,6 +38,7 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
   players,
   activePlyIndex,
   onSelectMove,
+  onJumpToLive,
   className = "",
 }) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -39,6 +47,58 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
   const movePairs = groupMovesIntoPairs(moveHistory);
   const totalMoves = moveHistory.length;
   const currentPly = activePlyIndex ?? (totalMoves > 0 ? totalMoves - 1 : -1);
+  const isReviewing = activePlyIndex !== undefined;
+  const canNavigate = Boolean(onSelectMove) && totalMoves > 0;
+  const canGoBack = canNavigate && currentPly > -1;
+  const canGoForward = canNavigate && isReviewing;
+
+  const goToPly = useCallback(
+    (targetPly: number) => {
+      if (!onSelectMove || totalMoves === 0) return;
+      if (targetPly >= totalMoves - 1) {
+        if (onJumpToLive) {
+          onJumpToLive();
+        } else {
+          onSelectMove(totalMoves - 1);
+        }
+        return;
+      }
+      onSelectMove(Math.max(targetPly, -1));
+    },
+    [onSelectMove, onJumpToLive, totalMoves]
+  );
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (!canNavigate) return;
+    const target = event.target as HTMLElement;
+    if (
+      target.tagName === "INPUT" ||
+      target.tagName === "TEXTAREA" ||
+      target.isContentEditable
+    ) {
+      return;
+    }
+    switch (event.key) {
+      case "ArrowLeft":
+        event.preventDefault();
+        if (canGoBack) goToPly(currentPly - 1);
+        break;
+      case "ArrowRight":
+        event.preventDefault();
+        if (canGoForward) goToPly(currentPly + 1);
+        break;
+      case "Home":
+        event.preventDefault();
+        if (canGoBack) goToPly(-1);
+        break;
+      case "End":
+        event.preventDefault();
+        if (canGoForward) goToPly(totalMoves - 1);
+        break;
+      default:
+        break;
+    }
+  };
 
   const materialBalance = capturedPieces
     ? calculateMaterialAdvantage(capturedPieces)
@@ -69,6 +129,8 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
       data-testid="move-history-panel"
       role="region"
       aria-label="Move history and game review"
+      data-reviewing={isReviewing}
+      onKeyDown={handleKeyDown}
     >
       <div className="move-history-panel__header">
         <div className="move-history-panel__title-row">
@@ -80,6 +142,60 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
             {totalMoves} {totalMoves === 1 ? "ply" : "plies"}
           </span>
         </div>
+
+        {onSelectMove && (
+          <div
+            className="move-history-panel__transport"
+            role="toolbar"
+            aria-label="Move review controls"
+            data-testid="move-history-transport"
+          >
+            <button
+              type="button"
+              className="move-history-panel__transport-btn"
+              data-testid="history-btn-start"
+              aria-label="Go to starting position"
+              title="Start (Home)"
+              disabled={!canGoBack}
+              onClick={() => goToPly(-1)}
+            >
+              |&lt;
+            </button>
+            <button
+              type="button"
+              className="move-history-panel__transport-btn"
+              data-testid="history-btn-prev"
+              aria-label="Previous move"
+              title="Previous (Left arrow)"
+              disabled={!canGoBack}
+              onClick={() => goToPly(currentPly - 1)}
+            >
+              &lt;
+            </button>
+            <button
+              type="button"
+              className="move-history-panel__transport-btn"
+              data-testid="history-btn-next"
+              aria-label="Next move"
+              title="Next (Right arrow)"
+              disabled={!canGoForward}
+              onClick={() => goToPly(currentPly + 1)}
+            >
+              &gt;
+            </button>
+            <button
+              type="button"
+              className="move-history-panel__transport-btn"
+              data-testid="history-btn-live"
+              aria-label="Jump to live position"
+              title="Live (End)"
+              disabled={!canGoForward}
+              onClick={() => goToPly(totalMoves - 1)}
+            >
+              &gt;|
+            </button>
+          </div>
+        )}
 
         {capturedPieces && (
           <div
@@ -188,6 +304,7 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
                       data-testid={`move-cell-${pair.whitePlyIndex}`}
                       data-ply={pair.whitePlyIndex}
                       data-active={isWhiteActive}
+                      aria-current={isWhiteActive ? "step" : undefined}
                       onClick={() => onSelectMove?.(pair.whitePlyIndex)}
                       aria-label={`Move ${pair.moveNumber}, White, ${pair.white.san}`}
                     >
@@ -203,6 +320,7 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
                         data-testid={`move-cell-${pair.blackPlyIndex}`}
                         data-ply={pair.blackPlyIndex}
                         data-active={isBlackActive}
+                        aria-current={isBlackActive ? "step" : undefined}
                         onClick={() =>
                           pair.blackPlyIndex !== undefined &&
                           onSelectMove?.(pair.blackPlyIndex)

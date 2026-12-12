@@ -3,6 +3,7 @@ import { useFocusTrap } from "../../hooks/useFocusTrap";
 import { validateFen } from "../../domain/chess/fen";
 import { FenFileService } from "../../domain/persistence/FenFileService";
 import { STANDARD_FEN_PRESETS } from "./fenPresets";
+import { useToast } from "../../components/toastContext";
 import "./FenModal.css";
 
 export interface FenModalProps {
@@ -31,6 +32,7 @@ const FenModalContent: React.FC<FenModalContentProps> = ({
 }) => {
   const [defaultFileService] = useState(() => new FenFileService());
   const fileService = injectedFileService ?? defaultFileService;
+  const { showToast } = useToast();
 
   const [inputFen, setInputFen] = useState<string>(currentFen);
   const [copyCurrentFeedback, setCopyCurrentFeedback] =
@@ -84,8 +86,9 @@ const FenModalContent: React.FC<FenModalContentProps> = ({
     if (success) {
       setCopyCurrentFeedback(true);
       setTimeout(() => setCopyCurrentFeedback(false), 2000);
+      showToast("FEN copied to clipboard");
     }
-  }, [fileService, currentFen]);
+  }, [fileService, currentFen, showToast]);
 
   const handleCopyInputFen = useCallback(async () => {
     if (!inputFen.trim()) return;
@@ -93,8 +96,9 @@ const FenModalContent: React.FC<FenModalContentProps> = ({
     if (success) {
       setCopyInputFeedback(true);
       setTimeout(() => setCopyInputFeedback(false), 2000);
+      showToast("FEN copied to clipboard");
     }
-  }, [fileService, inputFen]);
+  }, [fileService, inputFen, showToast]);
 
   const handlePasteFromClipboard = useCallback(async () => {
     const text = await fileService.readFromClipboard();
@@ -115,8 +119,9 @@ const FenModalContent: React.FC<FenModalContentProps> = ({
     if (success) {
       setDownloadFeedback(true);
       setTimeout(() => setDownloadFeedback(false), 2000);
+      showToast("FEN file saved");
     }
-  }, [fileService, validation.isValid, inputFen]);
+  }, [fileService, validation.isValid, inputFen, showToast]);
 
   const handleSelectPreset = (fen: string) => {
     setInputFen(fen);
