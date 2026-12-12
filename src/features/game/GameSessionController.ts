@@ -12,6 +12,7 @@ import {
   type Result,
 } from "../../domain/chess/errors";
 import { parsePgn, parsePgnTags, type PgnTags } from "../../domain/chess/pgn";
+import { pgnCommentText } from "../../domain/chess/pgnCommentCommands";
 import {
   checkPgnTree,
   formatPgnGameTree,
@@ -36,7 +37,7 @@ import {
   type SideLineAnchor,
   type SideLineTarget,
 } from "./sideLineEditing";
-import { sideLinePathNodes, sideLineWholeLine } from "./pgnAnnotations";
+import { promoteSideLinePath, sideLinePathNodes } from "./pgnAnnotations";
 import type {
   Color,
   GameStatus,
@@ -198,6 +199,15 @@ function generateSessionId(): string {
  * Authoritative controller managing the lifecycle, moves, status, and state distribution
  * of an active chess game session.
  */
+/**
+ * How long a comment's own words are. PGN commands such as `[%clk]`, `[%eval]`
+ * or `[%cal]` that an imported comment carries are not counted, because the
+ * player cannot see or edit them.
+ */
+function visibleCommentLength(comment: string): number {
+  return (pgnCommentText(normalizeMoveComment(comment)) ?? "").length;
+}
+
 export class GameSessionController implements IGameSessionController {
   private chessGame: ChessGame;
   private variant: GameVariant;
@@ -812,9 +822,13 @@ export class GameSessionController implements IGameSessionController {
     const history = this.chessGame.getHistory();
     const tree = this.activePgnTree(history);
     const shown = tree ? sideLinePathNodes(tree, path) : null;
-    const line = tree ? sideLineWholeLine(tree, path) : null;
+    // Promote by the exact branch at every level, so comments, marks and the
+    // other side lines stay where they were, even when two lines start with
+    // the same move.
+    const promotedTree = tree ? promoteSideLinePath(tree, path) : null;
+    const line = promotedTree?.moves;
     const startFen = history[0]?.beforeFen;
-    if (!tree || !shown || !line || startFen === undefined) {
+    if (!tree || !shown || !promotedTree || !line || startFen === undefined) {
       return err(
         createDomainError(
           "ILLEGAL_MOVE",
@@ -874,7 +888,7 @@ export class GameSessionController implements IGameSessionController {
     for (const input of inputs.slice(shared)) {
       this.chessGame.makeMove(input);
     }
-    this.pgnTree = followHistory(tree, this.chessGame.getHistory());
+    this.pgnTree = promotedTree;
     this.notifyListeners();
     return ok(shown.length - 1);
   }
@@ -910,7 +924,7 @@ export class GameSessionController implements IGameSessionController {
     at: SideLineAnchor,
     text: string
   ): Result<CheckedPgnMoveNode, ChessDomainError> {
-    if (normalizeMoveComment(text).length > MAX_MOVE_COMMENT_LENGTH) {
+    if (visibleCommentLength(text) > MAX_MOVE_COMMENT_LENGTH) {
       return err(
         createDomainError(
           "INVALID_PGN",
@@ -943,9 +957,7 @@ export class GameSessionController implements IGameSessionController {
     at: SideLineAnchor,
     annotation: { readonly comment: string; readonly mark: MoveMarkNag | null }
   ): Result<CheckedPgnMoveNode, ChessDomainError> {
-    if (
-      normalizeMoveComment(annotation.comment).length > MAX_MOVE_COMMENT_LENGTH
-    ) {
+    if (visibleCommentLength(annotation.comment) > MAX_MOVE_COMMENT_LENGTH) {
       return err(
         createDomainError(
           "INVALID_PGN",
