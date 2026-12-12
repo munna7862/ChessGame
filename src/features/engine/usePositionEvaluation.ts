@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { createChessAdapter } from "../../domain/chess/adapters/chessJsAdapter";
+import { createAdapterForFen } from "../../domain/chess/adapters/variantAdapter";
 import type { EngineSearchInfo, EngineService } from "./types";
 import { EngineSearchCancelledError, MAX_MULTI_PV } from "./types";
 import {
@@ -98,7 +98,7 @@ function mergeLine(
  */
 export function getTerminalScore(fen: string): EvaluationScore | null {
   try {
-    const adapter = createChessAdapter(fen);
+    const adapter = createAdapterForFen(fen);
     if (adapter.getLegalMoves().length > 0) {
       return null;
     }

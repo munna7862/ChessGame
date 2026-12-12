@@ -94,6 +94,10 @@ export function chess960IdFromBackRank(backRank: string): number | null {
   return null;
 }
 
+/** Rule sets a game can be played under. */
+export const CHESS_VARIANTS = ["standard", "chess960"] as const;
+export type ChessVariant = (typeof CHESS_VARIANTS)[number];
+
 /**
  * Picks a random Chess960 position number. `random` must return a number in
  * [0, 1), like `Math.random`, and can be replaced in tests.

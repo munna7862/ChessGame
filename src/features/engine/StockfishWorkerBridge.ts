@@ -78,6 +78,7 @@ export class StockfishWorkerBridge implements EngineWorkerBridge {
   private stoppedSearchTokens: string[] = [];
   /** MultiPV value the engine currently has, so searches only change it when needed. */
   private currentMultiPv = 1;
+  private currentChess960 = false;
 
   private readonly boundOnMessage: (e: MessageEvent | ErrorEvent) => void;
   private readonly boundOnError: (e: MessageEvent | ErrorEvent) => void;
@@ -147,6 +148,12 @@ export class StockfishWorkerBridge implements EngineWorkerBridge {
           this.sendToWorker(formatSetOption("MultiPV", multiPv));
           this.currentMultiPv = multiPv;
         }
+        // UCI_Chess960 is engine-wide too: switch it only when it changes.
+        const chess960 = request.request.chess960 ?? false;
+        if (chess960 !== this.currentChess960) {
+          this.sendToWorker(formatSetOption("UCI_Chess960", chess960));
+          this.currentChess960 = chess960;
+        }
         this.sendToWorker(formatPosition(request.request.fen));
         this.sendToWorker(
           formatGo({
@@ -212,6 +219,7 @@ export class StockfishWorkerBridge implements EngineWorkerBridge {
     this.cancelledSearchToken = null;
     this.stoppedSearchTokens = [];
     this.currentMultiPv = 1;
+    this.currentChess960 = false;
   }
 
   // ---------------------------------------------------------------------------

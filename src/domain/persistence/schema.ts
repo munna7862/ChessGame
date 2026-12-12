@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CHESS_VARIANTS } from "../chess/chess960";
 
 /**
  * Current authoritative persistence schema version.
@@ -121,6 +122,10 @@ export const PersistedActiveGameSchema = z.object({
   userOrientation: z.enum(["w", "b"]),
   startedAt: z.number().nonnegative(),
   updatedAt: z.number().nonnegative(),
+  /** Rule set; missing in saves from before Chess960, which are standard. */
+  variant: z.enum(CHESS_VARIANTS).optional(),
+  /** Start position of a Chess960 game, used to replay its moves. */
+  startFen: z.string().min(1).optional(),
 });
 export type PersistedActiveGame = z.infer<typeof PersistedActiveGameSchema>;
 
