@@ -1,3 +1,46 @@
+# ChessForge v1.2.0 Release Notes
+
+**Release Date:** December 19, 2026  
+**Product Version:** `1.2.0`  
+**Target Platform:** Windows 10 / Windows 11 (x64)
+
+---
+
+## What's New
+
+### Computer vs Computer
+
+- Watch Stockfish play itself: choose **Computer vs Computer** in New Game and pick a level for each side.
+- Pause and resume the game at any time, and choose how fast the engines move: Fast, Normal or Slow. Pausing also stops the clocks.
+- When the game ends, review and export it like any other game. An engine game restored when the app starts waits, paused, until you resume it.
+
+### Endgame Trainer
+
+- **Endgame Training** opens eight drills: queen, rook, two bishops, and bishop and knight against a lone king; the key square and the opposition in king and pawn endings; and the Lucena and Philidor rook endings.
+- Each drill is played against the engine at its strongest level. Win drills ask for checkmate; hold drills ask for a draw, or 20 moves without losing.
+- A bar above the board shows the goal, with **Try again** and **Exit drill**. The result tells you whether you reached the goal and offers the next drill. Solved drills stay marked.
+- The evaluation bar and engine lines are hidden during a drill, so they do not give the answer away.
+
+### Fixes
+
+- A timed game restored when the app starts keeps its saved clock times.
+- A game started from a custom position keeps its moves when it is restored.
+- PGN export from a position with Black to move numbers the moves correctly.
+- Resign against the computer always resigns you, even while the engine is thinking.
+- The move list of a game started from a position with Black to move shows Black's first move in the Black column, numbered from that position.
+
+---
+
+## Installing
+
+- Download the setup `.exe` or the `.msi` below and check it against `checksums.txt`.
+- As with earlier releases, the installers are not code signed, so Windows SmartScreen may warn on first launch.
+
+## Known Limitations
+
+- Stockfish still runs single-threaded with a fixed hash size; there is no setting for hash size or cores yet.
+- Custom piece packs are not supported yet.
+
 # ChessForge v1.1.0 Release Notes
 
 **Release Date:** December 12, 2026  

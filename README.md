@@ -7,17 +7,18 @@ ChessForge is an offline chess app for Windows, built with Tauri v2, React 19, T
 
 ## Status
 
-**v1.0.0**, released 2026-08-20. All 11 planned phases are complete. Download the Windows installer (`ChessForge_1.0.0_x64-setup.exe` or `.msi`) from [Releases](https://github.com/munna7862/ChessGame/releases/tag/v1.0.0); the release includes `checksums.txt`.
+**v1.2.0** (December 2026). All 11 planned phases of v1 are complete, followed by the v1.1 and v1.2 updates; see [CHANGELOG.md](CHANGELOG.md). Download the Windows installer (`ChessForge_1.2.0_x64-setup.exe` or `.msi`) from [Releases](https://github.com/munna7862/ChessGame/releases/latest); each release includes `checksums.txt`.
 
 ## Features
 
 - Full chess rules through `chess.js`: castling, en passant, promotion, check, checkmate, stalemate, threefold repetition, fifty-move rule and insufficient material.
-- Human vs human on one screen, or human vs Stockfish as White or Black.
+- Human vs human on one screen, human vs Stockfish as White or Black, or Stockfish vs Stockfish with pause and move speed.
 - Eight engine difficulty levels, mapped to Stockfish skill levels. The engine runs in a Web Worker over UCI and never decides move legality; the domain layer does.
 - Chess clocks with increment and low-time warnings.
 - PGN import and export, FEN copy and paste, move history navigation, captured pieces.
 - Local persistence with Zod-validated saves and recovery of an interrupted game.
 - Board themes, sound effects, keyboard play and screen-reader move announcements.
+- Training: a coordinate drill, blindfold mode and an endgame trainer with eight drills.
 
 ## Tech stack
 
