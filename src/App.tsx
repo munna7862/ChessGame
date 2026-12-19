@@ -1092,9 +1092,10 @@ const AppContent: React.FC<AppContentProps> = ({
     );
   };
 
+  // An engine error stays: the ordinary game's banner then offers Restart
+  // Engine and Continue as Two Players.
   const handleExitDrill = () => {
     setDrillRun(null);
-    clearError();
     setAnnouncement("Drill ended. The game carries on as an ordinary game.");
   };
 

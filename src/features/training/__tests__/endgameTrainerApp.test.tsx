@@ -535,7 +535,7 @@ describe("Endgame Training in the app (P13-S32)", () => {
     expect(screen.getByTestId("btn-offer-draw")).toBeInTheDocument();
   });
 
-  it("TC-P13S32-12: after an engine crash the banner offers Restart engine and Exit drill; changing the players ends the drill without credit", async () => {
+  it("TC-P13S32-12: after an engine crash the banner offers Restart engine and Exit drill; after Exit drill the game can go on; changing the players ends the drill without credit", async () => {
     const session = createGameSession();
     renderApp({ session });
     await startDrill("kpk-opposition");
@@ -572,14 +572,38 @@ describe("Endgame Training in the app (P13-S32)", () => {
     expect(currentFen()).toBe(OPPOSITION_FEN);
     expect(searches().at(-1)!.request.fen).toBe(OPPOSITION_FEN);
 
-    // Exit drill from the banner after a second crash.
+    // Exit drill from the banner after a second crash. The engine is still
+    // in error on its own turn, so the ordinary game's banner stays and
+    // offers Restart Engine and Continue as Two Players.
     await act(async () => {
       mockBridge.simulateWorkerCrash("engine fell over again", true);
       await vi.advanceTimersByTimeAsync(0);
     });
+    const searchesBeforeExit = searches().length;
     fireEvent.click(screen.getByTestId("btn-engine-exit-drill"));
     expect(screen.queryByTestId("drill-goal-bar")).not.toBeInTheDocument();
+    expect(screen.getByTestId("engine-error-banner")).toBeInTheDocument();
+    expect(screen.getByTestId("btn-engine-restart")).toBeInTheDocument();
+    expect(screen.getByTestId("btn-engine-fallback-2p")).toHaveTextContent(
+      "Continue as Two Players"
+    );
+    expect(
+      screen.queryByTestId("btn-engine-exit-drill")
+    ).not.toBeInTheDocument();
+
+    // Continue as Two Players: the same game goes on and White's move can
+    // be played on the board.
+    fireEvent.click(screen.getByTestId("btn-engine-fallback-2p"));
+    await advance(0);
     expect(screen.queryByTestId("engine-error-banner")).not.toBeInTheDocument();
+    expect(session.getState().mode).toBe("human_vs_human");
+    expect(currentFen()).toBe(OPPOSITION_FEN);
+    await userMove("e3", "d3");
+    expect(screen.getByTestId("move-count-badge")).toHaveTextContent("1");
+    expect(session.getState().moveHistory.map((m) => m.san)).toEqual(["Kd3"]);
+    expect(session.getState().turn).toBe("b");
+    expect(searches()).toHaveLength(searchesBeforeExit);
+    expect(storedSolved()).toBeUndefined();
 
     // If the players are changed to two humans anyway, the drill ends at
     // once and a result earns nothing.
@@ -649,5 +673,35 @@ describe("Endgame Training in the app (P13-S32)", () => {
       state: "resigned",
       winner: human === "w" ? "b" : "w",
     });
+  });
+
+  it("TC-P13S32-14: the move list of a drill that starts with Black to move puts Black's first move in the Black column", async () => {
+    renderApp();
+    await startDrill("philidor");
+    // The user is Black and moves first: 1... Ra7, then the engine's 2. Kf5.
+    expect(searches()).toHaveLength(0);
+    await userMove("a6", "a7");
+    expect(searches()).toHaveLength(1);
+    await answerLastSearch("e5f5");
+
+    const row1 = Array.from(screen.getByTestId("move-row-1").children);
+    expect(row1).toHaveLength(3);
+    expect(row1[1]).toBe(screen.getByTestId("move-cell-empty-white-1"));
+    expect(row1[2]).toBe(screen.getByTestId("move-cell-0"));
+    expect(row1[2]).toHaveTextContent("Ra7");
+    expect(row1[2]).toHaveAttribute("aria-label", "Move 1, Black, Ra7");
+
+    const row2 = Array.from(screen.getByTestId("move-row-2").children);
+    expect(row2[1]).toBe(screen.getByTestId("move-cell-1"));
+    expect(row2[1]).toHaveTextContent("Kf5");
+    expect(row2[1]).toHaveAttribute("aria-label", "Move 2, White, Kf5");
+    expect(row2[2]).toBe(screen.getByTestId("move-cell-empty-2"));
+
+    // Selecting Black's first move shows the position after 1... Ra7.
+    fireEvent.click(screen.getByTestId("move-cell-0"));
+    expect(screen.getByTestId("move-cell-0")).toHaveAttribute(
+      "data-active",
+      "true"
+    );
   });
 });
