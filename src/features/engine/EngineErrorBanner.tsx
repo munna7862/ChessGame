@@ -7,6 +7,11 @@ export interface EngineErrorBannerProps {
   readonly onFallback2P: () => void;
   readonly onDismiss: () => void;
   readonly className?: string | undefined;
+  /**
+   * During an endgame drill: Exit drill replaces "Continue as Two Players",
+   * so the drill cannot carry on with a human in the engine's seat.
+   */
+  readonly onExitDrill?: (() => void) | undefined;
 }
 
 export const EngineErrorBanner: React.FC<EngineErrorBannerProps> = ({
@@ -15,6 +20,7 @@ export const EngineErrorBanner: React.FC<EngineErrorBannerProps> = ({
   onFallback2P,
   onDismiss,
   className = "",
+  onExitDrill,
 }) => {
   return (
     <div
@@ -50,14 +56,25 @@ export const EngineErrorBanner: React.FC<EngineErrorBannerProps> = ({
         >
           Restart Engine
         </button>
-        <button
-          type="button"
-          className="btn-engine-action btn-engine-action--secondary"
-          data-testid="btn-engine-fallback-2p"
-          onClick={onFallback2P}
-        >
-          Continue as Two Players
-        </button>
+        {onExitDrill ? (
+          <button
+            type="button"
+            className="btn-engine-action btn-engine-action--secondary"
+            data-testid="btn-engine-exit-drill"
+            onClick={onExitDrill}
+          >
+            Exit Drill
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="btn-engine-action btn-engine-action--secondary"
+            data-testid="btn-engine-fallback-2p"
+            onClick={onFallback2P}
+          >
+            Continue as Two Players
+          </button>
+        )}
         <button
           type="button"
           className="btn-engine-action btn-engine-action--ghost"

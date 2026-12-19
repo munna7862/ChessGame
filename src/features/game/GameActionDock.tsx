@@ -2,6 +2,7 @@ import React from "react";
 import type { BoardOrientation } from "../board";
 import {
   BlindfoldIcon,
+  ChessPawnIcon,
   DrawOfferIcon,
   ExportPgnIcon,
   FenIcon,
@@ -40,6 +41,13 @@ export interface GameActionDockProps {
   readonly onToggleBlindfold?: (() => void) | undefined;
   /** Opens coordinate training; the button is shown only when provided. */
   readonly onOpenTraining?: (() => void) | undefined;
+  /** Opens endgame training; the button is shown only when provided. */
+  readonly onOpenEndgameTraining?: (() => void) | undefined;
+  /**
+   * Endgame drill: Offer Draw is hidden, so a drill cannot be ended by
+   * agreeing a draw with yourself.
+   */
+  readonly hideDrawOffer?: boolean | undefined;
   /**
    * Computer vs Computer: no player sits at the board, so Undo, Offer Draw
    * and Resign are hidden.
@@ -72,7 +80,9 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
   blindfold = false,
   onToggleBlindfold,
   onOpenTraining,
+  onOpenEndgameTraining,
   hidePlayerActions = false,
+  hideDrawOffer = false,
 }) => {
   return (
     <section
@@ -82,7 +92,11 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
     >
       <div
         className={`game-action-dock__primary ${
-          hidePlayerActions ? "game-action-dock__primary--single" : ""
+          hidePlayerActions
+            ? "game-action-dock__primary--single"
+            : hideDrawOffer
+              ? "game-action-dock__primary--three"
+              : ""
         }`}
         data-testid="game-action-dock-primary"
         role="group"
@@ -114,21 +128,23 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
               <UndoIcon size={14} />
               <span>Undo</span>
             </button>
-            <button
-              type="button"
-              className="btn-control game-action-dock__btn"
-              data-testid="btn-offer-draw"
-              onClick={onOfferDraw}
-              disabled={isGameOver}
-              title={
-                isGameOver
-                  ? "Game already concluded"
-                  : `Offer draw to ${targetPlayerName}`
-              }
-            >
-              <DrawOfferIcon size={14} />
-              <span>Offer Draw</span>
-            </button>
+            {!hideDrawOffer && (
+              <button
+                type="button"
+                className="btn-control game-action-dock__btn"
+                data-testid="btn-offer-draw"
+                onClick={onOfferDraw}
+                disabled={isGameOver}
+                title={
+                  isGameOver
+                    ? "Game already concluded"
+                    : `Offer draw to ${targetPlayerName}`
+                }
+              >
+                <DrawOfferIcon size={14} />
+                <span>Offer Draw</span>
+              </button>
+            )}
             <button
               type="button"
               className="btn-control btn-control--danger game-action-dock__btn"
@@ -226,7 +242,7 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
           <MotionIcon size={13} />
           <span>Motion: {reducedMotion ? "Reduced" : "Standard"}</span>
         </button>
-        {(onToggleBlindfold || onOpenTraining) && (
+        {(onToggleBlindfold || onOpenTraining || onOpenEndgameTraining) && (
           <div className="game-action-dock__util-pair">
             {onToggleBlindfold && (
               <button
@@ -251,6 +267,18 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
               >
                 <TargetIcon size={13} />
                 <span>Coordinate Training</span>
+              </button>
+            )}
+            {onOpenEndgameTraining && (
+              <button
+                type="button"
+                className="btn-control game-action-dock__util-btn"
+                data-testid="btn-open-endgame-training"
+                onClick={onOpenEndgameTraining}
+                title="Practise classic endgames against the engine"
+              >
+                <ChessPawnIcon size={13} />
+                <span>Endgame Training</span>
               </button>
             )}
           </div>

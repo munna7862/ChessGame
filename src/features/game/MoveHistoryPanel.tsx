@@ -533,7 +533,9 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
 
             <div className="move-history-panel__table-body" role="rowgroup">
               {movePairs.map((pair) => {
-                const isWhiteActive = currentPly === pair.whitePlyIndex;
+                const isWhiteActive =
+                  pair.whitePlyIndex !== undefined &&
+                  currentPly === pair.whitePlyIndex;
                 const isBlackActive =
                   pair.blackPlyIndex !== undefined &&
                   currentPly === pair.blackPlyIndex;
@@ -551,23 +553,34 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
                         {pair.moveNumber}.
                       </span>
 
-                      <button
-                        type="button"
-                        className={`move-cell ${
-                          isWhiteActive ? "move-cell--active" : ""
-                        }`}
-                        data-testid={`move-cell-${pair.whitePlyIndex}`}
-                        data-ply={pair.whitePlyIndex}
-                        data-active={isWhiteActive}
-                        aria-current={isWhiteActive ? "step" : undefined}
-                        onClick={() => onSelectMove?.(pair.whitePlyIndex)}
-                        aria-label={`Move ${pair.moveNumber}, White, ${pair.white.san}${nagLabel(annotations, pair.whitePlyIndex)}${markLabel(moveMarks, pair.whitePlyIndex)}${clockLabel(annotations, pair.whitePlyIndex)}`}
-                      >
-                        {pair.white.san}
-                        {renderNags(annotations, pair.whitePlyIndex)}
-                        {renderMark(moveMarks, pair.whitePlyIndex)}
-                        {renderClock(annotations, pair.whitePlyIndex)}
-                      </button>
+                      {pair.white && pair.whitePlyIndex !== undefined ? (
+                        <button
+                          type="button"
+                          className={`move-cell ${
+                            isWhiteActive ? "move-cell--active" : ""
+                          }`}
+                          data-testid={`move-cell-${pair.whitePlyIndex}`}
+                          data-ply={pair.whitePlyIndex}
+                          data-active={isWhiteActive}
+                          aria-current={isWhiteActive ? "step" : undefined}
+                          onClick={() =>
+                            pair.whitePlyIndex !== undefined &&
+                            onSelectMove?.(pair.whitePlyIndex)
+                          }
+                          aria-label={`Move ${pair.moveNumber}, White, ${pair.white.san}${nagLabel(annotations, pair.whitePlyIndex)}${markLabel(moveMarks, pair.whitePlyIndex)}${clockLabel(annotations, pair.whitePlyIndex)}`}
+                        >
+                          {pair.white.san}
+                          {renderNags(annotations, pair.whitePlyIndex)}
+                          {renderMark(moveMarks, pair.whitePlyIndex)}
+                          {renderClock(annotations, pair.whitePlyIndex)}
+                        </button>
+                      ) : (
+                        <span
+                          className="move-cell move-cell--empty"
+                          data-testid={`move-cell-empty-white-${pair.moveNumber}`}
+                          role="cell"
+                        />
+                      )}
 
                       {pair.black ? (
                         <button

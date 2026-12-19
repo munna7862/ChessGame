@@ -219,6 +219,31 @@ export class PersistenceService {
   }
 
   /**
+   * Reads one entry of the metadata record: undefined when the stored state
+   * or the entry is missing. The caller validates the value it gets.
+   */
+  public loadMetadataEntry(key: string): unknown {
+    return this.loadWithFallback().metadata?.[key];
+  }
+
+  /**
+   * Writes one entry of the metadata record and keeps the other entries,
+   * the settings and the active game as they are.
+   */
+  public saveMetadataEntry(
+    key: string,
+    value: unknown
+  ): Result<void, PersistenceError> {
+    const currentState = this.loadWithFallback();
+    const updatedState: PersistedStateV1 = {
+      ...currentState,
+      metadata: { ...(currentState.metadata ?? {}), [key]: value },
+      updatedAt: this.timeProvider(),
+    };
+    return this.save(updatedState);
+  }
+
+  /**
    * Clears persisted state from storage.
    */
   public clear(): Result<void, PersistenceError> {

@@ -29,9 +29,10 @@ export const PIECE_DISPLAY_ORDER: readonly PieceType[] = Object.freeze([
 
 export interface MovePair {
   readonly moveNumber: number;
-  readonly white: Move;
+  /** Absent in the first row of a game that starts with Black to move. */
+  readonly white?: Move | undefined;
   readonly black?: Move | undefined;
-  readonly whitePlyIndex: number;
+  readonly whitePlyIndex?: number | undefined;
   readonly blackPlyIndex?: number | undefined;
 }
 
@@ -103,26 +104,51 @@ export function sortCapturedPieces(
 }
 
 /**
- * Groups a linear array of domain moves into paired full moves (White ply and optional Black ply).
+ * Groups a linear array of domain moves into numbered rows of a White move
+ * and a Black move. Numbering follows the position before the first move,
+ * as the PGN export does: its move number, and the side that moved first.
+ * A game that starts with Black to move has no White move in its first row
+ * ("1... Ra7 2. Kf5"). Ply indices stay the moves' indices in the history.
  */
 export function groupMovesIntoPairs(history: readonly Move[]): MovePair[] {
+  const first = history[0];
+  if (!first) return [];
+
+  const fullmove = Number.parseInt(
+    first.beforeFen.trim().split(/\s+/)[5] ?? "1",
+    10
+  );
+  const startNumber = Number.isFinite(fullmove) && fullmove >= 1 ? fullmove : 1;
+  // Half-moves counted from White's move of the starting move number.
+  const offset = first.piece.color === "w" ? 0 : 1;
+
   const pairs: MovePair[] = [];
-  const len = history.length;
-
-  for (let i = 0; i < len; i += 2) {
-    const moveNumber = Math.floor(i / 2) + 1;
-    const whiteMove = history[i];
-    if (!whiteMove) break;
-    const blackMove = i + 1 < len ? history[i + 1] : undefined;
-
-    pairs.push({
-      moveNumber,
-      white: whiteMove,
-      black: blackMove,
-      whitePlyIndex: i,
-      blackPlyIndex: blackMove ? i + 1 : undefined,
-    });
-  }
+  history.forEach((move, ply) => {
+    const slot = ply + offset;
+    const moveNumber = startNumber + Math.floor(slot / 2);
+    if (slot % 2 === 0) {
+      pairs.push({
+        moveNumber,
+        white: move,
+        black: undefined,
+        whitePlyIndex: ply,
+        blackPlyIndex: undefined,
+      });
+      return;
+    }
+    const last = pairs[pairs.length - 1];
+    if (last && last.moveNumber === moveNumber) {
+      pairs[pairs.length - 1] = { ...last, black: move, blackPlyIndex: ply };
+    } else {
+      pairs.push({
+        moveNumber,
+        white: undefined,
+        black: move,
+        whitePlyIndex: undefined,
+        blackPlyIndex: ply,
+      });
+    }
+  });
 
   return pairs;
 }

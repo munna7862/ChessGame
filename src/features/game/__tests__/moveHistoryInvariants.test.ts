@@ -111,6 +111,78 @@ describe("Move History & Captured Pieces Invariants (TC-HIST-11, TC-CAPT-01 to T
     });
   });
 
+  describe("Move Pairing from a position with Black to move (TC-HIST-12)", () => {
+    // The Philidor drill: 1... Ra7 2. Kf5 Ra5
+    const philidorMoves: Move[] = [
+      {
+        from: "a6",
+        to: "a7",
+        piece: { type: "r", color: "b" },
+        san: "Ra7",
+        lan: "a6a7",
+        beforeFen: "3k4/1R6/r7/3PK3/8/8/8/8 b - - 0 1",
+        afterFen: "3k4/rR6/8/3PK3/8/8/8/8 w - - 1 2",
+      },
+      {
+        from: "e5",
+        to: "f5",
+        piece: { type: "k", color: "w" },
+        san: "Kf5",
+        lan: "e5f5",
+        beforeFen: "3k4/rR6/8/3PK3/8/8/8/8 w - - 1 2",
+        afterFen: "3k4/rR6/8/3P1K2/8/8/8/8 b - - 2 2",
+      },
+      {
+        from: "a7",
+        to: "a5",
+        piece: { type: "r", color: "b" },
+        san: "Ra5",
+        lan: "a7a5",
+        beforeFen: "3k4/rR6/8/3P1K2/8/8/8/8 b - - 2 2",
+        afterFen: "3k4/1R6/8/r2P1K2/8/8/8/8 w - - 3 3",
+      },
+    ];
+
+    it("TC-HIST-12: numbers rows from the starting position and keeps ply indices", () => {
+      expect(groupMovesIntoPairs(philidorMoves)).toEqual([
+        {
+          moveNumber: 1,
+          white: undefined,
+          black: philidorMoves[0],
+          whitePlyIndex: undefined,
+          blackPlyIndex: 0,
+        },
+        {
+          moveNumber: 2,
+          white: philidorMoves[1],
+          black: philidorMoves[2],
+          whitePlyIndex: 1,
+          blackPlyIndex: 2,
+        },
+      ]);
+      expect(groupMovesIntoPairs(philidorMoves.slice(0, 1))).toEqual([
+        {
+          moveNumber: 1,
+          white: undefined,
+          black: philidorMoves[0],
+          whitePlyIndex: undefined,
+          blackPlyIndex: 0,
+        },
+      ]);
+    });
+
+    it("TC-HIST-12b: starts at the starting position's move number", () => {
+      const fromMove40 = philidorMoves.map((move) => ({
+        ...move,
+        beforeFen: move.beforeFen.replace(/ \d+$/, (n) => ` ${Number(n) + 39}`),
+      }));
+      const pairs = groupMovesIntoPairs(fromMove40);
+      expect(pairs.map((pair) => pair.moveNumber)).toEqual([40, 41]);
+      expect(pairs[0]?.blackPlyIndex).toBe(0);
+      expect(pairs[1]?.whitePlyIndex).toBe(1);
+    });
+  });
+
   describe("En Passant & Capture Attribution in GameSession", () => {
     it("TC-CAPT-05: correctly attributes en passant capture to capturing player", () => {
       const controller = new GameSessionController();
