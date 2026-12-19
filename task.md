@@ -10,18 +10,18 @@ Branch: `claude/youthful-wright-27iijc`. Follows Sprint 30 (v1.1.0, tagged). Req
 ## Sprint Tasks Breakdown
 
 - [x] **SM-1331**: [Scrum Master] Sprint plan `planning/sprints/P13-S31-computer-vs-computer.md`; scope, out of scope and open decisions.
-- [ ] **SM-1332**: [Scrum Master] Owner sign-off on the open decisions; claim in #69 (Claim 35).
+- [x] **SM-1332**: [Scrum Master] Owner approved the open decisions on 2026-12-19 (user-facing mode, Normal 1 s default, starts at once); claim in #69 (Claim 35).
 - [x] **CDA-1331**: [Chess Domain Architect] Confirmed draws (threefold, 50-move, insufficient material) end the game on their own, so an engine game always ends. No domain change.
 - [x] **SDET-1361**: [SDET Architect] Author `docs/testing/test_cases_catalog_P13_S31.md` (`TC-P13S31-01` to `-13`, `-E2E-01`).
-- [ ] **DEV-1331**: [Dev Architect / Senior SDE] `engine_vs_engine` mode, per-side difficulty in `resolveNewGameSession`, third card in the New Game dialog.
-- [ ] **DEV-1332**: [Dev Architect / Senior SDE] `paused` and `moveDelayMs` in `useEngineOpponent`; `EnginePlaybackBar` with Pause/Resume and speed; clocks pause with it.
-- [ ] **DEV-1333**: [Dev Architect / Senior SDE] Mode checks in `App.tsx` (input, undo, hint, resign, draw offer, side lines); recovery label and start paused; a restored timed game keeps its clock balances.
-- [ ] **DEV-1334**: [Dev Architect / Senior SDE] `engine_vs_engine` in `PersistedActiveGameSchema`; `toSnapshot()` saves `startFen` for any custom start and a standard restore replays from it.
-- [ ] **CDA-1332**: [Chess Domain Architect] `formatPgn` numbers moves from the start FEN's side to move and move number (`TC-P13S31-13`).
-- [ ] **SEC-1331**: [Security Officer] Confirm no capability, CSP, dependency or workflow change; engine stays one worker.
-- [ ] **SDET-1362**: [SDET Architect] Script the catalog; local gates: format, lint, typecheck, `npm test`, build. E2E in CI.
-- [ ] **PO-1331**: [Product Owner] UX review: playback bar, speed feel, labels, recovery behaviour.
-- [ ] **DO-1331**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S31_computer_vs_computer.md` and draft PR.
+- [x] **DEV-1331**: [Dev Architect / Senior SDE] `engine_vs_engine` mode, per-side difficulty in `resolveNewGameSession`, third card in the New Game dialog.
+- [x] **DEV-1332**: [Dev Architect / Senior SDE] `paused` and `moveDelayMs` in `useEngineOpponent`; `EnginePlaybackBar` with Pause/Resume and speed; clocks pause with it.
+- [x] **DEV-1333**: [Dev Architect / Senior SDE] Mode checks in `App.tsx` (input, undo and its shortcut, draw offer, resign, side lines); recovery label and start paused; a restored timed game keeps its clock balances (`useClock`, every mode).
+- [x] **DEV-1334**: [Dev Architect / Senior SDE] `engine_vs_engine` in `PersistedActiveGameSchema`; `toSnapshot()` saves `startFen` for any custom start and a standard restore replays from it.
+- [x] **CDA-1332**: [Chess Domain Architect] `formatPgn` numbers moves from the start FEN's side to move and move number (`TC-P13S31-13`).
+- [x] **SEC-1331**: [Security Officer] No capability, CSP, dependency, Tauri or workflow change (diff of protected files against `main` is empty); the engine stays one shared worker and a paused game cancels its search.
+- [x] **SDET-1362**: [SDET Architect] Catalog scripted. Local gates: format, lint (0 warnings), typecheck, `npm test` (192 files, 1,404 tests), build, and Playwright (132 of 134 pass; the 2 failures also fail on the base commit locally, see below).
+- [x] **PO-1331**: [Product Owner] UX review from screenshots of the dialog and the playback bar; one fix (active speed not highlighted).
+- [ ] **DO-1331**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S31_computer_vs_computer.md`; implementation added to #106.
 
 ---
 
@@ -32,11 +32,13 @@ Branch: `claude/youthful-wright-27iijc`. Follows Sprint 30 (v1.1.0, tagged). Req
 - [PO (owner review on #106)] -> [SM/SDET]: NON-BLOCKING - Standard games from a custom FEN lose their history on recovery (`startFen` saved only for Chess960). **Taken into scope:** scope 8 and `TC-P13S31-12`.
 - [PO (owner re-review on #106)] -> [SM/CDA]: NON-BLOCKING - A plain PGN export from a Black-to-move FEN writes `1. Nb3 Re8#` instead of `1... Nb3 2. Re8#` (`formatPgn` ignores the start FEN). **Taken into scope:** scope 9, `CDA-1332`, exact move text in `TC-P13S31-12` and new `TC-P13S31-13`.
 - [PO (owner re-review on #106)] -> [SM]: NON-BLOCKING - "including every v1.1.0 save" was wrong, because v1.1.0 Chess960 saves carry `startFen`. **Fixed:** scope 8 now uses the owner's wording.
+- [PO] -> [SDE]: NON-BLOCKING - The selected speed in the playback bar was not highlighted (`.btn-control` from `App.css` overrode the active style). **Fixed:** higher-specificity selector, checked in a screenshot.
+- [SDET] -> [DO]: NON-BLOCKING - Locally, `accessibility.spec.ts` TC-KBD-04 and TC-KBD-06 fail with this container's preinstalled Chromium, on the base commit too, so they are not caused by this sprint. CI is the gate for E2E.
 
 ---
 
 ## Persona Handoff Status
 
-- **Current Persona:** Scrum Master
-- **Handoff Target:** Owner sign-off on the open decisions, then Dev Architect / Senior SDE (`DEV-1331`)
-- **Sprint Status:** **PLANNED — AWAITING OWNER SIGN-OFF**
+- **Current Persona:** DevOps Engineer
+- **Handoff Target:** CI on #106, then owner review and merge
+- **Sprint Status:** **READY FOR REVIEW**

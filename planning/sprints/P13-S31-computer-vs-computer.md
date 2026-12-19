@@ -33,7 +33,8 @@ Sprint 30, release v1.1.0 (merged and tagged).
    - A playback bar, shown only in this mode, has Pause/Resume and a speed choice: Fast 0.25 s, Normal 1 s (default), Slow 2 s. Pause also pauses the clocks.
    - The game starts playing at once. A game recovered on launch starts paused, so the app never starts using the CPU on its own.
    - A recovered timed game keeps its saved balances while paused. Restoring the history must not count as new moves, and restoring the time control must not reset the clocks. After Resume, only the side to move counts down.
-5. **What changes in this mode.** Board input is off. Undo, hint, resign and draw offers are hidden. Stepping back through moves and the move list work while paused. Post-game analysis and PGN export work once the game is over, as they do today.
+   - The time-control reset in `useClock` also wiped restored balances in the other modes. The fix (keep the balances when the session reports the clock's own time control) applies to every mode; a restored Human vs Human or Human vs Computer game still starts its clock as before.
+5. **What changes in this mode.** Board input is off. Undo, Offer Draw and Resign are hidden, and the undo shortcut does nothing (the app has no hint feature). Stepping back through moves and the move list work while paused. Post-game analysis and PGN export work once the game is over, as they do today.
 6. **Engine errors.** "Restart engine" works as today. "Continue as two players" turns both sides into humans, as the current code already does.
 7. **Other mode checks.** The recovery modal says "Computer vs Computer". Each `mode === "human_vs_engine"` check in `App.tsx` is reviewed and given the right behaviour for the new mode (undo, promoting a side line).
 8. **Custom start positions survive recovery (fixes the existing bug).** `toSnapshot()` saves `startFen` for any game that did not start from the standard position, not only Chess960. A standard restore replays the moves from that position, so the history and the exported PGN keep every move. Saves without `startFen` keep the existing fallback. Chess960 saves with `startFen` continue to use Chess960 replay. The `startFen` field already exists and is optional, so the schema does not change.
@@ -47,16 +48,16 @@ Sprint 30, release v1.1.0 (merged and tagged).
 
 ## Expected Files / Areas
 
-- `src/features/game/types.ts`, `NewGameModal.tsx`, `GameRecoveryModal.tsx`
-- `src/features/game/GameSessionController.ts` (mode, `toSnapshot()` start position, standard restore replay), `useGameRecovery.ts`
+- `src/features/game/types.ts`, `NewGameModal.tsx` and `.css`, `GameRecoveryModal.tsx`, `GameActionDock.tsx` and `.css`, `index.ts`
+- `src/features/game/GameSessionController.ts` (`toSnapshot()` start position, standard restore replay)
 - `src/domain/persistence/schema.ts` (`mode` enum)
 - `src/domain/chess/pgn.ts` (`formatPgn` move numbers), `src/domain/chess/__tests__/pgnImportExport.test.ts`
 - `src/features/clock/useClock.ts` (restoring must not reset balances)
 - `src/features/engine/useEngineOpponent.ts`
-- `src/features/game/EnginePlaybackBar.tsx` (new)
-- `src/App.tsx`, `src/App.css` or the matching feature stylesheet
+- `src/features/game/EnginePlaybackBar.tsx` and `.css`, `enginePlayback.ts` (new)
+- `src/App.tsx`
 - `src/features/game/__tests__/computerVsComputer.test.tsx` (new), `src/features/engine/__tests__/useEngineOpponent.test.ts`, `src/domain/persistence/__tests__/PersistenceService.test.ts`
-- `tests/e2e/computer-vs-computer.spec.ts` (new, with the mock engine)
+- `tests/e2e/computer-vs-computer.spec.ts` (new, real engine, page clock)
 - `docs/testing/test_cases_catalog_P13_S31.md`, `docs/pull_requests/pr_P13_S31_computer_vs_computer.md`, `task.md`
 
 No protected Tier 1, 2 or 3 file changes. No new dependency, capability, CSP or workflow change.
