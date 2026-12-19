@@ -1,0 +1,67 @@
+# Phase 13 · Sprint 31: Computer vs Computer
+
+## Sprint Objective
+
+Let the user watch the engine play itself. Today a game is Human vs Human or Human vs Computer only. A Computer vs Computer game lets the user pick a strength for each side, start the game and watch it, with pause, resume and a choice of move speed, then review or export it like any other game.
+
+## Origin
+
+Requested by the owner on 2026-12-19. The master plan (`planning/master/ChessForge_Master_Plan.md` §4.1) lists "Computer vs Computer for development/testing only". This sprint makes it a user-facing mode. That change of scope needs the owner's sign-off (see Open Decisions).
+
+## Dependencies
+
+Sprint 30, release v1.1.0 (merged and tagged).
+
+## Current State (verified on `main` at `936d328`)
+
+- `GameModeSchema` (`src/features/game/types.ts`) allows only `human_vs_human` and `human_vs_engine`.
+- `PlayerConfig` already has `type: "human" | "engine"` and its own `difficulty`, so both players can be engines.
+- `useEngineOpponent` already plays whenever the side to move is an engine, using that player's difficulty. With two engines it would chain moves with no gap and no way to stop. The shared engine handles one search at a time, so the two sides take turns on the same worker, and the CPU limit stays as it is.
+- The game ends on its own on checkmate, stalemate, threefold repetition, the 50-move rule or insufficient material, so an engine game cannot run forever.
+
+## Scope
+
+1. **Mode.** Add `engine_vs_engine` to `GameModeSchema`. The change only adds a value, so saved games from v1.1.0 still load.
+2. **Setup.** `resolveNewGameSession` makes both players engines, each with its own difficulty (`whiteDifficulty`, `blackDifficulty`, default 4). Names default to "Stockfish (White)" and "Stockfish (Black)". The board faces White.
+3. **New Game dialog.** Add a third card, "Computer vs Computer". It shows a difficulty picker for each side and hides the colour choice. Variant, Chess960, a custom FEN and time controls work as in other modes.
+4. **Watching the game.**
+   - `useEngineOpponent` takes `paused` and `moveDelayMs`. While paused it starts no search and cancels a running one. Each engine move waits at least `moveDelayMs` after the previous move, using an injectable timer so tests can use fake timers.
+   - A playback bar, shown only in this mode, has Pause/Resume and a speed choice: Fast 0.25 s, Normal 1 s (default), Slow 2 s. Pause also pauses the clocks.
+   - The game starts playing at once. A game recovered on launch starts paused, so the app never starts using the CPU on its own.
+5. **What changes in this mode.** Board input is off. Undo, hint, resign and draw offers are hidden. Stepping back through moves and the move list work while paused. Post-game analysis and PGN export work once the game is over, as they do today.
+6. **Engine errors.** "Restart engine" works as today. "Continue as two players" turns both sides into humans, as the current code already does.
+7. **Other mode checks.** The recovery modal says "Computer vs Computer". Each `mode === "human_vs_engine"` check in `App.tsx` is reviewed and given the right behaviour for the new mode (undo, promoting a side line).
+
+## Out of Scope
+
+- Evaluation bar and engine lines while an engine game is running. They stay "paused while the engine plays", as they are today. Running them while the game is paused is a later suggestion.
+- Matches of several games, engine tournaments or opening books per side.
+- Two engines searching at once.
+
+## Expected Files / Areas
+
+- `src/features/game/types.ts`, `NewGameModal.tsx`, `GameRecoveryModal.tsx`, `GameSessionController.ts` (mode only)
+- `src/features/engine/useEngineOpponent.ts`
+- `src/features/game/EnginePlaybackBar.tsx` (new)
+- `src/App.tsx`, `src/App.css` or the matching feature stylesheet
+- `src/features/game/__tests__/computerVsComputer.test.tsx` (new), `src/features/engine/__tests__/useEngineOpponent.test.ts`
+- `tests/e2e/computer-vs-computer.spec.ts` (new, with the mock engine)
+- `docs/testing/test_cases_catalog_P13_S31.md`, `docs/pull_requests/pr_P13_S31_computer_vs_computer.md`, `task.md`
+
+No protected Tier 1, 2 or 3 file changes. No new dependency, capability, CSP or workflow change.
+
+## Acceptance Criteria
+
+- [ ] The New Game dialog offers Computer vs Computer with a difficulty for each side. Starting it plays a full game to a result without input.
+- [ ] Pause stops the engine and the clocks within one move. Resume carries on from the same position. Speed changes apply from the next move.
+- [ ] No engine move is played while paused, after a new game is started, or after the game is over.
+- [ ] A v1.1.0 saved game still loads, and a recovered Computer vs Computer game starts paused.
+- [ ] The finished game can be analysed and exported, with both players' names in the PGN.
+- [ ] Human vs Human and Human vs Computer behave exactly as before. Their existing tests pass unchanged.
+- [ ] All gates green: format, lint, typecheck, `npm test`, Playwright E2E, build.
+
+## Open Decisions for the Owner
+
+1. Approve moving Computer vs Computer from "development/testing only" to a user-facing mode.
+2. Confirm the default speed (Normal, 1 s per move) and whether a game should start at once or wait for Play.
+3. Confirm the sprint claim in coordination issue #69 (Claim 35).
