@@ -75,7 +75,9 @@ import {
   type MoveMarkNag,
   useOpeningClassification,
   useBookMoves,
+  type GameSessionController,
   type ResolvedNewGameSession,
+  resolveNewGameSession,
   type NewGameConfigOptions,
   type SideLineAnchor,
 } from "./features/game";
@@ -85,7 +87,21 @@ import {
   SettingsModal,
 } from "./features/settings";
 import { BlindfoldBar, useBlindfold } from "./features/blindfold";
-import { CoordinateTrainerModal } from "./features/training";
+import {
+  CoordinateTrainerModal,
+  DRILL_ENGINE_LEVEL,
+  DRILL_TIME_CONTROL,
+  DrillGoalBar,
+  ENDGAME_DRILLS,
+  EndgameTrainerModal,
+  countUserMoves,
+  drillOutcome,
+  isDrillLineup,
+  loadSolvedDrills,
+  markDrillSolved,
+  nextDrill,
+  type EndgameDrill,
+} from "./features/training";
 import { soundService } from "./services/sound";
 import type { SettingsService } from "./domain/persistence/settings";
 import "./App.css";
@@ -94,16 +110,30 @@ export interface AppProps {
   readonly timeProvider?: TimeProvider | undefined;
   readonly persistenceService?: PersistenceService | undefined;
   readonly settingsService?: SettingsService | undefined;
+  /** The endgame drills offered; tests pass short ones. */
+  readonly endgameDrills?: readonly EndgameDrill[] | undefined;
+  /** The game session; tests pass one to act on the game directly. */
+  readonly sessionController?: GameSessionController | undefined;
 }
 
 interface AppContentProps {
   readonly timeProvider?: TimeProvider | undefined;
   readonly activePersistenceService: PersistenceService;
+  readonly endgameDrills: readonly EndgameDrill[];
+  readonly sessionController?: GameSessionController | undefined;
+}
+
+/** The game a drill was started in; the drill lasts as long as that game. */
+interface DrillRun {
+  readonly drill: EndgameDrill;
+  readonly sessionId: string;
 }
 
 const AppContent: React.FC<AppContentProps> = ({
   timeProvider,
   activePersistenceService,
+  endgameDrills,
+  sessionController: externalSessionController,
 }) => {
   const { settings, setReducedMotion } = useSettings();
   const { showToast } = useToast();
@@ -121,7 +151,7 @@ const AppContent: React.FC<AppContentProps> = ({
     exportPgn,
     validatePgn,
     importPgnGame,
-  } = useGameSession();
+  } = useGameSession({ sessionController: externalSessionController });
 
   const [orientation, setOrientation] = useState<BoardOrientation>("w");
   const [isNewGameModalOpen, setIsNewGameModalOpen] = useState<boolean>(false);
@@ -142,6 +172,10 @@ const AppContent: React.FC<AppContentProps> = ({
   const [isAboutModalOpen, setIsAboutModalOpen] = useState<boolean>(false);
   const blindfold = useBlindfold();
   const [isTrainerOpen, setIsTrainerOpen] = useState<boolean>(false);
+  const [isEndgameTrainerOpen, setIsEndgameTrainerOpen] =
+    useState<boolean>(false);
+  const [solvedDrillIds, setSolvedDrillIds] = useState<readonly string[]>([]);
+  const [drillRun, setDrillRun] = useState<DrillRun | null>(null);
   const [hasDismissedResultModal, setHasDismissedResultModal] =
     useState<boolean>(false);
   const { prefersReducedMotion, toggleReducedMotion } = useReducedMotion();
@@ -200,6 +234,45 @@ const AppContent: React.FC<AppContentProps> = ({
   // starts them.
   const areClocksHeld = isEngineVsEngine && isEnginePlaybackPaused;
 
+  // Endgame drill: it runs while the game it started is on the board with
+  // the user and the engine in their seats. Another game, a loaded FEN or a
+  // change of players ends it.
+  const activeDrill =
+    drillRun !== null &&
+    drillRun.sessionId === sessionState.id &&
+    isDrillLineup(drillRun.drill, sessionState.players)
+      ? drillRun.drill
+      : null;
+  const drillUserMoves = activeDrill
+    ? countUserMoves(sessionState.moveHistory, activeDrill.userSide)
+    : 0;
+  const drillStatus = activeDrill
+    ? drillOutcome({
+        drill: activeDrill,
+        status: sessionState.status,
+        userMoves: drillUserMoves,
+        players: sessionState.players,
+      })
+    : "in_progress";
+  // While a drill is being played, engine help (eval bar, engine lines) and
+  // draw offers are off.
+  const isDrillInProgress = activeDrill !== null && !sessionState.isGameOver;
+  // A hold drill held for its number of moves: the engine does not reply,
+  // and the trainer agrees the draw (below).
+  const isHoldTargetReached =
+    activeDrill?.goal === "hold" &&
+    !sessionState.isGameOver &&
+    drillStatus === "achieved";
+
+  // Against the computer the user resigns, whichever side is to move; with
+  // two players at the board the side to move resigns.
+  const resigningSide: Color =
+    sessionState.mode === "human_vs_engine"
+      ? sessionState.players.w.type === "human"
+        ? "w"
+        : "b"
+      : sessionState.turn;
+
   const {
     isEngineThinking,
     isEngineTurn,
@@ -214,7 +287,7 @@ const AppContent: React.FC<AppContentProps> = ({
     sessionState,
     clockRemainingMs: engineClockRemainingMs,
     clockIncrementMs: sessionState.timeControl?.incrementMs,
-    paused: isEngineVsEngine && isEnginePlaybackPaused,
+    paused: (isEngineVsEngine && isEnginePlaybackPaused) || isHoldTargetReached,
     moveDelayMs: isEngineVsEngine
       ? ENGINE_PLAYBACK_DELAY_MS[enginePlaybackSpeed]
       : 0,
@@ -223,6 +296,27 @@ const AppContent: React.FC<AppContentProps> = ({
   useEffect(() => {
     cancelThinkingRef.current = cancelThinking;
   }, [cancelThinking]);
+
+  // A hold drill held for its number of moves: the trainer ends the game as
+  // a draw by agreement, so the result and the PGN show it.
+  useEffect(() => {
+    if (!isHoldTargetReached) return;
+    void cancelThinking();
+    if (agreeDraw().success) {
+      soundService.play("draw");
+    }
+  }, [isHoldTargetReached, cancelThinking, agreeDraw]);
+
+  // A drill whose goal was met is kept as solved.
+  const solvedDrillId =
+    activeDrill && sessionState.isGameOver && drillStatus === "achieved"
+      ? activeDrill.id
+      : null;
+  useEffect(() => {
+    if (solvedDrillId !== null) {
+      markDrillSolved(activePersistenceService, solvedDrillId);
+    }
+  }, [solvedDrillId, activePersistenceService]);
 
   const isInputDisabled =
     sessionState.isGameOver || isEngineThinking || isEngineTurn;
@@ -505,7 +599,8 @@ const AppContent: React.FC<AppContentProps> = ({
     fen: reviewSnapshot
       ? reviewSnapshot.position.fen
       : sessionState.position.fen,
-    enabled: settings.showEvalBar || settings.engineLines > 0,
+    enabled:
+      (settings.showEvalBar || settings.engineLines > 0) && !isDrillInProgress,
     paused:
       isEngineTurn || isEngineThinking || gameAnalysis.status === "running",
     multiPv: Math.max(1, settings.engineLines),
@@ -902,6 +997,8 @@ const AppContent: React.FC<AppContentProps> = ({
 
   const position = sessionState.position;
   const isResultModalOpen = sessionState.isGameOver && !hasDismissedResultModal;
+  const showEvalBar = settings.showEvalBar && !isDrillInProgress;
+  const showEngineLines = settings.engineLines > 0 && !isDrillInProgress;
 
   const toggleOrientation = () => {
     const next: BoardOrientation = orientation === "w" ? "b" : "w";
@@ -944,7 +1041,7 @@ const AppContent: React.FC<AppContentProps> = ({
     setAnnouncement("Game resumed.");
   };
 
-  const handleStartNewGame = (resolved: ResolvedNewGameSession) => {
+  const startNewSession = (resolved: ResolvedNewGameSession) => {
     void cancelThinking();
     setIsEnginePlaybackPaused(false);
     clearSavedGame();
@@ -956,6 +1053,11 @@ const AppContent: React.FC<AppContentProps> = ({
     setIsDrawOfferModalOpen(false);
     setHasDismissedResultModal(false);
     setOrientation(resolved.userOrientation);
+  };
+
+  const handleStartNewGame = (resolved: ResolvedNewGameSession) => {
+    setDrillRun(null);
+    startNewSession(resolved);
     setAnnouncement(
       `New game started: ${resolved.config.players?.w.name ?? "White"} vs ${
         resolved.config.players?.b.name ?? "Black"
@@ -963,11 +1065,61 @@ const AppContent: React.FC<AppContentProps> = ({
     );
   };
 
+  /**
+   * Starts a drill as a new game against the computer from its position:
+   * the user on the drill's side, the engine at full strength, untimed.
+   */
+  const startDrill = (drill: EndgameDrill) => {
+    startNewSession(
+      resolveNewGameSession({
+        mode: "human_vs_engine",
+        player1Name: "You",
+        player2Name: "Stockfish",
+        player1Color: drill.userSide,
+        initialFen: drill.fen,
+        difficulty: DRILL_ENGINE_LEVEL,
+        timeControl: DRILL_TIME_CONTROL,
+      })
+    );
+    setDrillRun({ drill, sessionId: sessionController.getState().id });
+    setIsEndgameTrainerOpen(false);
+    setIsRestartModalOpen(false);
+    setIsResignModalOpen(false);
+    setAnnouncement(
+      `Drill started: ${drill.name}. ${drill.objective}. You play ${
+        drill.userSide === "w" ? "White" : "Black"
+      }.`
+    );
+  };
+
+  const handleExitDrill = () => {
+    setDrillRun(null);
+    clearError();
+    setAnnouncement("Drill ended. The game carries on as an ordinary game.");
+  };
+
+  // Stable, so the dialog's focus trap is set up once per opening.
+  const closeEndgameTrainer = useCallback(
+    () => setIsEndgameTrainerOpen(false),
+    []
+  );
+
+  const handleOpenEndgameTrainer = () => {
+    setSolvedDrillIds(loadSolvedDrills(activePersistenceService));
+    setIsEndgameTrainerOpen(true);
+  };
+
+  const drillAfterThis = activeDrill
+    ? nextDrill(endgameDrills, activeDrill)
+    : undefined;
+
   const handleLoadFen = useCallback(
     (fen: string) => {
       void cancelThinking();
       const res = loadFen(fen);
       if (res.success) {
+        // A loaded position keeps the session: it ends any drill.
+        setDrillRun(null);
         // The search was cancelled; a position loaded as it was is still a
         // new turn for an engine to move.
         restartTurn();
@@ -1062,6 +1214,12 @@ const AppContent: React.FC<AppContentProps> = ({
   };
 
   const handleConfirmRestart = () => {
+    if (activeDrill) {
+      // Restart, Try again and Rematch start the drill again from its
+      // position, not from the standard start.
+      startDrill(activeDrill);
+      return;
+    }
     void cancelThinking();
     setIsEnginePlaybackPaused(false);
     clearSavedGame();
@@ -1083,7 +1241,7 @@ const AppContent: React.FC<AppContentProps> = ({
   const handleConfirmResign = () => {
     if (sessionState.isGameOver) return;
     void cancelThinking();
-    const resigningColor = sessionState.turn;
+    const resigningColor = resigningSide;
     const res = resign(resigningColor);
     if (res.success) {
       soundService.play("gameOver");
@@ -1105,12 +1263,15 @@ const AppContent: React.FC<AppContentProps> = ({
   };
 
   const handleOfferDraw = () => {
-    if (sessionState.isGameOver || isEngineVsEngine) return;
+    if (sessionState.isGameOver || isEngineVsEngine || isDrillInProgress) {
+      return;
+    }
     setIsDrawOfferModalOpen(true);
   };
 
   const handleAcceptDraw = () => {
-    if (sessionState.isGameOver) return;
+    // No draw by agreement with yourself during a drill.
+    if (sessionState.isGameOver || isDrillInProgress) return;
     const res = agreeDraw();
     if (res.success) {
       soundService.play("draw");
@@ -1136,6 +1297,7 @@ const AppContent: React.FC<AppContentProps> = ({
       void cancelThinking();
       const res = importPgnGame(pgn, options);
       if (res.success) {
+        setDrillRun(null);
         handlePromotionCancel();
         clearSelection(false);
         resetLastMove();
@@ -1201,14 +1363,14 @@ const AppContent: React.FC<AppContentProps> = ({
       : undefined;
 
   const activeResigningPlayer =
-    sessionState.turn === "w"
+    resigningSide === "w"
       ? sessionState.players.w.name
       : sessionState.players.b.name;
   const activeWinningPlayer =
-    sessionState.turn === "w"
+    resigningSide === "w"
       ? sessionState.players.b.name
       : sessionState.players.w.name;
-  const resigningColorLabel = sessionState.turn === "w" ? "White" : "Black";
+  const resigningColorLabel = resigningSide === "w" ? "White" : "Black";
 
   const offeringPlayerName =
     sessionState.turn === "w"
@@ -1233,7 +1395,8 @@ const AppContent: React.FC<AppContentProps> = ({
     isRecoveryModalOpen ||
     isShortcutsModalOpen ||
     isAboutModalOpen ||
-    isTrainerOpen;
+    isTrainerOpen ||
+    isEndgameTrainerOpen;
 
   const hasCriticalStatus =
     (gameStatus.isCheck &&
@@ -1288,6 +1451,17 @@ const AppContent: React.FC<AppContentProps> = ({
               onRestart={restartEngine}
               onFallback2P={continueAsTwoPlayers}
               onDismiss={clearError}
+              onExitDrill={activeDrill ? handleExitDrill : undefined}
+            />
+          )}
+
+          {activeDrill && (
+            <DrillGoalBar
+              drill={activeDrill}
+              outcome={drillStatus}
+              userMoves={drillUserMoves}
+              onTryAgain={() => startDrill(activeDrill)}
+              onExit={handleExitDrill}
             />
           )}
 
@@ -1522,11 +1696,11 @@ const AppContent: React.FC<AppContentProps> = ({
 
           <div
             className={`board-with-eval${
-              settings.showEvalBar ? " board-with-eval--active" : ""
+              showEvalBar ? " board-with-eval--active" : ""
             }`}
             data-testid="board-with-eval"
           >
-            {settings.showEvalBar && (
+            {showEvalBar && (
               <EvaluationBar
                 score={evaluation.score}
                 depth={evaluation.depth}
@@ -1681,10 +1855,12 @@ const AppContent: React.FC<AppContentProps> = ({
             blindfold={blindfold.enabled}
             onToggleBlindfold={blindfold.toggle}
             onOpenTraining={() => setIsTrainerOpen(true)}
+            onOpenEndgameTraining={handleOpenEndgameTrainer}
             hidePlayerActions={isEngineVsEngine}
+            hideDrawOffer={isDrillInProgress}
           />
 
-          {settings.engineLines > 0 && (
+          {showEngineLines && (
             <EngineLinesPanel
               fen={
                 reviewSnapshot
@@ -1826,6 +2002,16 @@ const AppContent: React.FC<AppContentProps> = ({
           players={sessionState.players}
           moveCount={sessionState.moveHistory.length}
           onRematch={handleConfirmRestart}
+          drillResult={
+            activeDrill && drillStatus !== "in_progress"
+              ? {
+                  achieved: drillStatus === "achieved",
+                  onNextDrill: drillAfterThis
+                    ? () => startDrill(drillAfterThis)
+                    : undefined,
+                }
+              : undefined
+          }
           onNewGame={() => {
             setHasDismissedResultModal(true);
             handleOpenNewGame();
@@ -1891,6 +2077,14 @@ const AppContent: React.FC<AppContentProps> = ({
           isOpen={isTrainerOpen}
           onClose={() => setIsTrainerOpen(false)}
         />
+
+        <EndgameTrainerModal
+          isOpen={isEndgameTrainerOpen}
+          drills={endgameDrills}
+          solvedIds={solvedDrillIds}
+          onStart={startDrill}
+          onClose={closeEndgameTrainer}
+        />
       </main>
     </div>
   );
@@ -1909,6 +2103,8 @@ export const App: React.FC<AppProps> = ({
   timeProvider,
   persistenceService,
   settingsService,
+  endgameDrills = ENDGAME_DRILLS,
+  sessionController,
 }) => {
   const [defaultPersistenceService] = useState(() => new PersistenceService());
   const activePersistenceService =
@@ -1923,6 +2119,8 @@ export const App: React.FC<AppProps> = ({
         <ToastedAppContent
           timeProvider={timeProvider}
           activePersistenceService={activePersistenceService}
+          endgameDrills={endgameDrills}
+          sessionController={sessionController}
         />
       </SettingsProvider>
     </ErrorBoundary>

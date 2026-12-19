@@ -9,6 +9,11 @@ import {
 import { isErr, isOk } from "../errors";
 import { createGameSession } from "../../../features/game/GameSessionController";
 import { resolveNewGameSession } from "../../../features/game/types";
+import {
+  ENDGAME_PROGRESS_KEY,
+  loadSolvedDrills,
+  markDrillSolved,
+} from "../../../features/training/endgameProgress";
 
 describe("PersistenceService (TC-PERSIST-06 to TC-PERSIST-11)", () => {
   const fixedTime = 1700000000000;
@@ -265,5 +270,78 @@ describe("saving every game mode (P13-S31)", () => {
     if (!unknown.success) {
       expect(unknown.error.issues[0]?.path).toEqual(["mode"]);
     }
+  });
+});
+
+describe("one metadata entry: endgame progress (P13-S32)", () => {
+  const timeProvider = () => 1_700_000_000_000;
+
+  it("TC-P13S32-04: solved drills round-trip; an invalid value reads as none, keeps load() working and is replaced; other state is kept", () => {
+    expect(ENDGAME_PROGRESS_KEY).toBe("endgameTrainer");
+
+    const adapter = new InMemoryPersistenceAdapter();
+    const service = new PersistenceService({ adapter, timeProvider });
+    const session = createGameSession(
+      resolveNewGameSession({
+        mode: "human_vs_engine",
+        player1Name: "You",
+        player2Name: "Stockfish",
+        player1Color: "w",
+      }).config
+    );
+    session.makeMove({ from: "e2", to: "e4" });
+    const activeGame = PersistedActiveGameSchema.parse(session.toSnapshot("w"));
+    const state: PersistedStateV1 = {
+      ...createDefaultPersistedState(timeProvider),
+      activeGame,
+      metadata: { other: { kept: true } },
+    };
+    state.settings.boardTheme = "ocean";
+    expect(isOk(service.save(state))).toBe(true);
+
+    // Nothing saved yet: no progress.
+    expect(service.loadMetadataEntry(ENDGAME_PROGRESS_KEY)).toBeUndefined();
+    expect(loadSolvedDrills(service)).toEqual([]);
+
+    markDrillSolved(service, "kqk");
+    markDrillSolved(service, "philidor");
+    markDrillSolved(service, "kqk");
+    expect(loadSolvedDrills(service)).toEqual(["kqk", "philidor"]);
+    expect(service.loadMetadataEntry(ENDGAME_PROGRESS_KEY)).toEqual({
+      solved: ["kqk", "philidor"],
+    });
+
+    // A fresh service on the same storage reads the same progress, and the
+    // rest of the state is as it was.
+    const reloaded = new PersistenceService({ adapter, timeProvider });
+    expect(loadSolvedDrills(reloaded)).toEqual(["kqk", "philidor"]);
+    const loaded = reloaded.load();
+    expect(isOk(loaded)).toBe(true);
+    if (isOk(loaded)) {
+      expect(loaded.data?.activeGame).toEqual(activeGame);
+      expect(loaded.data?.settings.boardTheme).toBe("ocean");
+      expect(loaded.data?.metadata?.other).toEqual({ kept: true });
+    }
+
+    // Invalid values: none of them breaks load(), all read as no progress.
+    for (const invalid of [{ solved: 5 }, "solved", null, [1, 2]]) {
+      expect(
+        isOk(reloaded.saveMetadataEntry(ENDGAME_PROGRESS_KEY, invalid))
+      ).toBe(true);
+      const afterInvalid = reloaded.load();
+      expect(isOk(afterInvalid)).toBe(true);
+      if (isOk(afterInvalid)) {
+        expect(afterInvalid.data?.activeGame).toEqual(activeGame);
+      }
+      expect(loadSolvedDrills(reloaded)).toEqual([]);
+    }
+
+    // The next save replaces the invalid value.
+    markDrillSolved(reloaded, "lucena");
+    expect(reloaded.loadMetadataEntry(ENDGAME_PROGRESS_KEY)).toEqual({
+      solved: ["lucena"],
+    });
+    expect(reloaded.loadMetadataEntry("other")).toEqual({ kept: true });
+    expect(loadSolvedDrills(undefined)).toEqual([]);
   });
 });

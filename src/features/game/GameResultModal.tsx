@@ -16,6 +16,16 @@ export interface GameResultModalProps {
   readonly onRematch: () => void;
   readonly onNewGame: () => void;
   readonly onClose: () => void;
+  /**
+   * Endgame drill: adds the goal line, and Try again replaces Rematch.
+   * Next drill is shown only with onNextDrill.
+   */
+  readonly drillResult?:
+    | {
+        readonly achieved: boolean;
+        readonly onNextDrill?: (() => void) | undefined;
+      }
+    | undefined;
 }
 
 export const GameResultModal: React.FC<GameResultModalProps> = ({
@@ -26,6 +36,7 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
   onRematch,
   onNewGame,
   onClose,
+  drillResult,
 }) => {
   const dialogRef = useRef<HTMLDivElement>(null);
   const primaryButtonRef = useRef<HTMLButtonElement>(null);
@@ -60,7 +71,11 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="game-result-title"
-        aria-describedby="game-result-description"
+        aria-describedby={
+          drillResult
+            ? "game-result-drill-goal game-result-description"
+            : "game-result-description"
+        }
         data-testid="game-result-modal"
       >
         <button
@@ -91,6 +106,18 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
             {result.subtitle}
           </div>
         </div>
+
+        {drillResult && (
+          <p
+            id="game-result-drill-goal"
+            className={`game-result-drill-goal game-result-drill-goal--${
+              drillResult.achieved ? "achieved" : "not-achieved"
+            }`}
+            data-testid="game-result-drill-goal"
+          >
+            {drillResult.achieved ? "Goal achieved" : "Goal not achieved"}
+          </p>
+        )}
 
         <div className="game-result-score-card">
           <div
@@ -142,11 +169,21 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
             ref={primaryButtonRef}
             type="button"
             className="btn-modal-action btn-modal-action--primary"
-            data-testid="btn-rematch"
+            data-testid={drillResult ? "btn-result-try-again" : "btn-rematch"}
             onClick={onRematch}
           >
-            Rematch
+            {drillResult ? "Try again" : "Rematch"}
           </button>
+          {drillResult?.onNextDrill && (
+            <button
+              type="button"
+              className="btn-modal-action btn-modal-action--secondary"
+              data-testid="btn-result-next-drill"
+              onClick={drillResult.onNextDrill}
+            >
+              Next drill
+            </button>
+          )}
           <button
             type="button"
             className="btn-modal-action btn-modal-action--secondary"
