@@ -1,8 +1,14 @@
 import { describe, it, expect } from "vitest";
 import { PersistenceService } from "../PersistenceService";
 import { InMemoryPersistenceAdapter } from "../adapters/InMemoryPersistenceAdapter";
-import { createDefaultPersistedState, type PersistedStateV1 } from "../schema";
+import {
+  createDefaultPersistedState,
+  PersistedActiveGameSchema,
+  type PersistedStateV1,
+} from "../schema";
 import { isErr, isOk } from "../errors";
+import { createGameSession } from "../../../features/game/GameSessionController";
+import { resolveNewGameSession } from "../../../features/game/types";
 
 describe("PersistenceService (TC-PERSIST-06 to TC-PERSIST-11)", () => {
   const fixedTime = 1700000000000;
@@ -152,5 +158,112 @@ describe("PersistenceService (TC-PERSIST-06 to TC-PERSIST-11)", () => {
     const clearRes = service.clear();
     expect(isOk(clearRes)).toBe(true);
     expect(service.load()).toEqual({ success: true, data: null });
+  });
+});
+
+/**
+ * Phase 13 · Sprint 31: Computer vs Computer
+ * Reference: docs/testing/test_cases_catalog_P13_S31.md
+ */
+describe("saving every game mode (P13-S31)", () => {
+  const fixedTime = 1700000000000;
+  const timeProvider = () => fixedTime;
+
+  function snapshot(
+    mode: string,
+    whiteType: "human" | "engine",
+    blackType: "human" | "engine",
+    difficulties: { w?: number; b?: number } = {}
+  ) {
+    return {
+      id: `save-${mode}`,
+      mode,
+      fen: "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+      moveHistorySan: ["e4", "e5"],
+      players: {
+        w: {
+          id: "player-w",
+          name: "White side",
+          color: "w" as const,
+          type: whiteType,
+          ...(difficulties.w !== undefined
+            ? { difficulty: difficulties.w }
+            : {}),
+        },
+        b: {
+          id: "player-b",
+          name: "Black side",
+          color: "b" as const,
+          type: blackType,
+          ...(difficulties.b !== undefined
+            ? { difficulty: difficulties.b }
+            : {}),
+        },
+      },
+      userOrientation: "w" as const,
+      startedAt: fixedTime - 10_000,
+      updatedAt: fixedTime,
+    };
+  }
+
+  it("TC-P13S31-02: a Computer vs Computer game saves and reloads with both engines' levels; the older modes still save; an unknown mode is refused", () => {
+    const service = new PersistenceService({
+      adapter: new InMemoryPersistenceAdapter(),
+      timeProvider,
+    });
+
+    // The autosave path: a two-engine session's own snapshot.
+    const session = createGameSession(
+      resolveNewGameSession({
+        mode: "engine_vs_engine",
+        player1Name: "",
+        player2Name: "",
+        player1Color: "w",
+        whiteDifficulty: 2,
+        blackDifficulty: 7,
+      }).config
+    );
+    session.makeMove({ from: "e2", to: "e4" });
+    session.makeMove({ from: "e7", to: "e5" });
+    expect(service.saveActiveGame(session.toSnapshot("w"))).toEqual({
+      success: true,
+      data: undefined,
+    });
+    const reloaded = service.load();
+    expect(isOk(reloaded)).toBe(true);
+    if (isOk(reloaded)) {
+      const active = reloaded.data?.activeGame;
+      expect(active?.mode).toBe("engine_vs_engine");
+      expect(active?.moveHistorySan).toEqual(["e4", "e5"]);
+      expect(active?.players.w).toMatchObject({
+        type: "engine",
+        difficulty: 2,
+      });
+      expect(active?.players.b).toMatchObject({
+        type: "engine",
+        difficulty: 7,
+      });
+    }
+
+    for (const legacy of [
+      snapshot("human_vs_human", "human", "human"),
+      snapshot("human_vs_engine", "human", "engine", { b: 3 }),
+    ]) {
+      const game = PersistedActiveGameSchema.parse(legacy);
+      expect(isOk(service.saveActiveGame(game))).toBe(true);
+      const loaded = service.load();
+      expect(isOk(loaded)).toBe(true);
+      if (isOk(loaded)) {
+        expect(loaded.data?.activeGame).toEqual(game);
+      }
+    }
+
+    const unknown = PersistedActiveGameSchema.safeParse(
+      snapshot("engine_tournament", "engine", "engine")
+    );
+    expect(unknown.success).toBe(false);
+    if (!unknown.success) {
+      expect(unknown.error.issues[0]?.path).toEqual(["mode"]);
+    }
   });
 });
