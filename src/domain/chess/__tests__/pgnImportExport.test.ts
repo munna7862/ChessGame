@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ChessJsAdapter } from "../adapters/chessJsAdapter";
 import { formatPgn, parsePgn, stripPgnCommentsAndVariations } from "../pgn";
+import type { Square } from "../types";
 
 describe("PGN Import & Export - Pure Domain & Adapter Tests", () => {
   // Golden Fixture 1: Scholar's Mate
@@ -507,5 +508,73 @@ describe("PGN Import & Export - Pure Domain & Adapter Tests", () => {
       expect(formatted).toContain('[Result "1/2-1/2"]');
       expect(formatted).toContain("1. e4 e5 2. Nf3 Nc6 1/2-1/2");
     });
+  });
+});
+
+/**
+ * Phase 13 · Sprint 31: move numbers follow the start position
+ * Reference: docs/testing/test_cases_catalog_P13_S31.md
+ */
+describe("PGN move numbers from a custom start (P13-S31)", () => {
+  const moveText = (pgn: string) => pgn.slice(pgn.indexOf("\n\n") + 2).trim();
+  const BACK_RANK = "6k1/5ppp/4R3/8/8/8/8/n5K1";
+
+  function play(fen: string, moves: ReadonlyArray<[Square, Square]>) {
+    const game = new ChessJsAdapter(fen);
+    for (const [from, to] of moves) {
+      const res = game.makeMove({ from, to });
+      if (!res.success) throw new Error(res.error.message);
+    }
+    return game;
+  }
+
+  it("TC-P13S31-13: numbering follows the start FEN's side to move and move number, and imports back", () => {
+    const cases: ReadonlyArray<{
+      fen: string;
+      moves: ReadonlyArray<[Square, Square]>;
+      expected: string;
+    }> = [
+      {
+        fen: `${BACK_RANK} b - - 0 1`,
+        moves: [
+          ["a1", "b3"],
+          ["e6", "e8"],
+        ],
+        expected: "1... Nb3 2. Re8# 1-0",
+      },
+      {
+        fen: `${BACK_RANK} w - - 10 30`,
+        moves: [["e6", "e8"]],
+        expected: "30. Re8# 1-0",
+      },
+      {
+        fen: `${BACK_RANK} b - - 10 30`,
+        moves: [
+          ["a1", "b3"],
+          ["e6", "e8"],
+        ],
+        expected: "30... Nb3 31. Re8# 1-0",
+      },
+    ];
+
+    for (const { fen, moves, expected } of cases) {
+      const game = play(fen, moves);
+      const pgn = game.exportPgn();
+      expect(pgn).toContain('[SetUp "1"]');
+      expect(pgn).toContain(`[FEN "${fen}"]`);
+      expect(moveText(pgn)).toBe(expected);
+
+      const reimported = new ChessJsAdapter();
+      expect(reimported.importPgn(pgn).success).toBe(true);
+      expect(reimported.getHistory().map((m) => m.san)).toEqual(
+        game.getHistory().map((m) => m.san)
+      );
+      expect(reimported.exportFen()).toBe(game.exportFen());
+    }
+
+    // A game from the initial position is numbered exactly as before.
+    expect(moveText(formatPgn({ historySan: ["e4", "e5", "Nf3"] }))).toBe(
+      "1. e4 e5 2. Nf3 *"
+    );
   });
 });

@@ -12,6 +12,7 @@ import {
   type Result,
 } from "../../domain/chess/errors";
 import { parsePgn, parsePgnTags, type PgnTags } from "../../domain/chess/pgn";
+import { FEN_START_POSITION } from "../../domain/chess/fen";
 import { pgnCommentText } from "../../domain/chess/pgnCommentCommands";
 import {
   checkPgnTree,
@@ -451,7 +452,12 @@ export class GameSessionController implements IGameSessionController {
     if (snapshot.moveHistorySan && snapshot.moveHistorySan.length > 0) {
       try {
         const tempAdapter = createChessAdapter();
-        const pgnStr = snapshot.moveHistorySan.join(" ");
+        // A game from a custom position replays from its saved start; a save
+        // without one replays from the initial position, as before.
+        const moveText = snapshot.moveHistorySan.join(" ");
+        const pgnStr = snapshot.startFen
+          ? `[SetUp "1"]\n[FEN "${snapshot.startFen}"]\n\n${moveText} *`
+          : moveText;
         const importRes = tempAdapter.importPgn(pgnStr);
         if (importRes.success && tempAdapter.exportFen() === snapshot.fen) {
           this.chessGame.reset();
@@ -544,7 +550,7 @@ export class GameSessionController implements IGameSessionController {
               ? { startFen: this.chessGame.getStartFen() }
               : {}),
           }
-        : {}),
+        : standardStartFen(state.moveHistory)),
     };
   }
 
@@ -1118,6 +1124,19 @@ export function createGameSession(
   chessGame?: ChessGame
 ): GameSessionController {
   return new GameSessionController(config, chessGame);
+}
+
+/**
+ * The custom start of a standard game with moves, so recovery can replay them;
+ * nothing for a game from the initial position or with no moves.
+ */
+function standardStartFen(
+  history: readonly Move[]
+): { startFen: string } | Record<string, never> {
+  const startFen = history[0]?.beforeFen;
+  return startFen !== undefined && startFen !== FEN_START_POSITION
+    ? { startFen }
+    : {};
 }
 
 /**

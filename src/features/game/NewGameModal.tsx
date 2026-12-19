@@ -22,7 +22,10 @@ import type {
   PlayerColorChoice,
   ResolvedNewGameSession,
 } from "./types";
-import { resolveNewGameSession } from "./types";
+import {
+  DEFAULT_ENGINE_VS_ENGINE_DIFFICULTY,
+  resolveNewGameSession,
+} from "./types";
 import "./NewGameModal.css";
 
 const WHITE_PIECE_SYMBOLS: Readonly<Record<string, string>> = {
@@ -48,6 +51,61 @@ export interface NewGameModalProps {
   readonly initialValues?: Partial<NewGameConfigOptions> | undefined;
 }
 
+const ENGINE_WHITE_NAME = "Stockfish (White)";
+const ENGINE_BLACK_NAME = "Stockfish (Black)";
+
+function toDifficultyLevel(value: number | undefined): EngineDifficultyLevel {
+  return DIFFICULTY_PRESETS.some((p) => p.level === value)
+    ? (value as EngineDifficultyLevel)
+    : (DEFAULT_ENGINE_VS_ENGINE_DIFFICULTY as EngineDifficultyLevel);
+}
+
+interface SideDifficultySelectProps {
+  readonly side: "white" | "black";
+  readonly value: EngineDifficultyLevel;
+  readonly onChange: (level: EngineDifficultyLevel) => void;
+}
+
+const SideDifficultySelect: React.FC<SideDifficultySelectProps> = ({
+  side,
+  value,
+  onChange,
+}) => {
+  const id = `${side}-engine-difficulty-select`;
+  const preset = DIFFICULTY_PRESETS.find((p) => p.level === value);
+  return (
+    <div className="side-difficulty">
+      <label htmlFor={id} className="form-label">
+        {side === "white" ? "White Computer" : "Black Computer"}
+      </label>
+      <select
+        id={id}
+        className="form-input form-select"
+        data-testid={`select-${side}-difficulty`}
+        value={value}
+        onChange={(e) =>
+          onChange(Number(e.target.value) as EngineDifficultyLevel)
+        }
+      >
+        {DIFFICULTY_PRESETS.map((p) => (
+          <option key={p.level} value={p.level}>
+            Level {p.level} – {p.label}
+          </option>
+        ))}
+      </select>
+      {preset && (
+        <span
+          className="difficulty-stats"
+          data-testid={`${side}-difficulty-stats`}
+        >
+          Skill {preset.skillLevel}/20 · Depth {preset.depth} · Max{" "}
+          {preset.movetimeMs}ms
+        </span>
+      )}
+    </div>
+  );
+};
+
 interface NewGameModalContentProps {
   readonly onClose: () => void;
   readonly onStartGame: (session: ResolvedNewGameSession) => void;
@@ -64,6 +122,12 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
   );
   const { difficulty, preset, setDifficulty } = useEngineDifficulty(
     (initialValues?.difficulty as EngineDifficultyLevel) || undefined
+  );
+  const [whiteDifficulty, setWhiteDifficulty] = useState<EngineDifficultyLevel>(
+    toDifficultyLevel(initialValues?.whiteDifficulty)
+  );
+  const [blackDifficulty, setBlackDifficulty] = useState<EngineDifficultyLevel>(
+    toDifficultyLevel(initialValues?.blackDifficulty)
   );
   const [timeControl, setTimeControl] = useState<TimeControl>(
     initialValues?.timeControl ??
@@ -107,17 +171,28 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
   const dialogRef = useRef<HTMLDivElement>(null);
   const firstInputRef = useRef<HTMLInputElement>(null);
 
-  // Sync mode changes to default player 2 name if needed
+  const isEngineVsEngine = mode === "engine_vs_engine";
+
+  // Sync mode changes to the default player names, keeping names the user typed
   const handleModeChange = (newMode: GameMode) => {
     setMode(newMode);
-    if (newMode === "human_vs_engine") {
-      if (player2Name === "Black" || player2Name === "Player 2") {
-        setPlayer2Name("Stockfish");
-      }
-    } else {
-      if (player2Name === "Stockfish") {
-        setPlayer2Name("Black");
-      }
+    const p1IsDefault =
+      player1Name === "White" ||
+      player1Name === "Player 1" ||
+      player1Name === ENGINE_WHITE_NAME;
+    const p2IsDefault =
+      player2Name === "Black" ||
+      player2Name === "Player 2" ||
+      player2Name === "Stockfish" ||
+      player2Name === ENGINE_BLACK_NAME;
+    if (newMode === "engine_vs_engine") {
+      if (p1IsDefault) setPlayer1Name(ENGINE_WHITE_NAME);
+      if (p2IsDefault) setPlayer2Name(ENGINE_BLACK_NAME);
+      return;
+    }
+    if (player1Name === ENGINE_WHITE_NAME) setPlayer1Name("White");
+    if (p2IsDefault) {
+      setPlayer2Name(newMode === "human_vs_engine" ? "Stockfish" : "Black");
     }
   };
 
@@ -162,8 +237,10 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
       mode,
       player1Name: player1Name.slice(0, 32),
       player2Name: player2Name.slice(0, 32),
-      player1Color,
+      player1Color: isEngineVsEngine ? "w" : player1Color,
       difficulty: mode === "human_vs_engine" ? difficulty : undefined,
+      whiteDifficulty: isEngineVsEngine ? whiteDifficulty : undefined,
+      blackDifficulty: isEngineVsEngine ? blackDifficulty : undefined,
       initialFen:
         variant === "standard" && showCustomFen && customFen.trim()
           ? customFen.trim()
@@ -219,7 +296,7 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
             <div className="form-group">
               <label className="form-label">Game Mode</label>
               <div
-                className="mode-selector"
+                className="mode-selector mode-selector--three"
                 role="radiogroup"
                 aria-label="Game Mode"
               >
@@ -246,6 +323,18 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
                   onClick={() => handleModeChange("human_vs_engine")}
                 >
                   <span>🤖 vs Computer</span>
+                </button>
+                <button
+                  type="button"
+                  className={`mode-card ${
+                    mode === "engine_vs_engine" ? "mode-card--active" : ""
+                  }`}
+                  data-testid="mode-engine-vs-engine"
+                  role="radio"
+                  aria-checked={mode === "engine_vs_engine"}
+                  onClick={() => handleModeChange("engine_vs_engine")}
+                >
+                  <span>🖥️ Computer vs Computer</span>
                 </button>
               </div>
             </div>
@@ -430,9 +519,31 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
               </div>
             )}
 
+            {isEngineVsEngine && (
+              <div
+                className="form-group side-difficulty-group"
+                data-testid="engine-vs-engine-difficulty-group"
+              >
+                <SideDifficultySelect
+                  side="white"
+                  value={whiteDifficulty}
+                  onChange={setWhiteDifficulty}
+                />
+                <SideDifficultySelect
+                  side="black"
+                  value={blackDifficulty}
+                  onChange={setBlackDifficulty}
+                />
+              </div>
+            )}
+
             <div className="form-group">
               <label htmlFor="player1-name-input" className="form-label">
-                {mode === "human_vs_engine" ? "Your Name" : "Player 1 Name"}
+                {mode === "human_vs_engine"
+                  ? "Your Name"
+                  : isEngineVsEngine
+                    ? "White Computer Name"
+                    : "Player 1 Name"}
               </label>
               <input
                 id="player1-name-input"
@@ -443,13 +554,17 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
                 value={player1Name}
                 maxLength={32}
                 onChange={(e) => setPlayer1Name(e.target.value)}
-                placeholder="White"
+                placeholder={isEngineVsEngine ? ENGINE_WHITE_NAME : "White"}
               />
             </div>
 
             <div className="form-group">
               <label htmlFor="player2-name-input" className="form-label">
-                {mode === "human_vs_engine" ? "Computer Name" : "Player 2 Name"}
+                {mode === "human_vs_engine"
+                  ? "Computer Name"
+                  : isEngineVsEngine
+                    ? "Black Computer Name"
+                    : "Player 2 Name"}
               </label>
               <input
                 id="player2-name-input"
@@ -459,55 +574,63 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
                 value={player2Name}
                 maxLength={32}
                 onChange={(e) => setPlayer2Name(e.target.value)}
-                placeholder={mode === "human_vs_engine" ? "Stockfish" : "Black"}
+                placeholder={
+                  mode === "human_vs_engine"
+                    ? "Stockfish"
+                    : isEngineVsEngine
+                      ? ENGINE_BLACK_NAME
+                      : "Black"
+                }
               />
             </div>
 
-            <div className="form-group">
-              <label className="form-label">Play As (Color)</label>
-              <div
-                className="color-options"
-                role="radiogroup"
-                aria-label="Color Choice"
-              >
-                <button
-                  type="button"
-                  className={`color-card ${
-                    player1Color === "w" ? "color-card--active" : ""
-                  }`}
-                  data-testid="color-choice-white"
-                  role="radio"
-                  aria-checked={player1Color === "w"}
-                  onClick={() => setPlayer1Color("w")}
+            {!isEngineVsEngine && (
+              <div className="form-group">
+                <label className="form-label">Play As (Color)</label>
+                <div
+                  className="color-options"
+                  role="radiogroup"
+                  aria-label="Color Choice"
                 >
-                  <span>⚪ White</span>
-                </button>
-                <button
-                  type="button"
-                  className={`color-card ${
-                    player1Color === "b" ? "color-card--active" : ""
-                  }`}
-                  data-testid="color-choice-black"
-                  role="radio"
-                  aria-checked={player1Color === "b"}
-                  onClick={() => setPlayer1Color("b")}
-                >
-                  <span>⚫ Black</span>
-                </button>
-                <button
-                  type="button"
-                  className={`color-card ${
-                    player1Color === "random" ? "color-card--active" : ""
-                  }`}
-                  data-testid="color-choice-random"
-                  role="radio"
-                  aria-checked={player1Color === "random"}
-                  onClick={() => setPlayer1Color("random")}
-                >
-                  <span>🎲 Random</span>
-                </button>
+                  <button
+                    type="button"
+                    className={`color-card ${
+                      player1Color === "w" ? "color-card--active" : ""
+                    }`}
+                    data-testid="color-choice-white"
+                    role="radio"
+                    aria-checked={player1Color === "w"}
+                    onClick={() => setPlayer1Color("w")}
+                  >
+                    <span>⚪ White</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`color-card ${
+                      player1Color === "b" ? "color-card--active" : ""
+                    }`}
+                    data-testid="color-choice-black"
+                    role="radio"
+                    aria-checked={player1Color === "b"}
+                    onClick={() => setPlayer1Color("b")}
+                  >
+                    <span>⚫ Black</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`color-card ${
+                      player1Color === "random" ? "color-card--active" : ""
+                    }`}
+                    data-testid="color-choice-random"
+                    role="radio"
+                    aria-checked={player1Color === "random"}
+                    onClick={() => setPlayer1Color("random")}
+                  >
+                    <span>🎲 Random</span>
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             {variant === "standard" && (
               <div className="form-group">

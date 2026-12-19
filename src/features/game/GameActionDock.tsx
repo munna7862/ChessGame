@@ -40,6 +40,11 @@ export interface GameActionDockProps {
   readonly onToggleBlindfold?: (() => void) | undefined;
   /** Opens coordinate training; the button is shown only when provided. */
   readonly onOpenTraining?: (() => void) | undefined;
+  /**
+   * Computer vs Computer: no player sits at the board, so Undo, Offer Draw
+   * and Resign are hidden.
+   */
+  readonly hidePlayerActions?: boolean | undefined;
 }
 
 /**
@@ -67,6 +72,7 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
   blindfold = false,
   onToggleBlindfold,
   onOpenTraining,
+  hidePlayerActions = false,
 }) => {
   return (
     <section
@@ -75,7 +81,9 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
       aria-label="Game Controls"
     >
       <div
-        className="game-action-dock__primary"
+        className={`game-action-dock__primary ${
+          hidePlayerActions ? "game-action-dock__primary--single" : ""
+        }`}
         data-testid="game-action-dock-primary"
         role="group"
         aria-label="Primary game actions"
@@ -89,49 +97,55 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
           <NewGameIcon size={14} />
           <span>New Game</span>
         </button>
-        <button
-          type="button"
-          className="btn-control game-action-dock__btn"
-          data-testid="btn-undo-move"
-          onClick={onUndo}
-          disabled={!canUndo || isGameOver}
-          title={
-            isGameOver ? "Cannot undo: game has concluded" : "Undo last move"
-          }
-        >
-          <UndoIcon size={14} />
-          <span>Undo</span>
-        </button>
-        <button
-          type="button"
-          className="btn-control game-action-dock__btn"
-          data-testid="btn-offer-draw"
-          onClick={onOfferDraw}
-          disabled={isGameOver}
-          title={
-            isGameOver
-              ? "Game already concluded"
-              : `Offer draw to ${targetPlayerName}`
-          }
-        >
-          <DrawOfferIcon size={14} />
-          <span>Offer Draw</span>
-        </button>
-        <button
-          type="button"
-          className="btn-control btn-control--danger game-action-dock__btn"
-          data-testid="btn-resign-game"
-          onClick={onResign}
-          disabled={isGameOver}
-          title={
-            isGameOver
-              ? "Game already concluded"
-              : `Resign as ${activeResigningPlayer}`
-          }
-        >
-          <ResignIcon size={14} />
-          <span>Resign</span>
-        </button>
+        {!hidePlayerActions && (
+          <>
+            <button
+              type="button"
+              className="btn-control game-action-dock__btn"
+              data-testid="btn-undo-move"
+              onClick={onUndo}
+              disabled={!canUndo || isGameOver}
+              title={
+                isGameOver
+                  ? "Cannot undo: game has concluded"
+                  : "Undo last move"
+              }
+            >
+              <UndoIcon size={14} />
+              <span>Undo</span>
+            </button>
+            <button
+              type="button"
+              className="btn-control game-action-dock__btn"
+              data-testid="btn-offer-draw"
+              onClick={onOfferDraw}
+              disabled={isGameOver}
+              title={
+                isGameOver
+                  ? "Game already concluded"
+                  : `Offer draw to ${targetPlayerName}`
+              }
+            >
+              <DrawOfferIcon size={14} />
+              <span>Offer Draw</span>
+            </button>
+            <button
+              type="button"
+              className="btn-control btn-control--danger game-action-dock__btn"
+              data-testid="btn-resign-game"
+              onClick={onResign}
+              disabled={isGameOver}
+              title={
+                isGameOver
+                  ? "Game already concluded"
+                  : `Resign as ${activeResigningPlayer}`
+              }
+            >
+              <ResignIcon size={14} />
+              <span>Resign</span>
+            </button>
+          </>
+        )}
       </div>
 
       {isGameOver && onViewResult && (

@@ -18,6 +18,10 @@
   gap: 0.45rem;
 }
 
+.game-action-dock__primary--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .game-action-dock__btn {
   justify-content: center;
   padding: 0.48rem 0.45rem;

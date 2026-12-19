@@ -52,6 +52,10 @@ import {
   NewGameModal,
   MoveHistoryPanel,
   GameActionDock,
+  EnginePlaybackBar,
+  DEFAULT_ENGINE_PLAYBACK_SPEED,
+  ENGINE_PLAYBACK_DELAY_MS,
+  type EnginePlaybackSpeed,
   GameResultModal,
   GameRecoveryModal,
   PgnImportModal,
@@ -185,10 +189,22 @@ const AppContent: React.FC<AppContentProps> = ({
   const engineClockRemainingMs =
     sessionState.turn === "w" ? clock.whiteRemainingMs : clock.blackRemainingMs;
 
+  // Computer vs Computer: the user watches, and can pause or change the speed.
+  const isEngineVsEngine = sessionState.mode === "engine_vs_engine";
+  const [isEnginePlaybackPaused, setIsEnginePlaybackPaused] =
+    useState<boolean>(false);
+  const [enginePlaybackSpeed, setEnginePlaybackSpeed] =
+    useState<EnginePlaybackSpeed>(DEFAULT_ENGINE_PLAYBACK_SPEED);
+  // While a Computer vs Computer game is paused its clocks stay stopped,
+  // whatever brings new moves (a recovered game, an imported PGN): Resume
+  // starts them.
+  const areClocksHeld = isEngineVsEngine && isEnginePlaybackPaused;
+
   const {
     isEngineThinking,
     isEngineTurn,
     cancelThinking,
+    restartTurn,
     engineError,
     restartEngine,
     continueAsTwoPlayers,
@@ -198,6 +214,10 @@ const AppContent: React.FC<AppContentProps> = ({
     sessionState,
     clockRemainingMs: engineClockRemainingMs,
     clockIncrementMs: sessionState.timeControl?.incrementMs,
+    paused: isEngineVsEngine && isEnginePlaybackPaused,
+    moveDelayMs: isEngineVsEngine
+      ? ENGINE_PLAYBACK_DELAY_MS[enginePlaybackSpeed]
+      : 0,
   });
 
   useEffect(() => {
@@ -277,7 +297,9 @@ const AppContent: React.FC<AppContentProps> = ({
     }
 
     if (currentCount > prevCount) {
-      if (!clock.isRunning && clock.timeControl.type !== "none") {
+      if (areClocksHeld) {
+        // Paused: the clocks keep their times until Resume.
+      } else if (!clock.isRunning && clock.timeControl.type !== "none") {
         clock.startClock(sessionState.turn);
       } else if (clock.isRunning) {
         clock.switchTurn();
@@ -325,6 +347,7 @@ const AppContent: React.FC<AppContentProps> = ({
     sessionState.timeControl,
     sessionState.status,
     clock,
+    areClocksHeld,
   ]);
 
   // Automatically keep lastMove in sync with authoritative session move history
@@ -348,6 +371,7 @@ const AppContent: React.FC<AppContentProps> = ({
     recoverableGame,
     continueGame,
     discardGame,
+    clearSavedGame,
     dismissModal: dismissRecoveryModal,
   } = useGameRecovery({
     persistenceService: activePersistenceService,
@@ -357,6 +381,11 @@ const AppContent: React.FC<AppContentProps> = ({
     orientation,
     setOrientation,
     onGameRestored: (restoredSnapshot) => {
+      const isRecoveredEngineGame =
+        restoredSnapshot.mode === "engine_vs_engine";
+      // A recovered engine game waits for Resume, so the app never starts
+      // using the CPU on its own.
+      setIsEnginePlaybackPaused(isRecoveredEngineGame);
       handlePromotionCancel();
       clearSelection(false);
       resetLastMove();
@@ -848,7 +877,7 @@ const AppContent: React.FC<AppContentProps> = ({
   const canPromoteSideLine =
     activeSideLine !== null &&
     !isExploring &&
-    sessionState.mode !== "human_vs_engine" &&
+    sessionState.mode === "human_vs_human" &&
     !sessionState.isGameOver;
   const handlePromoteSideLine = useCallback(() => {
     if (activeSideLine === null) return;
@@ -891,8 +920,34 @@ const AppContent: React.FC<AppContentProps> = ({
     setIsNewGameModalOpen(false);
   };
 
+  const handlePauseEnginePlayback = () => {
+    setIsEnginePlaybackPaused(true);
+    clock.pauseClock();
+    setAnnouncement("Game paused.");
+  };
+
+  const handleResumeEnginePlayback = () => {
+    setIsEnginePlaybackPaused(false);
+    if (!sessionState.isGameOver) {
+      if (clock.status === "paused") {
+        clock.resumeClock();
+      } else if (
+        clock.status === "idle" &&
+        sessionState.moveHistory.length > 0 &&
+        clock.timeControl.type !== "none"
+      ) {
+        // Moves came in while paused and the clock was reset (an imported
+        // PGN): the side to move's clock starts, as after a move.
+        clock.startClock(sessionState.turn);
+      }
+    }
+    setAnnouncement("Game resumed.");
+  };
+
   const handleStartNewGame = (resolved: ResolvedNewGameSession) => {
     void cancelThinking();
+    setIsEnginePlaybackPaused(false);
+    clearSavedGame();
     resetGame(resolved.config);
     clock.resetClock(resolved.config.timeControl);
     handlePromotionCancel();
@@ -913,6 +968,9 @@ const AppContent: React.FC<AppContentProps> = ({
       void cancelThinking();
       const res = loadFen(fen);
       if (res.success) {
+        // The search was cancelled; a position loaded as it was is still a
+        // new turn for an engine to move.
+        restartTurn();
         handlePromotionCancel();
         clearSelection(false);
         resetLastMove();
@@ -928,6 +986,7 @@ const AppContent: React.FC<AppContentProps> = ({
     [
       showToast,
       cancelThinking,
+      restartTurn,
       loadFen,
       handlePromotionCancel,
       clearSelection,
@@ -947,6 +1006,8 @@ const AppContent: React.FC<AppContentProps> = ({
         player1Color: orientation,
         initialFen: fen,
         timeControl: sessionState.timeControl,
+        whiteDifficulty: sessionState.players.w.difficulty,
+        blackDifficulty: sessionState.players.b.difficulty,
       });
       setIsNewGameModalOpen(true);
     },
@@ -959,7 +1020,11 @@ const AppContent: React.FC<AppContentProps> = ({
   );
 
   const handleUndo = () => {
-    if (sessionState.moveHistory.length === 0 || sessionState.isGameOver) {
+    if (
+      sessionState.moveHistory.length === 0 ||
+      sessionState.isGameOver ||
+      isEngineVsEngine
+    ) {
       return;
     }
 
@@ -998,6 +1063,8 @@ const AppContent: React.FC<AppContentProps> = ({
 
   const handleConfirmRestart = () => {
     void cancelThinking();
+    setIsEnginePlaybackPaused(false);
+    clearSavedGame();
     resetGame({
       mode: sessionState.mode,
       players: sessionState.players,
@@ -1038,7 +1105,7 @@ const AppContent: React.FC<AppContentProps> = ({
   };
 
   const handleOfferDraw = () => {
-    if (sessionState.isGameOver) return;
+    if (sessionState.isGameOver || isEngineVsEngine) return;
     setIsDrawOfferModalOpen(true);
   };
 
@@ -1099,11 +1166,13 @@ const AppContent: React.FC<AppContentProps> = ({
     ]
   );
 
+  const sideToMoveLabel =
+    position.turn === "w" ? "White to move" : "Black to move";
   const turnLabel = isEngineThinking
     ? `${sessionState.players[position.turn].name} is thinking...`
-    : position.turn === "w"
-      ? "White to move"
-      : "Black to move";
+    : isEngineVsEngine && isEnginePlaybackPaused && !sessionState.isGameOver
+      ? `Paused · ${sideToMoveLabel}`
+      : sideToMoveLabel;
 
   const topPlayer =
     orientation === "w" ? sessionState.players.b : sessionState.players.w;
@@ -1575,6 +1644,16 @@ const AppContent: React.FC<AppContentProps> = ({
         </div>
 
         <div className="sidebar-section" data-testid="sidebar-section">
+          {isEngineVsEngine && (
+            <EnginePlaybackBar
+              paused={isEnginePlaybackPaused}
+              isGameOver={sessionState.isGameOver}
+              speed={enginePlaybackSpeed}
+              onPause={handlePauseEnginePlayback}
+              onResume={handleResumeEnginePlayback}
+              onSpeedChange={setEnginePlaybackSpeed}
+            />
+          )}
           <GameActionDock
             orientation={orientation}
             isGameOver={sessionState.isGameOver}
@@ -1602,6 +1681,7 @@ const AppContent: React.FC<AppContentProps> = ({
             blindfold={blindfold.enabled}
             onToggleBlindfold={blindfold.toggle}
             onOpenTraining={() => setIsTrainerOpen(true)}
+            hidePlayerActions={isEngineVsEngine}
           />
 
           {settings.engineLines > 0 && (

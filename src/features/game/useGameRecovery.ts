@@ -44,6 +44,11 @@ export interface UseGameRecoveryReturn {
   readonly recoverableGame: PersistedActiveGame | null;
   readonly continueGame: () => boolean;
   readonly discardGame: () => void;
+  /**
+   * Forgets the saved game. A confirmed new game calls it, so recovery never
+   * offers the game it replaced, even before the new game's first move.
+   */
+  readonly clearSavedGame: () => void;
   readonly dismissModal: () => void;
 }
 
@@ -235,6 +240,13 @@ export function useGameRecovery(
     setRecoverableGame(null);
   }, [persistenceService]);
 
+  // 5. A confirmed new game replaces the saved one. Only the new-game
+  // actions call this: startup detection never does, so a pending recovery
+  // is kept until the user continues or discards it.
+  const clearSavedGame = useCallback(() => {
+    persistenceService?.saveActiveGame(null);
+  }, [persistenceService]);
+
   const dismissModal = useCallback(() => {
     setIsRecoveryModalOpen(false);
   }, []);
@@ -244,6 +256,7 @@ export function useGameRecovery(
     recoverableGame,
     continueGame,
     discardGame,
+    clearSavedGame,
     dismissModal,
   };
 }

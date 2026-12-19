@@ -53,6 +53,15 @@ export interface UseClockReturn {
   readonly checkTimeout: () => void;
 }
 
+function sameTimeControl(a: TimeControl, b: TimeControl): boolean {
+  return (
+    a.type === b.type &&
+    a.initialMs === b.initialMs &&
+    a.incrementMs === b.incrementMs &&
+    a.label === b.label
+  );
+}
+
 export function useClock(options: UseClockOptions = {}): UseClockReturn {
   const {
     timeControl = TIME_CONTROL_PRESETS.find((p) => p.type === "none") ?? {
@@ -98,14 +107,17 @@ export function useClock(options: UseClockOptions = {}): UseClockReturn {
     }
   }, [controller, timeProvider]);
 
-  // Sync timeControl changes from external session updates
+  // Sync timeControl changes from external session updates. A time control
+  // equal to the clock's own (e.g. one just set by restoreClock) keeps the
+  // balances: a restored game must not lose its saved times.
   const prevTimeControlRef = useRef<TimeControl>(timeControl);
   useEffect(() => {
     if (prevTimeControlRef.current !== timeControl) {
       prevTimeControlRef.current = timeControl;
-      controller.reset(timeControl);
-      setClockState(controller.getState());
-      setRemainingTimes(controller.getRemainingTime());
+      if (!sameTimeControl(controller.getState().timeControl, timeControl)) {
+        // The subscription above updates clockState and remainingTimes.
+        controller.reset(timeControl);
+      }
     }
   }, [controller, timeControl]);
 

@@ -15,6 +15,8 @@ export * from "./PgnExportModal";
 export * from "./FenModal";
 export * from "./fenPresets";
 export * from "./GameActionDock";
+export * from "./EnginePlaybackBar";
+export * from "./enginePlayback";
 export * from "./useOpeningClassification";
 export * from "./useBookMoves";
 export * from "./pgnAnnotations";

@@ -61,7 +61,9 @@ export const GameRecoveryModal: React.FC<GameRecoveryModalProps> = ({
   const modeLabel =
     activeGame.mode === "human_vs_engine"
       ? "Human vs Computer"
-      : "Pass & Play (2 Players)";
+      : activeGame.mode === "engine_vs_engine"
+        ? "Computer vs Computer"
+        : "Pass & Play (2 Players)";
 
   const turnColor = activeGame.fen.split(" ")[1] === "b" ? "Black" : "White";
   const moveCount = activeGame.moveHistorySan?.length ?? 0;

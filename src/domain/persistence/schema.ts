@@ -114,7 +114,7 @@ export const MAX_SAVED_PGN_ANNOTATIONS_LENGTH = 200_000;
 
 export const PersistedActiveGameSchema = z.object({
   id: z.string(),
-  mode: z.enum(["human_vs_human", "human_vs_engine"]),
+  mode: z.enum(["human_vs_human", "human_vs_engine", "engine_vs_engine"]),
   fen: z.string().min(1),
   moveHistorySan: z.array(z.string()),
   players: z.object({
@@ -127,7 +127,10 @@ export const PersistedActiveGameSchema = z.object({
   updatedAt: z.number().nonnegative(),
   /** Rule set; missing in saves from before Chess960, which are standard. */
   variant: z.enum(CHESS_VARIANTS).optional(),
-  /** Start position of a Chess960 game, used to replay its moves. */
+  /**
+   * Start position used to replay the moves: a Chess960 game's, or a standard
+   * game's custom start. Missing for a standard game from the initial position.
+   */
   startFen: z.string().min(1).optional(),
   /**
    * Side lines, comments and NAGs of an imported PGN, as annotated PGN; kept

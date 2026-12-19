@@ -41,6 +41,18 @@ export interface UseEngineOpponentOptions {
   readonly onEngineError?: ((error: Error) => void) | undefined;
   readonly clockRemainingMs?: number | undefined;
   readonly clockIncrementMs?: number | undefined;
+  /**
+   * While true, no search starts, a running search is cancelled and its
+   * result is never played. Used to pause a Computer vs Computer game.
+   */
+  readonly paused?: boolean | undefined;
+  /**
+   * Shortest gap, in ms, between an engine's turn starting and its search
+   * starting, so the moves of a Computer vs Computer game can be followed.
+   * Read when a turn starts: a change applies from the next move. 0 (the
+   * default) searches at once, as in Human vs Computer.
+   */
+  readonly moveDelayMs?: number | undefined;
 }
 
 export interface UseEngineOpponentReturn {
@@ -49,6 +61,13 @@ export interface UseEngineOpponentReturn {
   readonly engineState: EngineLifecycleState;
   readonly engineError: Error | null;
   readonly cancelThinking: () => Promise<void>;
+  /**
+   * Looks at the turn again, as after a move: an engine to move gets a new
+   * search after its delay. Call it when the game was replaced by one that
+   * may look the same, such as a FEN reloaded as it was, since a cancelled
+   * search is not restarted while the game has not changed.
+   */
+  readonly restartTurn: () => void;
   readonly restartEngine: () => Promise<void>;
   readonly continueAsTwoPlayers: () => void;
   readonly clearError: () => void;
@@ -66,6 +85,8 @@ export function useEngineOpponent({
   onEngineError,
   clockRemainingMs,
   clockIncrementMs,
+  paused = false,
+  moveDelayMs = 0,
 }: UseEngineOpponentOptions): UseEngineOpponentReturn {
   const engineService = customEngineService ?? getSharedEngineService();
 
@@ -74,7 +95,8 @@ export function useEngineOpponent({
     engineService.state
   );
   const [engineError, setEngineError] = useState<Error | null>(null);
-  const [retryTrigger, setRetryTrigger] = useState<number>(0);
+  // Changing it makes the turn effect run again for an unchanged game.
+  const [turnRevision, setTurnRevision] = useState<number>(0);
 
   const isMountedRef = useRef<boolean>(true);
 
@@ -107,7 +129,22 @@ export function useEngineOpponent({
     !sessionState.isGameOver && activePlayer.type === "engine";
 
   const isEngineThinking =
-    isSearching && isEngineTurn && engineState !== "error";
+    isSearching && !paused && isEngineTurn && engineState !== "error";
+
+  const moveDelayMsRef = useRef(moveDelayMs);
+  useEffect(() => {
+    moveDelayMsRef.current = moveDelayMs;
+  }, [moveDelayMs]);
+
+  // Pausing stops a running search at once, so the engine frees the CPU.
+  // The ref holds the id of the turn whose search is running, if any.
+  const searchInFlightRef = useRef<number | null>(null);
+  const turnRunIdRef = useRef<number>(0);
+  useEffect(() => {
+    if (paused && searchInFlightRef.current !== null) {
+      void engineService.cancelSearch();
+    }
+  }, [paused, engineService]);
 
   const cancelThinking = useCallback(async () => {
     if (isMountedRef.current) {
@@ -115,6 +152,12 @@ export function useEngineOpponent({
     }
     await engineService.cancelSearch();
   }, [engineService]);
+
+  const restartTurn = useCallback(() => {
+    if (isMountedRef.current) {
+      setTurnRevision((prev) => prev + 1);
+    }
+  }, []);
 
   const restartEngine = useCallback(async () => {
     if (isMountedRef.current) {
@@ -124,7 +167,7 @@ export function useEngineOpponent({
     try {
       await engineService.reset();
       if (isMountedRef.current) {
-        setRetryTrigger((prev) => prev + 1);
+        setTurnRevision((prev) => prev + 1);
       }
     } catch (err) {
       const errorObj =
@@ -183,11 +226,14 @@ export function useEngineOpponent({
 
   // Main turn-triggering effect
   useEffect(() => {
-    if (!enabled || !isEngineTurn) {
+    if (!enabled || !isEngineTurn || paused) {
       return;
     }
 
     let isCancelled = false;
+    let delayTimer: ReturnType<typeof setTimeout> | null = null;
+    turnRunIdRef.current += 1;
+    const runId = turnRunIdRef.current;
 
     const executeEngineTurn = async () => {
       try {
@@ -196,6 +242,7 @@ export function useEngineOpponent({
         }
 
         setIsSearching(true);
+        searchInFlightRef.current = runId;
 
         if (engineService.state !== "ready") {
           await engineService.init();
@@ -250,43 +297,58 @@ export function useEngineOpponent({
             sessionController.makeMove(moveInput);
           }
         }
-
-        if (isMountedRef.current && !isCancelled) {
-          setIsSearching(false);
-        }
       } catch (err) {
         if (err instanceof EngineSearchCancelledError) {
-          if (isMountedRef.current && !isCancelled) {
-            setIsSearching(false);
-          }
           return;
         }
 
         if (isMountedRef.current && !isCancelled) {
-          setIsSearching(false);
           const errorObj = err instanceof Error ? err : new Error(String(err));
           setEngineError(errorObj);
           if (onEngineError) {
             onEngineError(errorObj);
           }
         }
+      } finally {
+        // The run that started a search clears the flag when that search
+        // ends, even once a pause or a new turn has cancelled the run, so a
+        // cancelled search never shows as thinking. A newer run's search
+        // keeps it.
+        if (searchInFlightRef.current === runId) {
+          searchInFlightRef.current = null;
+          if (isMountedRef.current) {
+            setIsSearching(false);
+          }
+        }
       }
     };
 
-    void executeEngineTurn();
+    const delayMs = moveDelayMsRef.current;
+    if (delayMs > 0) {
+      delayTimer = setTimeout(() => {
+        delayTimer = null;
+        void executeEngineTurn();
+      }, delayMs);
+    } else {
+      void executeEngineTurn();
+    }
 
     return () => {
       isCancelled = true;
+      if (delayTimer !== null) {
+        clearTimeout(delayTimer);
+      }
     };
   }, [
     enabled,
+    paused,
     isEngineTurn,
     sessionState.id,
     sessionState.position.fen,
     sessionState.turn,
     sessionState.timeControl,
     activePlayer.difficulty,
-    retryTrigger,
+    turnRevision,
     engineService,
     sessionController,
     onEngineError,
@@ -298,6 +360,7 @@ export function useEngineOpponent({
     engineState,
     engineError,
     cancelThinking,
+    restartTurn,
     restartEngine,
     continueAsTwoPlayers,
     clearError,
