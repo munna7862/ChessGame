@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.2.0] - 2026-12-19
+
+### Added
+
+- **Computer vs Computer:** a third game mode in which Stockfish plays both sides, with its own level for each side. Pause and Resume, and a move speed of Fast, Normal or Slow (0.25 s, 1 s or 2 s before each move). Pausing also stops the clocks. The board takes no moves, and Undo, Offer Draw and Resign are hidden. A recovered engine game starts paused with its saved clock times (P13-S31).
+- **Endgame Trainer:** eight drills in three groups: basic mates (queen, rook, two bishops, bishop and knight), pawn endings (the key square, the opposition) and rook endings (Lucena, Philidor). Each is an untimed game against the engine at level 8 from the drill's position, with a goal to win by checkmate or to hold the draw (a draw by the rules, or 20 moves without losing). A goal bar offers Try again and Exit drill; the result dialog says whether the goal was achieved and offers Next drill; solved drills stay marked. The evaluation bar, engine lines and draw offers are off during a drill (P13-S32).
+
+### Fixed
+
+- A recovered timed game keeps its saved clock times instead of starting again from the full time.
+- A game started from a custom position keeps its moves when it is recovered.
+- PGN export from a position with Black to move numbers the moves correctly (`1... Nb3 2. Re8#`).
+- Resign in a game against the computer always resigns the user, even while the engine is thinking.
+- The move list of a game started from a position numbers its moves from that position: with Black to move, Black's first move is shown in the Black column.
+
 ## [1.1.0] - 2026-12-12
 
 ### Added
