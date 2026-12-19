@@ -45,7 +45,7 @@ Sprint 31 (Computer vs Computer), merged as #106 (`cac2567`).
 2. **Goals.** A pure function in `src/features/training/endgameTrainer.ts` turns the drill, the game status and the user's move count into "in progress", "achieved" or "not achieved":
    - **Win:** achieved when the user checkmates. Any other end, including stalemate, any draw, resigning or being checkmated, is not achieved.
    - **Hold:** achieved when the game ends in a draw by a rule (stalemate, threefold repetition, the 50-move rule or insufficient material), or when the user has made the drill's number of moves (20) without losing. The trainer then ends the game as a draw by agreement, so the result and the PGN show it. A draw by agreement counts only when the user has made the drill's number of moves, so an agreement before that earns nothing. Being checkmated or resigning is not achieved.
-   - **No credit when the game stops being the drill:** if the players change, for example after "Continue as two players", the drill ends without credit.
+   - **No credit when the game stops being the drill:** the function also takes the players, and credits only the user against the engine. If the players change, for example after "Continue as two players", the drill ends without credit.
 3. **Trainer dialog.** An "Endgame Training" button next to "Coordinate Training" opens a dialog listing the groups. Each drill shows its name, goal, side and a solved mark. Choosing one shows its hint and a **Start** button. Starting replaces the current game, as New Game does: a game against the computer from the drill's FEN, with the user on the drill's side, the board facing them, and the engine at level 8, named "Stockfish". The setup passes the untimed preset explicitly, so a drill started after a timed game is untimed too, and stays untimed after Try again and Restart.
 4. **During a drill.**
    - A goal bar above the board names the drill and the goal, for example "Win: checkmate the lone king" or "Hold the draw: 3 of 20 moves". It has **Try again**, which restarts from the drill's position, and **Exit drill**, which keeps the game as an ordinary game.
@@ -53,6 +53,7 @@ Sprint 31 (Computer vs Computer), merged as #106 (`cac2567`).
    - The eval bar and engine lines are hidden, because they would show the answer. They come back when the drill ends or the user exits it.
    - Undo works as in any game against the computer.
    - Offer Draw is hidden, and accepting a draw does nothing while a drill runs, so a drill cannot be ended by agreeing a draw with yourself. Resign stays, and ends the drill as not achieved.
+   - **Resign resigns the user.** In every game against the computer, not only drills, Resign now resigns the user's side, whichever side is to move. Before, it resigned the side to move, so resigning while the engine thought resigned the engine. Games between two players keep the side to move.
    - After an engine error, the error banner offers **Restart engine** and **Exit drill** in place of "Continue as two players". Restarting the engine carries on with the drill.
    - Starting another game, loading a FEN or importing a PGN ends the drill.
 5. **Result.** When the outcome is decided, the result dialog adds "Goal achieved" or "Goal not achieved". It offers **Try again** in place of Rematch, and **Next drill**. A screen reader announces the outcome.
@@ -69,7 +70,7 @@ Sprint 31 (Computer vs Computer), merged as #106 (`cac2567`).
 
 ## Expected Files / Areas
 
-- `src/features/training/endgameDrills.ts`, `endgameTrainer.ts`, `useEndgameProgress.ts`, `EndgameTrainerModal.tsx` and `.css`, `DrillGoalBar.tsx` and `.css`, `index.ts`
+- `src/features/training/endgameDrills.ts`, `endgameTrainer.ts`, `endgameProgress.ts`, `EndgameTrainerModal.tsx` and `.css`, `DrillGoalBar.tsx` and `.css`, `index.ts`
 - `src/features/game/GameActionDock.tsx` (button), `GameResultModal.tsx` (goal line and buttons)
 - `src/domain/persistence/PersistenceService.ts` (read and write one metadata entry)
 - `src/App.tsx` (start, try again, restart, exit, end a held drill as a draw, hide the eval bar and engine lines, no draw offers, error banner choices)
@@ -93,7 +94,9 @@ No protected Tier 1, 2 or 3 file changes. No new dependency, capability, CSP or 
 - [ ] Ordinary games behave as before, and their existing tests pass unchanged.
 - [ ] All gates green: format, lint, typecheck, `npm test`, Playwright E2E, build.
 
-## Open Decisions for the Owner
+## Owner Decisions (approved 2026-12-19)
+
+The owner approved the plan with the recommended answer to each question below.
 
 1. **Engine strength:** always level 8, so the defence is right (recommended), or let the user choose a level.
 2. **Hold drills:** end after 20 moves held (recommended), after another number, or only when the game is drawn by a rule, which can take up to 50 moves.
