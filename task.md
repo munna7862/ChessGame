@@ -35,4 +35,4 @@ Branch: `claude/youthful-wright-27iijc`. Follows Sprint 33 (release v1.2.0), mer
 
 - **Current Persona:** Scrum Master
 - **Handoff Target:** Owner review of the plan and its open decisions
-- **Sprint Status:** **PLANNING**
+- **Sprint Status:** **PLANNING** (plan PR #110, https://github.com/munna7862/ChessGame/pull/110)
