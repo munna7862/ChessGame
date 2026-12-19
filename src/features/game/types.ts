@@ -27,7 +27,11 @@ import {
 export const PlayerTypeSchema = z.enum(["human", "engine"]);
 export type PlayerType = z.infer<typeof PlayerTypeSchema>;
 
-export const GameModeSchema = z.enum(["human_vs_human", "human_vs_engine"]);
+export const GameModeSchema = z.enum([
+  "human_vs_human",
+  "human_vs_engine",
+  "engine_vs_engine",
+]);
 export type GameMode = z.infer<typeof GameModeSchema>;
 
 export const PlayerColorChoiceSchema = z.enum(["w", "b", "random"]);
@@ -55,6 +59,10 @@ export interface NewGameConfigOptions {
   readonly player2Rating?: number | undefined;
   readonly initialFen?: string | undefined;
   readonly difficulty?: number | undefined;
+  /** Computer vs Computer: White's engine level (1–8). */
+  readonly whiteDifficulty?: number | undefined;
+  /** Computer vs Computer: Black's engine level (1–8). */
+  readonly blackDifficulty?: number | undefined;
   readonly timeControl?: TimeControl | undefined;
   /** Rule set; defaults to standard chess. */
   readonly variant?: GameVariant | undefined;
@@ -77,6 +85,9 @@ export function resolveNewGameSession(
   options: NewGameConfigOptions,
   randomResolver: () => number = Math.random
 ): ResolvedNewGameSession {
+  if (options.mode === "engine_vs_engine") {
+    return resolveEngineVsEngineSession(options, randomResolver);
+  }
   const p1Name = options.player1Name.trim() || "Player 1";
   const defaultP2Name =
     options.mode === "human_vs_engine" ? "Stockfish" : "Player 2";
@@ -127,20 +138,7 @@ export function resolveNewGameSession(
             options.mode === "human_vs_engine" ? options.difficulty : undefined,
         };
 
-  let initialFen = options.initialFen?.trim() || undefined;
-  // A custom position whose castling needs Chess960 rules is played as Chess960.
-  const variant: GameVariant =
-    options.variant === "chess960" ||
-    (initialFen !== undefined && requiresChess960Castling(initialFen))
-      ? "chess960"
-      : "standard";
-  if (options.variant === "chess960") {
-    const id =
-      options.chess960Id !== undefined && isValidChess960Id(options.chess960Id)
-        ? options.chess960Id
-        : randomChess960Id(randomResolver);
-    initialFen = chess960StartFen(id);
-  }
+  const { initialFen, variant } = resolveStartPosition(options, randomResolver);
 
   return {
     config: {
@@ -155,6 +153,79 @@ export function resolveNewGameSession(
     },
     userOrientation: p1AssignedColor,
   };
+}
+
+/** Default engine level for each side of a Computer vs Computer game. */
+export const DEFAULT_ENGINE_VS_ENGINE_DIFFICULTY = 4;
+
+function engineLevel(value: number | undefined): number {
+  return value !== undefined &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= 8
+    ? value
+    : DEFAULT_ENGINE_VS_ENGINE_DIFFICULTY;
+}
+
+/**
+ * Computer vs Computer: both players are engines with their own level.
+ * Player 1 is White and the board faces White.
+ */
+function resolveEngineVsEngineSession(
+  options: NewGameConfigOptions,
+  randomResolver: () => number
+): ResolvedNewGameSession {
+  const whiteName = options.player1Name.trim() || "Stockfish (White)";
+  const blackName = options.player2Name.trim() || "Stockfish (Black)";
+  const { initialFen, variant } = resolveStartPosition(options, randomResolver);
+  return {
+    config: {
+      mode: "engine_vs_engine",
+      players: {
+        w: {
+          id: "player-w",
+          name: whiteName,
+          color: "w",
+          type: "engine",
+          rating: options.player1Rating,
+          difficulty: engineLevel(options.whiteDifficulty),
+        },
+        b: {
+          id: "player-b",
+          name: blackName,
+          color: "b",
+          type: "engine",
+          rating: options.player2Rating,
+          difficulty: engineLevel(options.blackDifficulty),
+        },
+      },
+      initialFen,
+      timeControl: options.timeControl,
+      variant,
+    },
+    userOrientation: "w",
+  };
+}
+
+function resolveStartPosition(
+  options: NewGameConfigOptions,
+  randomResolver: () => number
+): { initialFen: string | undefined; variant: GameVariant } {
+  let initialFen = options.initialFen?.trim() || undefined;
+  // A custom position whose castling needs Chess960 rules is played as Chess960.
+  const variant: GameVariant =
+    options.variant === "chess960" ||
+    (initialFen !== undefined && requiresChess960Castling(initialFen))
+      ? "chess960"
+      : "standard";
+  if (options.variant === "chess960") {
+    const id =
+      options.chess960Id !== undefined && isValidChess960Id(options.chess960Id)
+        ? options.chess960Id
+        : randomChess960Id(randomResolver);
+    initialFen = chess960StartFen(id);
+  }
+  return { initialFen, variant };
 }
 
 export interface CapturedPieces {
