@@ -4,6 +4,7 @@
 **Phase / Sprint:** Phase 13 · Sprint 33  
 **Plan:** [P13-S33-release-v1.2.0.md](../../planning/sprints/P13-S33-release-v1.2.0.md)  
 **Catalog Reference:** [test_cases_catalog_P13_S33.md](../testing/test_cases_catalog_P13_S33.md)  
+**Pull Request:** #109 (https://github.com/munna7862/ChessGame/pull/109)  
 **Coordination:** claimed in #69 (Claim 37)
 
 ---
