@@ -2,32 +2,37 @@
 
 ## Active Sprint
 
-**Phase 13 · Sprint 33: Release v1.2.0**  
-Branch: `claude/youthful-wright-27iijc`. Follows Sprint 32 (Endgame Trainer), merged as #108 (`07593f9`) on 2026-12-19 with CI green on its final head (`a514144`). Release chosen by the owner on 2026-12-19. Plan: `planning/sprints/P13-S33-release-v1.2.0.md`.
+**Phase 13 · Sprint 34: Puzzle Mode**  
+Branch: `claude/youthful-wright-27iijc`. Follows Sprint 33 (release v1.2.0), merged as #109 (`32100c9`) on 2026-12-19 with CI green on its final head (`a7f1a8b`); v1.2.0 published the same day. Chosen by the owner on 2026-12-19. Plan: `planning/sprints/P13-S34-puzzle-mode.md`.
 
 ---
 
 ## Sprint Tasks Breakdown
 
-- [x] **SM-1335**: [Scrum Master] Sprint plan `planning/sprints/P13-S33-release-v1.2.0.md`, authorizing the version-only change to protected files on the owner's go-ahead; claim in #69 (Claim 37).
-- [x] **DEV-1339**: [Dev Architect / Senior SDE] 1.2.0 in `package.json`, `package-lock.json`, `tauri.conf.json`, `Cargo.toml`, the header badge and the About default; `README.md` status and feature list.
-- [x] **SDET-1366**: [SDET Architect] Author `docs/testing/test_cases_catalog_P13_S33.md` (`TC-P13S33-01` to `-03`); update the version tests and the launch E2E.
-- [x] **SEC-1333**: [Security Officer] Version fields only; no capability, CSP, dependency or workflow change. Installers stay unsigned, as in earlier releases.
-- [x] **SDET-1367**: [SDET Architect] Local gates: format, lint, typecheck, `npm test`, build, release-notes extraction and Playwright.
-- [x] **PO-1333**: [Product Owner] `CHANGELOG.md` and `RELEASE_NOTES.md` cover everything merged since v1.1.0 (#106 to #108).
-- [x] **DO-1332**: [DevOps Engineer] Sprint 32 closed out: CI green on `a514144`, merged as #108 (`07593f9`); its PR record is ticked.
-- [/] **DO-1333**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S33_release_v1.2.0.md`; PR, CI green, owner merge; then the owner pushes tag `v1.2.0` once they approve the public release text. PR #109 (https://github.com/munna7862/ChessGame/pull/109); claim: https://github.com/munna7862/ChessGame/issues/69#issuecomment-7871300685.
+- [x] **DO-1333**: [DevOps Engineer] Sprint 33 closed out: #109 merged with CI green, tag `v1.2.0` pushed by the owner, release published with verified checksums; its PR record is ticked.
+- [x] **SM-1336**: [Scrum Master] Sprint plan `planning/sprints/P13-S34-puzzle-mode.md`; scope, out of scope and open decisions.
+- [ ] **SM-1337**: [Scrum Master] Owner decisions on the puzzle set, wrong moves, rating and the daily puzzle; claim in #69.
+- [x] **SDET-1368**: [SDET Architect] Author `docs/testing/test_cases_catalog_P13_S34.md` (`TC-P13S34-01` to `-15`, `-E2E-01`) with fixtures A to C checked in chess.js.
+- [x] **CDA-1334**: [Chess Domain Architect] Lichess database checked at the source on 2026-12-19: CC0, 11 CSV fields, opponent's move first, any mate accepted for mates in one. A sample of 19,309 rows meets every quota. Fixtures A to C played through chess.js.
+- [ ] **CDA-1335**: [Chess Domain Architect] Check every bundled line with chess.js (`TC-P13S34-01`).
+- [ ] **DEV-1340**: [Dev Architect / Senior SDE] `scripts/build_puzzle_set.mjs` and the generated `src/domain/puzzles/puzzles.json`; schema, loader, judging and selection in `src/domain/puzzles/`.
+- [ ] **DEV-1341**: [Dev Architect / Senior SDE] Puzzles dialog, puzzle bar, opponent replies, take-back, hint, show solution, restart, next and exit; no result dialog, eval bar, engine lines or player actions during a puzzle.
+- [ ] **DEV-1342**: [Dev Architect / Senior SDE] Progress in `metadata.puzzles`; credit in the About dialog and `README.md`.
+- [ ] **SEC-1334**: [Security Officer] Confirm no capability, CSP, dependency, Tauri or workflow change, no network at run time, and Zod validation of the bundled set and the saved progress.
+- [ ] **SDET-1369**: [SDET Architect] Script the catalog; run format, lint, typecheck, `npm test`, build and Playwright; mutation checks.
+- [ ] **PO-1334**: [Product Owner] UX review of the dialog and the puzzle bar from screenshots.
+- [ ] **DO-1334**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S34_puzzle_mode.md`; PR, CI green, owner merge.
 
 ---
 
 ## Sprint Review Comments & Refinement Loop
 
-- [SDET] -> [DEV]: NON-BLOCKING - `README.md` still named v1.0.0 as the current release. **Fixed in this sprint:** it names v1.2.0 and links the latest release.
+- None yet.
 
 ---
 
 ## Persona Handoff Status
 
-- **Current Persona:** DevOps Engineer
-- **Handoff Target:** CI and owner merge, then the owner's approval of the release text and the `v1.2.0` tag
-- **Sprint Status:** **IN REVIEW** (all local gates green; CI pending)
+- **Current Persona:** Scrum Master
+- **Handoff Target:** Owner review of the plan and its open decisions
+- **Sprint Status:** **PLANNING**
