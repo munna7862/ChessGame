@@ -19,7 +19,7 @@ Branch: `claude/youthful-wright-27iijc`. Follows Sprint 31 (Computer vs Computer
 - [x] **SEC-1332**: [Security Officer] Confirm no capability, CSP, dependency, Tauri or workflow change; the saved progress is validated with Zod on read.
 - [x] **SDET-1365**: [SDET Architect] Script the catalog; run format, lint, typecheck, `npm test`, build and Playwright. `TC-P13S32-01` to `-13` and `-E2E-01` green; 1,426 tests; Playwright 132 of 134 (the two known local keyboard failures); 14 of 15 mutations caught, the survivor unreachable from the UI.
 - [x] **PO-1332**: [Product Owner] UX review of the dialog, the goal bar and the result dialog from screenshots. No change needed.
-- [/] **DO-1332**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S32_endgame_trainer.md`; PR, CI green, owner merge. The plan merged as #107 (`0d37555`); the implementation goes in a new PR from the same branch.
+- [/] **DO-1332**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S32_endgame_trainer.md`; PR, CI green, owner merge. The plan merged as #107 (`0d37555`); the implementation is PR #108 (https://github.com/munna7862/ChessGame/pull/108).
 
 ---
 

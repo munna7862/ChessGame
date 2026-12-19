@@ -4,6 +4,7 @@
 **Phase / Sprint:** Phase 13 · Sprint 32  
 **Plan:** [P13-S32-endgame-trainer.md](planning/sprints/P13-S32-endgame-trainer.md) (planned and reviewed on #107, merged as `0d37555`)  
 **Catalog Reference:** [test_cases_catalog_P13_S32.md](docs/testing/test_cases_catalog_P13_S32.md)  
+**Pull Request:** #108 (https://github.com/munna7862/ChessGame/pull/108)  
 **Coordination:** claimed in #69 (Claim 36)
 
 ---
