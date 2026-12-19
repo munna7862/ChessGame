@@ -20,6 +20,9 @@ Sprint 31 (Computer vs Computer), merged as #106 (`cac2567`).
 - Engine level 8 ("Grandmaster") is skill 20, depth 22, with a 5 s cap per move.
 - On the user's turn against the computer, the eval bar and engine lines run when they are switched on (`App.tsx`, `useEvaluation` is paused only on the engine's turn). In a drill they would show the answer.
 - **Restart** (`handleConfirmRestart`) calls `reset()` without the start position, and the chess.js adapter's `reset()` clears it, so a game from a custom position restarts from the standard starting position.
+- Against the computer, the same person can offer a draw (`GameActionDock`, Offer Draw) and accept it in the draw dialog (`handleAcceptDraw` calls `agreeDraw()`). That works on a drill's position with no move played (owner review on #107).
+- `GameSessionController.reset()` keeps the previous time control when it is given none, so a game set up without one after a timed game stays timed. The untimed preset is `TIME_CONTROL_PRESETS.find((p) => p.type === "none")` (owner review on #107).
+- After an engine error, "Continue as two players" (`continueAsTwoPlayers`) makes both players human in the same game (owner review on #107).
 - `GameResultModal` shows the result with "Rematch" and "New Game". It knows nothing about goals.
 - The persisted state has an optional `metadata` record (`z.record(z.unknown())`) that `saveActiveGame` keeps. `PersistenceService` has no method to read or write an entry in it.
 - A Human vs Computer game from a custom position autosaves and is offered on relaunch as an ordinary game.
@@ -41,13 +44,16 @@ Sprint 31 (Computer vs Computer), merged as #106 (`cac2567`).
 
 2. **Goals.** A pure function in `src/features/training/endgameTrainer.ts` turns the drill, the game status and the user's move count into "in progress", "achieved" or "not achieved":
    - **Win:** achieved when the user checkmates. Any other end, including stalemate, any draw, resigning or being checkmated, is not achieved.
-   - **Hold:** achieved when the game ends in a draw by any rule, or when the user has made the drill's number of moves (20) without losing. The drill then ends the game as a draw by agreement, so the result and the PGN show it. Being checkmated or resigning is not achieved.
-3. **Trainer dialog.** An "Endgame Training" button next to "Coordinate Training" opens a dialog listing the groups. Each drill shows its name, goal, side and a solved mark. Choosing one shows its hint and a **Start** button. Starting replaces the current game, as New Game does: an untimed game against the computer from the drill's FEN, with the user on the drill's side, the board facing them, and the engine at level 8, named "Stockfish".
+   - **Hold:** achieved when the game ends in a draw by a rule (stalemate, threefold repetition, the 50-move rule or insufficient material), or when the user has made the drill's number of moves (20) without losing. The trainer then ends the game as a draw by agreement, so the result and the PGN show it. A draw by agreement counts only when the user has made the drill's number of moves, so an agreement before that earns nothing. Being checkmated or resigning is not achieved.
+   - **No credit when the game stops being the drill:** if the players change, for example after "Continue as two players", the drill ends without credit.
+3. **Trainer dialog.** An "Endgame Training" button next to "Coordinate Training" opens a dialog listing the groups. Each drill shows its name, goal, side and a solved mark. Choosing one shows its hint and a **Start** button. Starting replaces the current game, as New Game does: a game against the computer from the drill's FEN, with the user on the drill's side, the board facing them, and the engine at level 8, named "Stockfish". The setup passes the untimed preset explicitly, so a drill started after a timed game is untimed too, and stays untimed after Try again and Restart.
 4. **During a drill.**
    - A goal bar above the board names the drill and the goal, for example "Win: checkmate the lone king" or "Hold the draw: 3 of 20 moves". It has **Try again**, which restarts from the drill's position, and **Exit drill**, which keeps the game as an ordinary game.
    - **Restart** restarts the drill from its position, not from the standard start.
    - The eval bar and engine lines are hidden, because they would show the answer. They come back when the drill ends or the user exits it.
    - Undo works as in any game against the computer.
+   - Offer Draw is hidden, and accepting a draw does nothing while a drill runs, so a drill cannot be ended by agreeing a draw with yourself. Resign stays, and ends the drill as not achieved.
+   - After an engine error, the error banner offers **Restart engine** and **Exit drill** in place of "Continue as two players". Restarting the engine carries on with the drill.
    - Starting another game, loading a FEN or importing a PGN ends the drill.
 5. **Result.** When the outcome is decided, the result dialog adds "Goal achieved" or "Goal not achieved". It offers **Try again** in place of Rematch, and **Next drill**. A screen reader announces the outcome.
 6. **Progress.** Solved drill ids are saved locally under `metadata.endgameTrainer` as `{ solved: string[] }` and validated with Zod when read. An invalid value is ignored and replaced on the next save. `PersistenceService` gets methods to read and write one metadata entry. The versioned schema does not change.
@@ -66,7 +72,8 @@ Sprint 31 (Computer vs Computer), merged as #106 (`cac2567`).
 - `src/features/training/endgameDrills.ts`, `endgameTrainer.ts`, `useEndgameProgress.ts`, `EndgameTrainerModal.tsx` and `.css`, `DrillGoalBar.tsx` and `.css`, `index.ts`
 - `src/features/game/GameActionDock.tsx` (button), `GameResultModal.tsx` (goal line and buttons)
 - `src/domain/persistence/PersistenceService.ts` (read and write one metadata entry)
-- `src/App.tsx` (start, try again, restart, exit, end a held drill as a draw, hide the eval bar and engine lines)
+- `src/App.tsx` (start, try again, restart, exit, end a held drill as a draw, hide the eval bar and engine lines, no draw offers, error banner choices)
+- `src/features/engine/EngineErrorBanner.tsx` (Exit drill in place of "Continue as two players" during a drill)
 - Tests: `src/features/training/__tests__/endgameDrills.test.ts`, `endgameTrainer.test.ts`, `endgameTrainerApp.test.tsx`, `src/domain/persistence/__tests__/PersistenceService.test.ts`, `tests/e2e/endgame-trainer.spec.ts`
 - `docs/testing/test_cases_catalog_P13_S32.md`, `docs/pull_requests/pr_P13_S32_endgame_trainer.md`, `task.md`
 
@@ -77,7 +84,9 @@ No protected Tier 1, 2 or 3 file changes. No new dependency, capability, CSP or 
 - [ ] The Endgame Training dialog lists the eight drills in three groups, each with its goal and side, and marks the solved ones.
 - [ ] Starting a drill sets up its position, untimed, against the engine at level 8, with the user's side at the bottom. The engine moves first when it is to move.
 - [ ] A win drill is achieved only by checkmate. Any other end is not achieved.
-- [ ] A hold drill is achieved by any draw or by 20 moves without losing. Being checkmated or resigning is not achieved.
+- [ ] A hold drill is achieved by a draw by rule or by 20 moves without losing. A draw agreed before the hold target, being checkmated or resigning is not achieved.
+- [ ] During a drill no draw can be offered or accepted by the user, and a drill started after a timed game is untimed.
+- [ ] After an engine error during a drill, the user can restart the engine and carry on, or exit; a drill never earns credit once the players have changed.
 - [ ] Try again and Restart start the drill again from its position. Next drill starts the next one.
 - [ ] The eval bar and engine lines stay hidden during a drill and come back after it.
 - [ ] Solved drills stay marked after a relaunch, and an invalid saved value does not break startup.
