@@ -25,6 +25,13 @@ Fixes for existing bugs found while planning (owner review on #106):
 - **Custom start lost on recovery** (every mode): `toSnapshot()` saved `startFen` only for Chess960. It now saves it for a standard game from a custom position too, and restore replays the moves from it. Saves without `startFen` keep the existing fallback.
 - **PGN move numbers**: `formatPgn` always started at `1.` with White. It now follows the start FEN, for example `1... Nb3 2. Re8# 1-0`.
 
+Fixes from the owner's implementation review on #106:
+
+- **Reloaded FEN stalled playback**: loading the current FEN during a search cancelled the search, but nothing restarted it because the game was unchanged. The FEN load now calls `restartTurn`, so an engine to move searches again after its delay; the cancelled search's late answer is dropped. This also fixes the same stall in Human vs Computer.
+- **Clock ran while paused after a PGN import**: while a Computer vs Computer game is paused its clocks now stay stopped whatever adds moves, and Resume starts the side to move's clock if the import reset it.
+- **"Thinking" shown during the delay after a pause**: a cancelled search now clears the thinking flag.
+- **Replaced game offered on relaunch**: New Game and Restart now clear the save they replace, in every mode, so a new game paused before its first move no longer brings back the previous one. Startup detection does not clear it, so a pending recovery is kept.
+
 How: `engine_vs_engine` in `GameModeSchema` and `PersistedActiveGameSchema`; `paused` and `moveDelayMs` options in `useEngineOpponent`, with the delay read when a turn starts; `EnginePlaybackBar`; mode checks in `App.tsx`.
 
 ---
@@ -34,9 +41,9 @@ How: `engine_vs_engine` in `GameModeSchema` and `PersistedActiveGameSchema`; `pa
 - `npm run format:check`: PASS
 - `npm run lint`: PASS (0 errors, 0 warnings)
 - `npm run typecheck` and `tsc -p tsconfig.e2e.json`: PASS
-- `npm test`: PASS (192 files, 1,404 tests; 13 new)
+- `npm test`: PASS (192 files, 1,409 tests; 18 new)
 - `npm run build`: PASS
-- Playwright, run locally with the container's preinstalled Chromium: `computer-vs-computer.spec.ts` PASS. Full suite: 132 of 134 pass. `accessibility.spec.ts` TC-KBD-04 and TC-KBD-06 fail on the base commit too with this browser, so they are not caused by this change. CI is the E2E gate.
+- Playwright, run locally with the container's preinstalled Chromium: `computer-vs-computer.spec.ts` PASS. Full suite after the review fixes: 131 of 133 pass. `accessibility.spec.ts` TC-KBD-04 and TC-KBD-06 fail on the base commit too with this browser, so they are not caused by this change. CI is the E2E gate.
 - Each fix was checked against its test: undoing it makes the matching test fail.
 
 ## Security & Desktop Safety

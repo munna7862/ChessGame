@@ -34,11 +34,14 @@ Sprint 30, release v1.1.0 (merged and tagged).
    - The game starts playing at once. A game recovered on launch starts paused, so the app never starts using the CPU on its own.
    - A recovered timed game keeps its saved balances while paused. Restoring the history must not count as new moves, and restoring the time control must not reset the clocks. After Resume, only the side to move counts down.
    - The time-control reset in `useClock` also wiped restored balances in the other modes. The fix (keep the balances when the session reports the clock's own time control) applies to every mode; a restored Human vs Human or Human vs Computer game still starts its clock as before.
+   - While paused the clocks stay stopped, whatever adds moves (a recovered game, an imported PGN). Resume starts the side to move's clock, also when an import reset it. (Added after the implementation review.)
+   - Loading a FEN restarts the engine's turn even when the position is the one already on the board, and a cancelled search never shows as thinking. The reload fix applies to Human vs Computer too. (Added after the implementation review.)
 5. **What changes in this mode.** Board input is off. Undo, Offer Draw and Resign are hidden, and the undo shortcut does nothing (the app has no hint feature). Stepping back through moves and the move list work while paused. Post-game analysis and PGN export work once the game is over, as they do today.
 6. **Engine errors.** "Restart engine" works as today. "Continue as two players" turns both sides into humans, as the current code already does.
 7. **Other mode checks.** The recovery modal says "Computer vs Computer". Each `mode === "human_vs_engine"` check in `App.tsx` is reviewed and given the right behaviour for the new mode (undo, promoting a side line).
 8. **Custom start positions survive recovery (fixes the existing bug).** `toSnapshot()` saves `startFen` for any game that did not start from the standard position, not only Chess960. A standard restore replays the moves from that position, so the history and the exported PGN keep every move. Saves without `startFen` keep the existing fallback. Chess960 saves with `startFen` continue to use Chess960 replay. The `startFen` field already exists and is optional, so the schema does not change.
 9. **Move numbers in a plain PGN export (fixes the existing bug).** `formatPgn` numbers the moves from the start FEN's side to move and move number, as `formatPgnMoveTree` already does. A first move by Black is written `n... move`. Games from the standard start export exactly as before.
+10. **A new game replaces the saved one (added after the implementation review).** New Game and Restart clear the save of the game they replace, in every mode, so a new game paused or left before its first move no longer brings the old one back on the next launch. Startup detection does not clear it, so a pending recovery is kept until the user continues or discards it.
 
 ## Out of Scope
 
@@ -53,7 +56,8 @@ Sprint 30, release v1.1.0 (merged and tagged).
 - `src/domain/persistence/schema.ts` (`mode` enum)
 - `src/domain/chess/pgn.ts` (`formatPgn` move numbers), `src/domain/chess/__tests__/pgnImportExport.test.ts`
 - `src/features/clock/useClock.ts` (restoring must not reset balances)
-- `src/features/engine/useEngineOpponent.ts`
+- `src/features/engine/useEngineOpponent.ts` (`paused`, `moveDelayMs`, `restartTurn`)
+- `src/features/game/useGameRecovery.ts` (`clearSavedGame` for New Game and Restart)
 - `src/features/game/EnginePlaybackBar.tsx` and `.css`, `enginePlayback.ts` (new)
 - `src/App.tsx`
 - `src/features/game/__tests__/computerVsComputer.test.tsx` (new), `src/features/engine/__tests__/useEngineOpponent.test.ts`, `src/domain/persistence/__tests__/PersistenceService.test.ts`
@@ -71,7 +75,9 @@ No protected Tier 1, 2 or 3 file changes. No new dependency, capability, CSP or 
 - [ ] A recovered Computer vs Computer game starts paused. Its clocks keep their saved balances, and no search starts and no move is played until Resume.
 - [ ] A game started from a custom FEN keeps all its moves through recovery and export, with move numbers and sides that match the start FEN.
 - [ ] The finished game can be analysed and exported, with both players' names in the PGN.
-- [ ] Human vs Human and Human vs Computer behave exactly as before. Their existing tests pass unchanged.
+- [ ] Loading the current FEN again, or importing a PGN while paused, leaves playback working: a new search starts after the delay, and the clocks stay stopped until Resume.
+- [ ] After New Game or Restart, the next launch never offers the game that was replaced.
+- [ ] Human vs Human and Human vs Computer behave as before, apart from the fixes listed in scope (restored clock times, custom starts, PGN numbers, a reloaded FEN, the replaced save). Their existing tests pass unchanged.
 - [ ] All gates green: format, lint, typecheck, `npm test`, Playwright E2E, build.
 
 ## Open Decisions for the Owner
