@@ -356,12 +356,22 @@ export function formatPgn(options: FormatPgnOptions = {}): string {
     }
   }
 
-  // Format move pairs with move numbers
+  // Number the moves from the start position's side to move and move number,
+  // so a game that starts with Black to move begins "1... ".
+  const fields = (options.startingFen ?? FEN_START_POSITION)
+    .trim()
+    .split(/\s+/);
+  const startWhite = fields[1] !== "b";
+  const startNumber = Math.max(1, Number.parseInt(fields[5] ?? "1", 10) || 1);
+  const startPly = (startNumber - 1) * 2 + (startWhite ? 0 : 1);
   const moveTokens: string[] = [];
   for (let i = 0; i < sanList.length; i++) {
-    const moveNumber = Math.floor(i / 2) + 1;
-    if (i % 2 === 0) {
+    const ply = startPly + i;
+    const moveNumber = Math.floor(ply / 2) + 1;
+    if (ply % 2 === 0) {
       moveTokens.push(`${moveNumber}. ${sanList[i]}`);
+    } else if (i === 0) {
+      moveTokens.push(`${moveNumber}... ${sanList[i]}`);
     } else {
       moveTokens.push(sanList[i]!);
     }
