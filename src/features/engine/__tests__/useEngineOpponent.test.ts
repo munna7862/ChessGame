@@ -442,4 +442,57 @@ describe("useEngineOpponent with two engines (P13-S31)", () => {
     expect(over.getState().isGameOver).toBe(true);
     expect(over.getState().moveHistory).toHaveLength(0);
   });
+
+  it("TC-P13S31-14: after a cancel, restartTurn searches an unchanged position again and the cancelled answer plays nothing", async () => {
+    const session = engineVsEngine(BOTH_SIDES_FEN);
+    const { result } = renderLive(session, { moveDelayMs: 1_000 });
+    await advance(1_000);
+    expect(searches()).toHaveLength(1);
+    const cancelled = searches()[0]!;
+
+    // The position is loaded again exactly as it was: same game, FEN and turn.
+    await act(async () => {
+      await result.current.cancelThinking();
+      expect(session.loadFen(BOTH_SIDES_FEN).success).toBe(true);
+      result.current.restartTurn();
+    });
+    expect(mockBridge.getRequests().at(-1)?.type).toBe("STOP");
+    act(() => {
+      mockBridge.respondBestMove(cancelled.request.searchToken, "a1b3");
+    });
+    await advance(999);
+    expect(session.getState().moveHistory).toHaveLength(0);
+    expect(searches()).toHaveLength(1);
+
+    // The new turn waits its delay, then searches the same position.
+    await advance(1);
+    expect(searches()).toHaveLength(2);
+    expect(searches()[1]!.request.fen).toBe(cancelled.request.fen);
+    answerLastSearch("a1b3");
+    await advance();
+    expect(session.getState().moveHistory.map((m) => m.san)).toEqual(["Nb3"]);
+  });
+
+  it("TC-P13S31-15: a search cancelled by a pause does not show as thinking while the next turn waits its delay", async () => {
+    const session = engineVsEngine(BOTH_SIDES_FEN);
+    const { rerender, result } = renderLive(session, { moveDelayMs: 1_000 });
+    await advance(1_000);
+    expect(searches()).toHaveLength(1);
+    expect(result.current.isEngineThinking).toBe(true);
+
+    rerender({ paused: true, moveDelayMs: 1_000 });
+    await advance();
+    expect(mockBridge.getRequests().at(-1)?.type).toBe("STOP");
+
+    rerender({ paused: false, moveDelayMs: 1_000 });
+    await advance(300);
+    expect(result.current.isEngineThinking).toBe(false);
+    await advance(699);
+    expect(result.current.isEngineThinking).toBe(false);
+    expect(searches()).toHaveLength(1);
+
+    await advance(1);
+    expect(searches()).toHaveLength(2);
+    expect(result.current.isEngineThinking).toBe(true);
+  });
 });

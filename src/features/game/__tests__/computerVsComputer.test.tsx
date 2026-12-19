@@ -29,6 +29,7 @@ import { chess960StartFen } from "../../../domain/chess/chess960";
 
 // Back-rank fixture: Black plays ...Nb3, then White mates with Re8#.
 const BOTH_SIDES_FEN = "6k1/5ppp/4R3/8/8/8/8/n5K1 b - - 0 1";
+const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const BLITZ_5_3 = {
   type: "blitz" as const,
   initialMs: 5 * 60 * 1000,
@@ -355,6 +356,114 @@ describe("watching a Computer vs Computer game in the app (P13-S31)", () => {
     expect(screen.getByTestId("turn-indicator")).toHaveTextContent(
       "Black to move"
     );
+  });
+
+  it("TC-P13S31-16: loading the current FEN again during a search ignores the old answer and plays on", async () => {
+    render(<App timeProvider={fakeTime} />);
+    startEngineGame();
+    await advance(1000);
+    expect(searches()).toHaveLength(1);
+    const cancelled = searches()[0]!;
+
+    fireEvent.click(screen.getByTestId("btn-fen-workflow"));
+    fireEvent.change(screen.getByTestId("fen-input-textarea"), {
+      target: { value: START_FEN },
+    });
+    fireEvent.click(screen.getByTestId("btn-load-fen"));
+    expect(mockBridge.getRequests().at(-1)?.type).toBe("STOP");
+
+    // The cancelled search answers late: nothing is played.
+    await act(async () => {
+      mockBridge.respondBestMove(cancelled.request.searchToken, "e2e4");
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByTestId("move-count-badge")).toHaveTextContent("0");
+
+    // The loaded position is a new turn: it waits the delay, then searches.
+    await advance(999);
+    expect(searches()).toHaveLength(1);
+    await advance(1);
+    expect(searches()).toHaveLength(2);
+    expect(searches()[1]!.request.fen).toBe(START_FEN);
+    expect(screen.getByTestId("engine-playback-status")).toHaveTextContent(
+      "Playing"
+    );
+    await answerLastSearch("d2d4");
+    expect(screen.getByTestId("move-count-badge")).toHaveTextContent("1");
+    expect(screen.getByTestId("move-cell-0")).toHaveTextContent("d4");
+  });
+
+  it("TC-P13S31-17: a PGN imported while paused keeps both clocks stopped until Resume starts the side to move", async () => {
+    render(<App timeProvider={fakeTime} />);
+    startEngineGame("preset-5---3--blitz-");
+    fireEvent.click(screen.getByTestId("btn-engine-playback-toggle"));
+    expect(screen.getByTestId("engine-playback-status")).toHaveTextContent(
+      "Paused"
+    );
+
+    fireEvent.click(screen.getByTestId("btn-import-pgn"));
+    fireEvent.change(screen.getByTestId("pgn-import-textarea"), {
+      target: { value: "1. e4 e5 *" },
+    });
+    fireEvent.click(screen.getByTestId("btn-confirm-import-pgn"));
+    expect(screen.getByTestId("move-count-badge")).toHaveTextContent("2");
+
+    // Paused: no time is used on either side and no engine searches.
+    await advance(5000);
+    expect(screen.getByTestId("engine-playback-status")).toHaveTextContent(
+      "Paused"
+    );
+    expect(screen.getByTestId("clock-time-w")).toHaveTextContent("5:00");
+    expect(screen.getByTestId("clock-time-b")).toHaveTextContent("5:00");
+    expect(searches()).toHaveLength(0);
+
+    // After Resume only White, the side to move, counts down.
+    fireEvent.click(screen.getByTestId("btn-engine-playback-toggle"));
+    await advance(5000);
+    expect(screen.getByTestId("clock-time-w")).toHaveTextContent("4:55");
+    expect(screen.getByTestId("clock-time-b")).toHaveTextContent("5:00");
+    expect(searches()).toHaveLength(1);
+  });
+
+  it("TC-P13S31-18: a new game or a restart replaces the saved one even before its first move", async () => {
+    const { unmount } = render(<App timeProvider={fakeTime} />);
+    fireEvent.click(screen.getByTestId("board-square-e2"));
+    fireEvent.click(screen.getByTestId("board-square-e4"));
+    expect(screen.getByTestId("move-count-badge")).toHaveTextContent("1");
+    const storedGame = () =>
+      (
+        JSON.parse(
+          window.localStorage.getItem(DEFAULT_STORAGE_KEY) ?? "{}"
+        ) as { activeGame?: PersistedActiveGame | null }
+      ).activeGame;
+    expect(storedGame()?.moveHistorySan).toEqual(["e4"]);
+
+    fireEvent.click(screen.getByTestId("btn-reset-game"));
+    fireEvent.click(screen.getByTestId("mode-engine-vs-engine"));
+    fireEvent.change(screen.getByTestId("input-player1-name"), {
+      target: { value: "Deep Thought" },
+    });
+    fireEvent.click(screen.getByTestId("btn-submit-new-game"));
+    fireEvent.click(screen.getByTestId("btn-engine-playback-toggle"));
+    await advance(5000);
+    expect(searches()).toHaveLength(0);
+    expect(storedGame()).toBeNull();
+    unmount();
+
+    // The next launch offers nothing to recover.
+    render(<App timeProvider={fakeTime} />);
+    expect(screen.queryByTestId("btn-continue-game")).not.toBeInTheDocument();
+    expect(screen.getByTestId("move-count-badge")).toHaveTextContent("0");
+
+    // Restarting a game forgets its save too.
+    startEngineGame();
+    await advance(1000);
+    await answerLastSearch("e2e4");
+    expect(storedGame()?.moveHistorySan).toEqual(["e4"]);
+    fireEvent.click(screen.getByTestId("btn-restart-game"));
+    fireEvent.click(screen.getByTestId("btn-confirm-restart"));
+    expect(screen.getByTestId("move-count-badge")).toHaveTextContent("0");
+    expect(storedGame()).toBeNull();
   });
 });
 

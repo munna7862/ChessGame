@@ -61,6 +61,13 @@ export interface UseEngineOpponentReturn {
   readonly engineState: EngineLifecycleState;
   readonly engineError: Error | null;
   readonly cancelThinking: () => Promise<void>;
+  /**
+   * Looks at the turn again, as after a move: an engine to move gets a new
+   * search after its delay. Call it when the game was replaced by one that
+   * may look the same, such as a FEN reloaded as it was, since a cancelled
+   * search is not restarted while the game has not changed.
+   */
+  readonly restartTurn: () => void;
   readonly restartEngine: () => Promise<void>;
   readonly continueAsTwoPlayers: () => void;
   readonly clearError: () => void;
@@ -88,7 +95,8 @@ export function useEngineOpponent({
     engineService.state
   );
   const [engineError, setEngineError] = useState<Error | null>(null);
-  const [retryTrigger, setRetryTrigger] = useState<number>(0);
+  // Changing it makes the turn effect run again for an unchanged game.
+  const [turnRevision, setTurnRevision] = useState<number>(0);
 
   const isMountedRef = useRef<boolean>(true);
 
@@ -145,6 +153,12 @@ export function useEngineOpponent({
     await engineService.cancelSearch();
   }, [engineService]);
 
+  const restartTurn = useCallback(() => {
+    if (isMountedRef.current) {
+      setTurnRevision((prev) => prev + 1);
+    }
+  }, []);
+
   const restartEngine = useCallback(async () => {
     if (isMountedRef.current) {
       setEngineError(null);
@@ -153,7 +167,7 @@ export function useEngineOpponent({
     try {
       await engineService.reset();
       if (isMountedRef.current) {
-        setRetryTrigger((prev) => prev + 1);
+        setTurnRevision((prev) => prev + 1);
       }
     } catch (err) {
       const errorObj =
@@ -283,20 +297,12 @@ export function useEngineOpponent({
             sessionController.makeMove(moveInput);
           }
         }
-
-        if (isMountedRef.current && !isCancelled) {
-          setIsSearching(false);
-        }
       } catch (err) {
         if (err instanceof EngineSearchCancelledError) {
-          if (isMountedRef.current && !isCancelled) {
-            setIsSearching(false);
-          }
           return;
         }
 
         if (isMountedRef.current && !isCancelled) {
-          setIsSearching(false);
           const errorObj = err instanceof Error ? err : new Error(String(err));
           setEngineError(errorObj);
           if (onEngineError) {
@@ -304,8 +310,15 @@ export function useEngineOpponent({
           }
         }
       } finally {
+        // The run that started a search clears the flag when that search
+        // ends, even once a pause or a new turn has cancelled the run, so a
+        // cancelled search never shows as thinking. A newer run's search
+        // keeps it.
         if (searchInFlightRef.current === runId) {
           searchInFlightRef.current = null;
+          if (isMountedRef.current) {
+            setIsSearching(false);
+          }
         }
       }
     };
@@ -335,7 +348,7 @@ export function useEngineOpponent({
     sessionState.turn,
     sessionState.timeControl,
     activePlayer.difficulty,
-    retryTrigger,
+    turnRevision,
     engineService,
     sessionController,
     onEngineError,
@@ -347,6 +360,7 @@ export function useEngineOpponent({
     engineState,
     engineError,
     cancelThinking,
+    restartTurn,
     restartEngine,
     continueAsTwoPlayers,
     clearError,

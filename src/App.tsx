@@ -195,14 +195,16 @@ const AppContent: React.FC<AppContentProps> = ({
     useState<boolean>(false);
   const [enginePlaybackSpeed, setEnginePlaybackSpeed] =
     useState<EnginePlaybackSpeed>(DEFAULT_ENGINE_PLAYBACK_SPEED);
-  // Set when a Computer vs Computer game is recovered, so restoring its moves
-  // does not start the clock: it stays paused until the user resumes.
-  const restoredPausedGameRef = useRef<boolean>(false);
+  // While a Computer vs Computer game is paused its clocks stay stopped,
+  // whatever brings new moves (a recovered game, an imported PGN): Resume
+  // starts them.
+  const areClocksHeld = isEngineVsEngine && isEnginePlaybackPaused;
 
   const {
     isEngineThinking,
     isEngineTurn,
     cancelThinking,
+    restartTurn,
     engineError,
     restartEngine,
     continueAsTwoPlayers,
@@ -294,16 +296,10 @@ const AppContent: React.FC<AppContentProps> = ({
       return;
     }
 
-    const isRecoveredPausedGame = restoredPausedGameRef.current;
-    restoredPausedGameRef.current = false;
-    if (currentCount > prevCount && isRecoveredPausedGame) {
-      // A recovered Computer vs Computer game: its clocks keep their saved
-      // times and wait for Resume.
-      return;
-    }
-
     if (currentCount > prevCount) {
-      if (!clock.isRunning && clock.timeControl.type !== "none") {
+      if (areClocksHeld) {
+        // Paused: the clocks keep their times until Resume.
+      } else if (!clock.isRunning && clock.timeControl.type !== "none") {
         clock.startClock(sessionState.turn);
       } else if (clock.isRunning) {
         clock.switchTurn();
@@ -351,6 +347,7 @@ const AppContent: React.FC<AppContentProps> = ({
     sessionState.timeControl,
     sessionState.status,
     clock,
+    areClocksHeld,
   ]);
 
   // Automatically keep lastMove in sync with authoritative session move history
@@ -374,6 +371,7 @@ const AppContent: React.FC<AppContentProps> = ({
     recoverableGame,
     continueGame,
     discardGame,
+    clearSavedGame,
     dismissModal: dismissRecoveryModal,
   } = useGameRecovery({
     persistenceService: activePersistenceService,
@@ -388,9 +386,6 @@ const AppContent: React.FC<AppContentProps> = ({
       // A recovered engine game waits for Resume, so the app never starts
       // using the CPU on its own.
       setIsEnginePlaybackPaused(isRecoveredEngineGame);
-      restoredPausedGameRef.current =
-        isRecoveredEngineGame &&
-        sessionController.getState().moveHistory.length > 0;
       handlePromotionCancel();
       clearSelection(false);
       resetLastMove();
@@ -933,8 +928,18 @@ const AppContent: React.FC<AppContentProps> = ({
 
   const handleResumeEnginePlayback = () => {
     setIsEnginePlaybackPaused(false);
-    if (!sessionState.isGameOver && clock.status === "paused") {
-      clock.resumeClock();
+    if (!sessionState.isGameOver) {
+      if (clock.status === "paused") {
+        clock.resumeClock();
+      } else if (
+        clock.status === "idle" &&
+        sessionState.moveHistory.length > 0 &&
+        clock.timeControl.type !== "none"
+      ) {
+        // Moves came in while paused and the clock was reset (an imported
+        // PGN): the side to move's clock starts, as after a move.
+        clock.startClock(sessionState.turn);
+      }
     }
     setAnnouncement("Game resumed.");
   };
@@ -942,7 +947,7 @@ const AppContent: React.FC<AppContentProps> = ({
   const handleStartNewGame = (resolved: ResolvedNewGameSession) => {
     void cancelThinking();
     setIsEnginePlaybackPaused(false);
-    restoredPausedGameRef.current = false;
+    clearSavedGame();
     resetGame(resolved.config);
     clock.resetClock(resolved.config.timeControl);
     handlePromotionCancel();
@@ -963,6 +968,9 @@ const AppContent: React.FC<AppContentProps> = ({
       void cancelThinking();
       const res = loadFen(fen);
       if (res.success) {
+        // The search was cancelled; a position loaded as it was is still a
+        // new turn for an engine to move.
+        restartTurn();
         handlePromotionCancel();
         clearSelection(false);
         resetLastMove();
@@ -978,6 +986,7 @@ const AppContent: React.FC<AppContentProps> = ({
     [
       showToast,
       cancelThinking,
+      restartTurn,
       loadFen,
       handlePromotionCancel,
       clearSelection,
@@ -1055,7 +1064,7 @@ const AppContent: React.FC<AppContentProps> = ({
   const handleConfirmRestart = () => {
     void cancelThinking();
     setIsEnginePlaybackPaused(false);
-    restoredPausedGameRef.current = false;
+    clearSavedGame();
     resetGame({
       mode: sessionState.mode,
       players: sessionState.players,
