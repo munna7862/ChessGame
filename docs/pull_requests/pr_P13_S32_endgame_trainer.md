@@ -72,4 +72,4 @@ No capability, CSP, Tauri, dependency or workflow change. The saved progress is 
 - [x] Security: no native or permission change
 - [x] PO UX review from screenshots
 - [x] Conventional commits on the branch
-- [ ] CI green on the final head; owner merge
+- [x] CI green on the final head (`a514144`); merged by the owner as `07593f9` on 2026-12-19
