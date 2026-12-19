@@ -402,8 +402,15 @@ describe("Endgame Training in the app (P13-S32)", () => {
     const session = createGameSession();
     renderApp({ session, drills: [...ENDGAME_DRILLS, ...TEST_DRILLS] });
 
+    // A draw offer left open in an ordinary game closes when a drill starts.
+    fireEvent.click(screen.getByTestId("btn-offer-draw"));
+    expect(screen.getByTestId("draw-offer-confirm-modal")).toBeInTheDocument();
+
     // Philidor: Offer Draw is hidden while the drill runs; Resign stays.
     await startDrill("philidor");
+    expect(
+      screen.queryByTestId("draw-offer-confirm-modal")
+    ).not.toBeInTheDocument();
     expect(screen.queryByTestId("btn-offer-draw")).not.toBeInTheDocument();
     expect(screen.getByTestId("btn-resign-game")).toBeInTheDocument();
 

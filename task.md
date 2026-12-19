@@ -16,10 +16,10 @@ Branch: `claude/youthful-wright-27iijc`. Follows Sprint 31 (Computer vs Computer
 - [x] **DEV-1336**: [Dev Architect / Senior SDE] Drill list and goal function (`endgameDrills.ts`, `endgameTrainer.ts`); the goal function takes the players and gives no credit once they change.
 - [x] **DEV-1337**: [Dev Architect / Senior SDE] Trainer dialog, goal bar, result dialog goal line, Try again, Restart, Next drill and Exit drill; eval bar and engine lines hidden, no draw offers, and Restart engine or Exit drill after an engine error during a drill; untimed preset passed explicitly. Resign in a game against the computer resigns the user's side, whichever side is to move.
 - [x] **DEV-1338**: [Dev Architect / Senior SDE] Saved progress in `metadata.endgameTrainer` through new `PersistenceService` methods.
-- [ ] **SEC-1332**: [Security Officer] Confirm no capability, CSP, dependency, Tauri or workflow change; the saved progress is validated with Zod on read.
-- [/] **SDET-1365**: [SDET Architect] Script the catalog; run format, lint, typecheck, `npm test`, build and Playwright. `TC-P13S32-01` to `-13` scripted and green; `-E2E-01` and the mutation checks still to do.
-- [ ] **PO-1332**: [Product Owner] UX review of the dialog, the goal bar and the result dialog from screenshots.
-- [ ] **DO-1332**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S32_endgame_trainer.md`; PR, CI green, owner merge.
+- [x] **SEC-1332**: [Security Officer] Confirm no capability, CSP, dependency, Tauri or workflow change; the saved progress is validated with Zod on read.
+- [x] **SDET-1365**: [SDET Architect] Script the catalog; run format, lint, typecheck, `npm test`, build and Playwright. `TC-P13S32-01` to `-13` and `-E2E-01` green; 1,426 tests; Playwright 132 of 134 (the two known local keyboard failures); 14 of 15 mutations caught, the survivor unreachable from the UI.
+- [x] **PO-1332**: [Product Owner] UX review of the dialog, the goal bar and the result dialog from screenshots. No change needed.
+- [/] **DO-1332**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S32_endgame_trainer.md`; PR, CI green, owner merge. The plan merged as #107 (`0d37555`); the implementation goes in a new PR from the same branch.
 
 ---
 
@@ -30,11 +30,13 @@ Branch: `claude/youthful-wright-27iijc`. Follows Sprint 31 (Computer vs Computer
 - [PO (owner plan review on #107)] -> [SM/SDET]: NON-BLOCKING - "Continue as two players" after an engine error would let the user play both sides and still earn credit. **Addressed in the plan:** during a drill the banner offers Restart engine and Exit drill, and a drill whose players changed earns nothing (`TC-P13S32-03`, new `-12`).
 - [PO (owner plan re-review on #107)] -> [SM/DEV]: NON-BLOCKING - Resign used the side to move, so resigning while the engine thinks resigned the engine. **Fixed in code:** in every game against the computer the user's side resigns; `TC-P13S32-13`.
 - [PO (owner plan re-review on #107)] -> [SM/DEV]: NON-BLOCKING - The goal function needed the players to rule out credit after a change of players. **Fixed in code:** `drillOutcome` takes the players and credits only the user against the engine; `TC-P13S32-03`.
+- [PO] -> [DEV]: SUGGESTION - The result dialog says "1 plies" for one move. Pre-existing in `GameResultModal`, outside this sprint.
+- [SDET] -> [DEV]: NON-BLOCKING - Mutation check: the guard that ignores accepting a draw during a drill is not reachable from the UI. **Kept as a backstop;** `TC-P13S32-09` now covers the reachable path, a draw dialog left open when a drill starts.
 
 ---
 
 ## Persona Handoff Status
 
-- **Current Persona:** Dev Architect / Senior SDE
-- **Handoff Target:** SDET Architect (Playwright `-E2E-01`, mutation checks), then Security Officer and Product Owner
-- **Sprint Status:** **IN PROGRESS** (implementation and Vitest tests pushed to #107)
+- **Current Persona:** DevOps Engineer
+- **Handoff Target:** Owner review and merge of the implementation PR
+- **Sprint Status:** **IN REVIEW** (all local gates green; CI pending)
