@@ -4,6 +4,37 @@ import { MoveHistoryPanel } from "../MoveHistoryPanel";
 import type { Move } from "../../../domain/chess/types";
 import type { CapturedPieces, PlayerConfig } from "../types";
 
+// The Philidor drill from Black to move: 1... Ra7 2. Kf5 Ra5
+const PHILIDOR_MOVES: Move[] = [
+  {
+    from: "a6",
+    to: "a7",
+    piece: { type: "r", color: "b" },
+    san: "Ra7",
+    lan: "a6a7",
+    beforeFen: "3k4/1R6/r7/3PK3/8/8/8/8 b - - 0 1",
+    afterFen: "3k4/rR6/8/3PK3/8/8/8/8 w - - 1 2",
+  },
+  {
+    from: "e5",
+    to: "f5",
+    piece: { type: "k", color: "w" },
+    san: "Kf5",
+    lan: "e5f5",
+    beforeFen: "3k4/rR6/8/3PK3/8/8/8/8 w - - 1 2",
+    afterFen: "3k4/rR6/8/3P1K2/8/8/8/8 b - - 2 2",
+  },
+  {
+    from: "a7",
+    to: "a5",
+    piece: { type: "r", color: "b" },
+    san: "Ra5",
+    lan: "a7a5",
+    beforeFen: "3k4/rR6/8/3P1K2/8/8/8/8 b - - 2 2",
+    afterFen: "3k4/1R6/8/r2P1K2/8/8/8/8 w - - 3 3",
+  },
+];
+
 describe("MoveHistoryPanel Component (TC-HIST-01 to TC-HIST-10, TC-CAPT-01 to TC-CAPT-04)", () => {
   const defaultPlayers: { w: PlayerConfig; b: PlayerConfig } = {
     w: { id: "p1", name: "Magnus", color: "w", type: "human" },
@@ -95,6 +126,50 @@ describe("MoveHistoryPanel Component (TC-HIST-01 to TC-HIST-10, TC-CAPT-01 to TC
     expect(screen.getByTestId("move-row-3")).toBeInTheDocument();
     expect(screen.getByTestId("move-cell-4")).toHaveTextContent("Bb5");
     expect(screen.getByTestId("move-cell-empty-3")).toBeInTheDocument();
+  });
+
+  it("TC-HIST-12: a game that starts with Black to move puts Black's move in the Black column", () => {
+    const onSelectMove = vi.fn();
+    render(
+      <MoveHistoryPanel
+        moveHistory={PHILIDOR_MOVES.slice(0, 2)}
+        players={defaultPlayers}
+        onSelectMove={onSelectMove}
+      />
+    );
+
+    // Row 1: the move number, an empty White cell, then 1... Ra7 in the
+    // Black column.
+    const row1 = Array.from(screen.getByTestId("move-row-1").children);
+    expect(row1).toHaveLength(3);
+    expect(row1[0]).toHaveTextContent(/^1\.$/);
+    expect(row1[1]).toBe(screen.getByTestId("move-cell-empty-white-1"));
+    expect(row1[1]).toBeEmptyDOMElement();
+    expect(row1[2]).toBe(screen.getByTestId("move-cell-0"));
+    expect(row1[2]).toHaveTextContent("Ra7");
+    expect(row1[2]).toHaveAttribute("aria-label", "Move 1, Black, Ra7");
+
+    // Row 2: 2. Kf5 in the White column, the Black cell still empty.
+    const row2 = Array.from(screen.getByTestId("move-row-2").children);
+    expect(row2).toHaveLength(3);
+    expect(row2[0]).toHaveTextContent(/^2\.$/);
+    expect(row2[1]).toBe(screen.getByTestId("move-cell-1"));
+    expect(row2[1]).toHaveTextContent("Kf5");
+    expect(row2[1]).toHaveAttribute("aria-label", "Move 2, White, Kf5");
+    expect(row2[2]).toBe(screen.getByTestId("move-cell-empty-2"));
+    expect(screen.queryByTestId("move-row-3")).not.toBeInTheDocument();
+
+    // Ply indices are the moves' places in the game, for navigation.
+    expect(screen.getByTestId("move-cell-0")).toHaveAttribute("data-ply", "0");
+    expect(screen.getByTestId("move-cell-1")).toHaveAttribute("data-ply", "1");
+    expect(screen.getByTestId("move-cell-1")).toHaveAttribute(
+      "data-active",
+      "true"
+    );
+    fireEvent.click(screen.getByTestId("move-cell-0"));
+    expect(onSelectMove).toHaveBeenCalledWith(0);
+    fireEvent.click(screen.getByTestId("move-cell-1"));
+    expect(onSelectMove).toHaveBeenCalledWith(1);
   });
 
   it("TC-HIST-04: highlights the active/latest move correctly", () => {
