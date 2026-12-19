@@ -58,4 +58,4 @@ No capability, CSP, Tauri, dependency or workflow change. Engine work stays on t
 - [x] Security: no native or permission change
 - [x] PO UX review from screenshots (one styling fix)
 - [x] Conventional commits on the branch
-- [ ] CI green on the final head
+- [x] CI green on the final head (`34ea1f1`: frontend gates, Windows Tauri build, Playwright E2E); merged as `cac2567` on 2026-12-19
