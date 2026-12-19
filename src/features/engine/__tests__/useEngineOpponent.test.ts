@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { useEffect, useState } from "react";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { createGameSession } from "../../game/GameSessionController";
 import { MockEngineWorkerBridge } from "../MockEngineWorkerBridge";
@@ -7,7 +8,13 @@ import {
   useEngineOpponent,
   setSharedEngineService,
 } from "../useEngineOpponent";
-import type { GameSessionConfig } from "../../game/types";
+import type {
+  GameSessionConfig,
+  IGameSessionController,
+} from "../../game/types";
+import { resolveNewGameSession } from "../../game/types";
+import { getEngineDifficultyConfig } from "../difficulty";
+import type { EngineWorkerRequest } from "../types";
 
 describe("useEngineOpponent Hook (TC-HVC-01, TC-HVC-05, TC-HVC-10)", () => {
   let mockBridge: MockEngineWorkerBridge;
@@ -223,5 +230,216 @@ describe("useEngineOpponent Hook (TC-HVC-01, TC-HVC-05, TC-HVC-10)", () => {
     });
 
     expect(result.current.isEngineThinking).toBe(false);
+  });
+});
+
+/**
+ * Phase 13 · Sprint 31: Computer vs Computer
+ * Reference: docs/testing/test_cases_catalog_P13_S31.md
+ */
+describe("useEngineOpponent with two engines (P13-S31)", () => {
+  // Back-rank fixture: Black plays ...Nb3, then White mates with Re8#.
+  const BOTH_SIDES_FEN = "6k1/5ppp/4R3/8/8/8/8/n5K1 b - - 0 1";
+
+  let mockBridge: MockEngineWorkerBridge;
+  let engineService: EngineServiceImpl;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    mockBridge = new MockEngineWorkerBridge({
+      autoRespondReady: true,
+      autoRespondBestMove: false,
+    });
+    engineService = new EngineServiceImpl(mockBridge);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function engineVsEngine(
+    initialFen?: string,
+    levels: { w: number; b: number } = { w: 4, b: 4 }
+  ): IGameSessionController {
+    return createGameSession(
+      resolveNewGameSession({
+        mode: "engine_vs_engine",
+        player1Name: "",
+        player2Name: "",
+        player1Color: "w",
+        initialFen,
+        whiteDifficulty: levels.w,
+        blackDifficulty: levels.b,
+      }).config
+    );
+  }
+
+  /** Feeds the hook live session state, as the app does. */
+  function renderLive(
+    session: IGameSessionController,
+    initial: { paused?: boolean; moveDelayMs?: number } = {}
+  ) {
+    return renderHook(
+      (props: { paused?: boolean; moveDelayMs?: number }) => {
+        const [state, setState] = useState(() => session.getState());
+        useEffect(() => session.subscribe(setState), []);
+        return useEngineOpponent({
+          sessionController: session,
+          sessionState: state,
+          engineService,
+          paused: props.paused,
+          moveDelayMs: props.moveDelayMs,
+        });
+      },
+      { initialProps: initial }
+    );
+  }
+
+  /** Lets timers run and promises settle. */
+  async function advance(ms = 0): Promise<void> {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ms);
+    });
+  }
+
+  function searches(): Extract<EngineWorkerRequest, { type: "SEARCH" }>[] {
+    return mockBridge
+      .getRequests()
+      .filter(
+        (r): r is Extract<EngineWorkerRequest, { type: "SEARCH" }> =>
+          r.type === "SEARCH"
+      );
+  }
+
+  function answerLastSearch(uciMove: string): void {
+    const last = searches().at(-1);
+    if (!last) throw new Error("no search to answer");
+    act(() => {
+      mockBridge.respondBestMove(last.request.searchToken, uciMove);
+    });
+  }
+
+  it("TC-P13S31-03: each side searches at its own level and the game plays on to checkmate", async () => {
+    mockBridge.setAutoRespondBestMove((req) =>
+      req.type === "SEARCH" && req.request.fen.split(" ")[1] === "b"
+        ? "a1b3"
+        : "e6e8"
+    );
+    const session = engineVsEngine(BOTH_SIDES_FEN, { w: 2, b: 7 });
+    renderLive(session);
+
+    for (let i = 0; i < 10 && !session.getState().isGameOver; i++) {
+      await advance();
+    }
+
+    const state = session.getState();
+    expect(state.moveHistory.map((m) => m.san)).toEqual(["Nb3", "Re8#"]);
+    expect(state.isCheckmate).toBe(true);
+    expect(searches().map((s) => s.request.skillLevel)).toEqual([
+      getEngineDifficultyConfig(7).skillLevel,
+      getEngineDifficultyConfig(2).skillLevel,
+    ]);
+  });
+
+  it("TC-P13S31-04: paused starts no search, cancels a running one without playing it, and resuming searches the same position", async () => {
+    const session = engineVsEngine(BOTH_SIDES_FEN);
+    const { rerender, result } = renderLive(session, { paused: true });
+    await advance(5_000);
+    expect(searches()).toHaveLength(0);
+
+    rerender({ paused: false });
+    await advance();
+    expect(searches()).toHaveLength(1);
+    expect(result.current.isEngineThinking).toBe(true);
+    const running = searches()[0]!;
+
+    rerender({ paused: true });
+    await advance();
+    expect(mockBridge.getRequests().at(-1)?.type).toBe("STOP");
+    expect(result.current.isEngineThinking).toBe(false);
+
+    // The cancelled search's answer arrives late: nothing is played.
+    act(() => {
+      mockBridge.respondBestMove(running.request.searchToken, "a1b3");
+    });
+    await advance(5_000);
+    expect(session.getState().moveHistory).toHaveLength(0);
+    expect(searches()).toHaveLength(1);
+
+    rerender({ paused: false });
+    await advance();
+    expect(searches()).toHaveLength(2);
+    expect(searches()[1]!.request.fen).toBe(running.request.fen);
+    answerLastSearch("a1b3");
+    await advance();
+    expect(session.getState().moveHistory.map((m) => m.san)).toEqual(["Nb3"]);
+  });
+
+  it("TC-P13S31-05: no move comes before the delay; a new delay applies from the next move", async () => {
+    mockBridge.setAutoRespondBestMove((req) =>
+      req.type === "SEARCH" && req.request.fen.split(" ")[1] === "b"
+        ? "a1b3"
+        : "e6e8"
+    );
+    const session = engineVsEngine(BOTH_SIDES_FEN);
+    const { rerender } = renderLive(session, { moveDelayMs: 1_000 });
+
+    await advance(999);
+    expect(searches()).toHaveLength(0);
+    expect(session.getState().moveHistory).toHaveLength(0);
+
+    // Changing the speed mid-wait keeps this move's delay.
+    rerender({ moveDelayMs: 2_000 });
+    await advance(1);
+    expect(session.getState().moveHistory.map((m) => m.san)).toEqual(["Nb3"]);
+
+    // The next move waits for the new delay.
+    await advance(1_999);
+    expect(session.getState().moveHistory).toHaveLength(1);
+    await advance(1);
+    expect(session.getState().moveHistory.map((m) => m.san)).toEqual([
+      "Nb3",
+      "Re8#",
+    ]);
+  });
+
+  it("TC-P13S31-06: a search that ends after a new game, after game over or after a pause plays nothing", async () => {
+    // After a new game.
+    const session = engineVsEngine(BOTH_SIDES_FEN);
+    renderLive(session);
+    await advance();
+    const oldGameSearch = searches().at(-1)!;
+    act(() => {
+      session.reset(
+        resolveNewGameSession({
+          mode: "engine_vs_engine",
+          player1Name: "",
+          player2Name: "",
+          player1Color: "w",
+        }).config
+      );
+    });
+    await advance();
+    act(() => {
+      mockBridge.respondBestMove(oldGameSearch.request.searchToken, "a1b3");
+    });
+    await advance();
+    expect(session.getState().moveHistory).toHaveLength(0);
+    expect(session.getState().position.fen.startsWith("rnbqkbnr/")).toBe(true);
+
+    // After game over: the side to move resigns while its engine searches.
+    const over = engineVsEngine(BOTH_SIDES_FEN);
+    renderLive(over);
+    await advance();
+    const lastSearch = searches().at(-1)!;
+    act(() => {
+      over.resign("b");
+    });
+    act(() => {
+      mockBridge.respondBestMove(lastSearch.request.searchToken, "a1b3");
+    });
+    await advance(5_000);
+    expect(over.getState().isGameOver).toBe(true);
+    expect(over.getState().moveHistory).toHaveLength(0);
   });
 });

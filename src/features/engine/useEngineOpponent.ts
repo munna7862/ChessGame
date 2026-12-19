@@ -41,6 +41,18 @@ export interface UseEngineOpponentOptions {
   readonly onEngineError?: ((error: Error) => void) | undefined;
   readonly clockRemainingMs?: number | undefined;
   readonly clockIncrementMs?: number | undefined;
+  /**
+   * While true, no search starts, a running search is cancelled and its
+   * result is never played. Used to pause a Computer vs Computer game.
+   */
+  readonly paused?: boolean | undefined;
+  /**
+   * Shortest gap, in ms, between an engine's turn starting and its search
+   * starting, so the moves of a Computer vs Computer game can be followed.
+   * Read when a turn starts: a change applies from the next move. 0 (the
+   * default) searches at once, as in Human vs Computer.
+   */
+  readonly moveDelayMs?: number | undefined;
 }
 
 export interface UseEngineOpponentReturn {
@@ -66,6 +78,8 @@ export function useEngineOpponent({
   onEngineError,
   clockRemainingMs,
   clockIncrementMs,
+  paused = false,
+  moveDelayMs = 0,
 }: UseEngineOpponentOptions): UseEngineOpponentReturn {
   const engineService = customEngineService ?? getSharedEngineService();
 
@@ -107,7 +121,22 @@ export function useEngineOpponent({
     !sessionState.isGameOver && activePlayer.type === "engine";
 
   const isEngineThinking =
-    isSearching && isEngineTurn && engineState !== "error";
+    isSearching && !paused && isEngineTurn && engineState !== "error";
+
+  const moveDelayMsRef = useRef(moveDelayMs);
+  useEffect(() => {
+    moveDelayMsRef.current = moveDelayMs;
+  }, [moveDelayMs]);
+
+  // Pausing stops a running search at once, so the engine frees the CPU.
+  // The ref holds the id of the turn whose search is running, if any.
+  const searchInFlightRef = useRef<number | null>(null);
+  const turnRunIdRef = useRef<number>(0);
+  useEffect(() => {
+    if (paused && searchInFlightRef.current !== null) {
+      void engineService.cancelSearch();
+    }
+  }, [paused, engineService]);
 
   const cancelThinking = useCallback(async () => {
     if (isMountedRef.current) {
@@ -183,11 +212,14 @@ export function useEngineOpponent({
 
   // Main turn-triggering effect
   useEffect(() => {
-    if (!enabled || !isEngineTurn) {
+    if (!enabled || !isEngineTurn || paused) {
       return;
     }
 
     let isCancelled = false;
+    let delayTimer: ReturnType<typeof setTimeout> | null = null;
+    turnRunIdRef.current += 1;
+    const runId = turnRunIdRef.current;
 
     const executeEngineTurn = async () => {
       try {
@@ -196,6 +228,7 @@ export function useEngineOpponent({
         }
 
         setIsSearching(true);
+        searchInFlightRef.current = runId;
 
         if (engineService.state !== "ready") {
           await engineService.init();
@@ -270,16 +303,32 @@ export function useEngineOpponent({
             onEngineError(errorObj);
           }
         }
+      } finally {
+        if (searchInFlightRef.current === runId) {
+          searchInFlightRef.current = null;
+        }
       }
     };
 
-    void executeEngineTurn();
+    const delayMs = moveDelayMsRef.current;
+    if (delayMs > 0) {
+      delayTimer = setTimeout(() => {
+        delayTimer = null;
+        void executeEngineTurn();
+      }, delayMs);
+    } else {
+      void executeEngineTurn();
+    }
 
     return () => {
       isCancelled = true;
+      if (delayTimer !== null) {
+        clearTimeout(delayTimer);
+      }
     };
   }, [
     enabled,
+    paused,
     isEngineTurn,
     sessionState.id,
     sessionState.position.fen,
