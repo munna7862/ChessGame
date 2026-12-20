@@ -45,6 +45,12 @@
 
 - [Kira] -> [SDE]: BLOCKING - Opening a library game replaced a game with no move yet without asking (a new game against the computer, a FEN start, a paused Computer vs Computer game at its start). **Fixed**: only the untouched board (two players, standard start, no move, no clock) opens without the question; TC-P13S39-13 gains the zero-move cases and fails without the fix.
 
+**Own review round 3 (Claude, 2026-12-20, after main took Sprints 37 and 38, at the owner's request)**
+
+- [SDE] -> [SDE]: NONE - Main merged in (`c96697e`); the conflicts came from the squash merges of #114 and #115 and were resolved to this branch's side, whose content already held both (the merged tree equals `main` plus Sprint 39). The diff against `main` is Sprint 39 only.
+- [UX] -> [SDE]: NON-BLOCKING - With paging, "Export shown as PGN" (the plan's label) could read as the drawn rows only. **Fixed**: its tooltip says it exports all the games that match the filters, including any not drawn yet; tested.
+- [SDE] -> [SDE]: NONE - Checked: a game ended once is saved once (Undo is off after the end), imported or reopened games are never saved, a Load FEN game gets its own id, Ctrl+L is ignored while typing and while a dialog is open, the confirmation wording fits a zero-move game, and `addGame` never removes a starred game or the game being saved.
+
 ## Automated Verification & Quality Gates (local)
 
 | Gate                 | Command                                                | Result                                                                            |

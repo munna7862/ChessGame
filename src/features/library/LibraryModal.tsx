@@ -505,6 +505,7 @@ const LibraryDialog: React.FC<Omit<LibraryModalProps, "isOpen">> = ({
               className="btn-control"
               data-testid="btn-library-export-shown"
               disabled={shown.length === 0}
+              title={`All ${gamesWord(shown.length)} that match the filters, in one PGN file, including any not drawn yet`}
               onClick={() => onExportShown(shown)}
             >
               Export shown as PGN

@@ -40,6 +40,10 @@ describe("Library list paging (TC-P13S39-E2E-02, P13-S39 review)", () => {
     expect(rows()).toBe(120);
     expect(screen.queryByTestId("btn-library-show-more")).toBeNull();
 
+    expect(screen.getByTestId("btn-library-export-shown")).toHaveAttribute(
+      "title",
+      "All 120 games that match the filters, in one PGN file, including any not drawn yet"
+    );
     fireEvent.click(screen.getByTestId("btn-library-export-shown"));
     expect(onExportShown.mock.calls[0]![0]).toHaveLength(120);
   });
