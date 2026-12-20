@@ -7,7 +7,7 @@ ChessForge is an offline chess app for Windows, built with Tauri v2, React 19, T
 
 ## Status
 
-**v1.3.0** (December 2026). All 11 planned phases of v1 are complete, followed by the v1.1, v1.2 and v1.3 updates; see [CHANGELOG.md](CHANGELOG.md). Download the Windows installer (`ChessForge_1.3.0_x64-setup.exe` or `.msi`) from [Releases](https://github.com/munna7862/ChessGame/releases/latest); each release includes `checksums.txt`.
+**v1.4.0** (December 2026). All 11 planned phases of v1 are complete, followed by the v1.1, v1.2, v1.3 and v1.4 updates; v1.4 adds Stockfish 19 with Elo opponents, move hints and a game library. See [CHANGELOG.md](CHANGELOG.md). Download the Windows installer (`ChessForge_1.4.0_x64-setup.exe` or `.msi`) from [Releases](https://github.com/munna7862/ChessGame/releases/latest); each release includes `checksums.txt`.
 
 ## Features
 

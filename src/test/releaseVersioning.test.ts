@@ -7,13 +7,13 @@ import { Header } from "../components/Header";
 
 describe("Phase 11 · Sprint 01: Release Versioning and Changelog Integrity", () => {
   const rootDir = path.resolve(__dirname, "../..");
-  const expectedSemver = "1.3.0";
+  const expectedSemver = "1.4.0";
   const expectedDisplayVersion = `v${expectedSemver}`;
   const expectedProductName = "ChessForge";
   const expectedIdentifier = "com.chessforge.app";
 
   describe("1. Semantic Version Consistency across Manifests", () => {
-    it("TC-VER-01: package.json specifies version 1.3.0 and correct metadata", () => {
+    it("TC-VER-01: package.json specifies version 1.4.0 and correct metadata", () => {
       const pkgPath = path.join(rootDir, "package.json");
       expect(fs.existsSync(pkgPath)).toBe(true);
 
@@ -23,7 +23,7 @@ describe("Phase 11 · Sprint 01: Release Versioning and Changelog Integrity", ()
       expect(pkg.description).toContain("ChessForge");
     });
 
-    it("TC-VER-02: package-lock.json matches root version 1.3.0", () => {
+    it("TC-VER-02: package-lock.json matches root version 1.4.0", () => {
       const lockPath = path.join(rootDir, "package-lock.json");
       expect(fs.existsSync(lockPath)).toBe(true);
 
@@ -33,7 +33,7 @@ describe("Phase 11 · Sprint 01: Release Versioning and Changelog Integrity", ()
       expect(lock.packages[""].version).toBe(expectedSemver);
     });
 
-    it("TC-VER-03: src-tauri/tauri.conf.json matches version 1.3.0 and product metadata", () => {
+    it("TC-VER-03: src-tauri/tauri.conf.json matches version 1.4.0 and product metadata", () => {
       const tauriPath = path.join(rootDir, "src-tauri", "tauri.conf.json");
       expect(fs.existsSync(tauriPath)).toBe(true);
 
@@ -44,16 +44,16 @@ describe("Phase 11 · Sprint 01: Release Versioning and Changelog Integrity", ()
       expect(tauriConfig.app.windows[0].title).toBe(expectedProductName);
     });
 
-    it("TC-VER-04: src-tauri/Cargo.toml specifies crate version 1.3.0", () => {
+    it("TC-VER-04: src-tauri/Cargo.toml specifies crate version 1.4.0", () => {
       const cargoPath = path.join(rootDir, "src-tauri", "Cargo.toml");
       expect(fs.existsSync(cargoPath)).toBe(true);
 
       const cargoContent = fs.readFileSync(cargoPath, "utf-8");
       expect(cargoContent).toMatch(/name\s*=\s*"chessforge"/);
-      expect(cargoContent).toMatch(/version\s*=\s*"1\.3\.0"/);
+      expect(cargoContent).toMatch(/version\s*=\s*"1\.4\.0"/);
     });
 
-    it("TC-VER-05: Header component displays exact version badge v1.3.0", () => {
+    it("TC-VER-05: Header component displays exact version badge v1.4.0", () => {
       render(React.createElement(Header));
       const versionBadge = screen.getByTestId("app-version");
       expect(versionBadge).toBeInTheDocument();

@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.4.0] - 2026-12-20
+
+### Added
+
+- **Elo opponents:** play the computer at a Stockfish Elo from 1350 to 3150, in steps of 50 or from quick picks, beside the eight levels, in New Game (against the computer and Computer vs Computer) and in Settings › Engine, which keeps one default. The Elo is Stockfish's own engine rating (CCRL blitz scale), not a FIDE or online rating. The player panels, result and resume dialogs name it (P13-S37).
+- **Move hints:** a Hint button and the H key show the engine's best move for the side to move as a dashed arrow and a hint card, with a short explanation of what the move does and what the engine expects. Hints are counted per game and side and shown in the result dialog. Settings › Gameplay turns hints and explanations on or off. There are no hints in Computer vs Computer, puzzles or drills (P13-S38).
+- **Game library:** finished games are saved on the computer, up to 500 games, with the oldest unstarred game removed to make room and starred games always kept. The Library dialog (dock button or Ctrl+L) filters by result, mode, player, opening and date, sorts, stars and deletes games, reopens a game for review with a banner, and exports one game or every match as PGN. Imported and reopened games, puzzles and drills are not saved; Computer vs Computer games only when turned on in Settings › Gameplay. A library that cannot be read is kept until the user agrees to start a new one, and its text can be exported first (P13-S39).
+
+### Changed
+
+- **Stockfish 19:** the engine is now Stockfish 19 Lite (WebAssembly, GPL-3.0), in place of Stockfish 10. It is much stronger at the same settings, so Levels 1 to 3 were retuned to play about as well as before; Level 1 also plays a random legal move 6% of the time, since the engine cannot be set any weaker. Levels 4 to 8 keep their settings and play stronger (P13-S37).
+
+### Fixed
+
+- The engine no longer waits forever when asked to move in a position where the side to move is checkmated or stalemated.
+- Starting a new game no longer leaves the evaluation bar stuck on "analysing".
+- Starting a game from the current position against the computer keeps that computer's own level or Elo.
+
 ## [1.3.0] - 2026-12-20
 
 ### Added

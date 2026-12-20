@@ -141,7 +141,7 @@ No capability, CSP, header or permission change. The CSP's existing `'wasm-unsaf
 - [x] Unit, integration and component tests green locally
 - [x] Typecheck and lint clean
 - [x] Security: no new permission
-- [ ] CI green, including E2E and screenshots
+- [x] CI green, including E2E and screenshots, on `25fa8cd`; merged as #114 (`4dc2904`) on 2026-12-20
 - [x] Two own review rounds (logged in `task.md`)
-- [ ] Kira's review
-- [ ] CHK-05 on Windows by the owner
+- [x] Kira's review
+- [x] CHK-05: run in the browser at the owner's request (2026-12-20); the installed Windows check moves to CHK-40-01 of Sprint 40

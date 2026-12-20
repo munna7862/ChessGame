@@ -1,3 +1,54 @@
+# ChessForge v1.4.0 Release Notes
+
+**Release Date:** December 20, 2026  
+**Product Version:** `1.4.0`  
+**Target Platform:** Windows 10 / Windows 11 (x64)
+
+---
+
+## What's New
+
+### Stockfish 19 and Elo Opponents
+
+- The engine is now **Stockfish 19** (Lite, WebAssembly), in place of Stockfish 10, and it still runs entirely on your computer.
+- Choose an opponent by **Elo**, from 1350 to 3150, or keep using the eight levels. Both are in New Game and in Settings › Engine. The Elo is Stockfish's own engine rating, not a FIDE or online rating.
+- **Levels 1 to 3 were retuned** to play about as well as before, since Stockfish 19 is much stronger at the same settings. Level 1 now and then plays a random move on purpose, because the engine cannot be set any weaker. Levels 4 to 8 play stronger than in v1.3.0.
+
+### Move Hints
+
+- Press **Hint** or **H** to see the best move for the side to move, as an arrow on the board and a card above the move list with a short explanation.
+- The result dialog shows how many hints were used. Turn hints or their explanations off in Settings › Gameplay.
+
+### Game Library
+
+- Every game you finish is saved on your computer, up to 500 games. Star a game to keep it for good; when the library is full, the oldest unstarred game makes room.
+- Open the library with the **Library** button or **Ctrl+L** to filter, sort, star and delete games, reopen one to review it, or export one game or all matching games as PGN.
+- Computer vs Computer games are saved only if you turn that on in Settings › Gameplay.
+
+### Fixes
+
+- The engine no longer stops answering in a checkmate or stalemate position.
+- The evaluation bar no longer stays on "analysing" after a new game.
+- Starting a game from the current position keeps the computer's level or Elo.
+
+---
+
+## Installing
+
+- Download the setup `.exe` or the `.msi` below and check it against `checksums.txt`.
+- As with earlier releases, the installers are not code signed, so Windows SmartScreen may warn on first launch.
+- Installing over v1.3.0 keeps your settings and an unfinished game. Your level becomes the engine default.
+- ChessForge includes Stockfish 19, which is licensed under the GNU GPL v3.
+
+## Known Limitations
+
+- Stockfish still runs single-threaded with a fixed hash size; there is no setting for hash size or cores yet.
+- The Stockfish 19 engine uses more memory than Stockfish 10. In our tests, a process running it used about 116 to 141 MB, against 94 to 102 MB with Stockfish 10.
+- The game library is kept with the app's other saved data on this computer only; there is no separate backup, so export games you want to keep elsewhere.
+- Custom piece packs are not supported yet.
+
+---
+
 # ChessForge v1.3.0 Release Notes
 
 **Release Date:** December 20, 2026  
