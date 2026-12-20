@@ -54,7 +54,7 @@ test.describe("Game library (P13-S39)", () => {
     await page.goto("/");
     await expect(page.getByTestId("chess-board")).toBeVisible();
 
-    // Time from the click to 500 rows in the page. React may commit the
+    // Time from the click to the list's first page (50 rows) in the page. React may commit the
     // update in a microtask after the event, so check after each microtask
     // and then each frame, for up to two seconds.
     const renderMs = await page.evaluate(async () => {
@@ -66,17 +66,17 @@ test.describe("Game library (P13-S39)", () => {
           .length;
       const t0 = performance.now();
       button?.click();
-      for (let i = 0; i < 20 && rowCount() !== 500; i += 1) {
+      for (let i = 0; i < 20 && rowCount() !== 50; i += 1) {
         await Promise.resolve();
       }
-      while (rowCount() !== 500 && performance.now() - t0 < 2000) {
+      while (rowCount() !== 50 && performance.now() - t0 < 2000) {
         await new Promise<void>((resolve) => {
           requestAnimationFrame(() => resolve());
         });
       }
       const rows = rowCount();
       const ms = performance.now() - t0;
-      return rows === 500 ? Math.max(ms, 0.01) : -rows;
+      return rows === 50 ? Math.max(ms, 0.01) : -rows;
     });
     test.info().annotations.push({
       type: "library-render-ms",
@@ -88,6 +88,12 @@ test.describe("Game library (P13-S39)", () => {
 
     const dialog = page.getByTestId("library-modal");
     await expect(dialog.getByTestId("library-count")).toHaveText("500 games");
+    // Every game can be reached: nine more pages draw all 500 rows.
+    for (let more = 1; more < 10; more += 1) {
+      await dialog.getByTestId("btn-library-show-more").click();
+    }
+    await expect(dialog.locator("tbody tr")).toHaveCount(500);
+    await expect(dialog.getByTestId("btn-library-show-more")).toHaveCount(0);
     await dialog.getByTestId("library-filter-opening").fill("sicil");
     await expect(dialog.getByTestId("library-count")).toHaveText(
       "500 games, 250 shown"

@@ -97,6 +97,12 @@ function gamesWord(n: number): string {
   return `${n} ${n === 1 ? "game" : "games"}`;
 }
 
+/**
+ * Rows drawn at first and added by each "Show more": a full library (500
+ * games) would otherwise take a quarter of a second to open (P13-S39).
+ */
+export const LIBRARY_ROW_PAGE = 50;
+
 const LibraryDialog: React.FC<Omit<LibraryModalProps, "isOpen">> = ({
   state,
   onClose,
@@ -131,6 +137,16 @@ const LibraryDialog: React.FC<Omit<LibraryModalProps, "isOpen">> = ({
     () => filterLibrary(entries, filters),
     [entries, filters]
   );
+  // New filters start the list from its first page again (adjusting state
+  // during render); a star or a delete keeps the rows already shown.
+  const [rowLimit, setRowLimit] = useState(LIBRARY_ROW_PAGE);
+  const [rowLimitFilters, setRowLimitFilters] = useState(filters);
+  if (rowLimitFilters !== filters) {
+    setRowLimitFilters(filters);
+    setRowLimit(LIBRARY_ROW_PAGE);
+  }
+  const drawn = shown.length > rowLimit ? shown.slice(0, rowLimit) : shown;
+  const notDrawn = shown.length - drawn.length;
   const update = (patch: Partial<LibraryFilters>) =>
     setFilters((prev) => ({ ...prev, ...patch }));
 
@@ -373,7 +389,7 @@ const LibraryDialog: React.FC<Omit<LibraryModalProps, "isOpen">> = ({
                       </tr>
                     </thead>
                     <tbody>
-                      {shown.map((entry) => (
+                      {drawn.map((entry) => (
                         <tr
                           key={entry.id}
                           data-testid={`library-row-${entry.id}`}
@@ -464,6 +480,18 @@ const LibraryDialog: React.FC<Omit<LibraryModalProps, "isOpen">> = ({
                       ))}
                     </tbody>
                   </table>
+                  {notDrawn > 0 && (
+                    <button
+                      type="button"
+                      className="btn-control library-modal__more"
+                      data-testid="btn-library-show-more"
+                      onClick={() =>
+                        setRowLimit((limit) => limit + LIBRARY_ROW_PAGE)
+                      }
+                    >
+                      {`Show more games (${notDrawn} left)`}
+                    </button>
+                  )}
                 </div>
               )}
             </>

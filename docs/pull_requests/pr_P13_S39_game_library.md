@@ -38,6 +38,7 @@
 **Own review round 2 (Claude, 2026-12-20, `c0875d0`)**
 
 - [A11Y] -> [SDE]: NON-BLOCKING - The star button changed its name to "Unstar" while `aria-pressed` was true, so a screen reader heard "Unstar, pressed". **Fixed**: the name stays "Star this game" and `aria-pressed` gives the state.
+- [SDE] -> [SDE]: BLOCKING - With E2E-02 now timing the real render (CI on `c0875d0`), 500 rows took about 245 ms against the plan's 100 ms. **Fixed**: the list draws 50 rows and a "Show more games (N left)" button adds 50 at a time; new filters start from the first page, and Export shown still covers every match. E2E-02 times the first page and clicks through to all 500 rows; `libraryModalPaging.test.tsx` covers the paging.
 - [UX] -> [PO]: NOTE - At 1200px the Mode column sits partly under the sticky actions; the table scrolls sideways to show it. Kept.
 
 **Kira's review (2026-12-20, `c0875d0`)**

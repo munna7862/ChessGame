@@ -198,3 +198,8 @@
   font-size: 0.75rem;
   flex-shrink: 0;
 }
+
+.library-modal__more {
+  display: block;
+  margin: 8px auto;
+}
