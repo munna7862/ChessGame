@@ -110,6 +110,11 @@ export const AboutModal: React.FC<AboutModalProps> = ({
               Stockfish Engine Bridge
             </span>
           </div>
+
+          <p className="about-modal__credit" data-testid="about-puzzle-credit">
+            Puzzles come from the Lichess puzzle database
+            (database.lichess.org), released under CC0.
+          </p>
         </div>
 
         <footer className="about-modal__footer">

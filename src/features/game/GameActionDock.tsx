@@ -2,6 +2,7 @@ import React from "react";
 import type { BoardOrientation } from "../board";
 import {
   BlindfoldIcon,
+  BoltIcon,
   ChessPawnIcon,
   DrawOfferIcon,
   ExportPgnIcon,
@@ -43,6 +44,8 @@ export interface GameActionDockProps {
   readonly onOpenTraining?: (() => void) | undefined;
   /** Opens endgame training; the button is shown only when provided. */
   readonly onOpenEndgameTraining?: (() => void) | undefined;
+  /** Opens puzzles; the button is shown only when provided. */
+  readonly onOpenPuzzles?: (() => void) | undefined;
   /**
    * Endgame drill: Offer Draw is hidden, so a drill cannot be ended by
    * agreeing a draw with yourself.
@@ -81,6 +84,7 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
   onToggleBlindfold,
   onOpenTraining,
   onOpenEndgameTraining,
+  onOpenPuzzles,
   hidePlayerActions = false,
   hideDrawOffer = false,
 }) => {
@@ -242,7 +246,10 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
           <MotionIcon size={13} />
           <span>Motion: {reducedMotion ? "Reduced" : "Standard"}</span>
         </button>
-        {(onToggleBlindfold || onOpenTraining || onOpenEndgameTraining) && (
+        {(onToggleBlindfold ||
+          onOpenTraining ||
+          onOpenEndgameTraining ||
+          onOpenPuzzles) && (
           <div className="game-action-dock__util-pair">
             {onToggleBlindfold && (
               <button
@@ -279,6 +286,18 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
               >
                 <ChessPawnIcon size={13} />
                 <span>Endgame Training</span>
+              </button>
+            )}
+            {onOpenPuzzles && (
+              <button
+                type="button"
+                className="btn-control game-action-dock__util-btn"
+                data-testid="btn-open-puzzles"
+                onClick={onOpenPuzzles}
+                title="Solve tactics puzzles"
+              >
+                <BoltIcon size={13} />
+                <span>Puzzles</span>
               </button>
             )}
           </div>

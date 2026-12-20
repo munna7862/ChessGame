@@ -18,7 +18,11 @@ ChessForge is an offline chess app for Windows, built with Tauri v2, React 19, T
 - PGN import and export, FEN copy and paste, move history navigation, captured pieces.
 - Local persistence with Zod-validated saves and recovery of an interrupted game.
 - Board themes, sound effects, keyboard play and screen-reader move announcements.
-- Training: a coordinate drill, blindfold mode and an endgame trainer with eight drills.
+- Training: a coordinate drill, blindfold mode, an endgame trainer with eight drills, and 600 tactics puzzles with a daily puzzle, practice by difficulty and theme, and saved streaks.
+
+## Credits
+
+The puzzles are a selection from the [Lichess puzzle database](https://database.lichess.org/#puzzles), released under CC0. `scripts/build_puzzle_set.mjs` rebuilds the set from the database file.
 
 ## Tech stack
 

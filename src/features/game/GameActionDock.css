@@ -63,12 +63,11 @@
   gap: 0.3rem;
 }
 
-/* Blindfold and the two trainers share one full-width row. */
+/* Blindfold and the trainers share a full-width block, two to a row. */
 .game-action-dock__util-pair {
   grid-column: 1 / -1;
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.4rem;
 }
 
