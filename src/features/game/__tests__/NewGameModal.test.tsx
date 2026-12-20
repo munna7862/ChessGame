@@ -150,7 +150,7 @@ describe("NewGameModal Component (TC-NG-01 to TC-NG-15)", () => {
       "Level 3: Intermediate"
     );
     expect(screen.getByTestId("difficulty-stats")).toHaveTextContent(
-      "Skill 6/20 · Depth 5 · Max 800ms"
+      "Skill 2/20 · Depth 5 · Max 800ms"
     );
 
     // Select Level 6 (Expert)

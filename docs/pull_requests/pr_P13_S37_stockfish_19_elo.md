@@ -83,7 +83,32 @@ Games against the old engine at the same level (alternating colours, fixed openi
 - **Level 1:** Stockfish 19 scored **82.5%** (±15.9) over 20 games. Level 1 already uses Skill 0, the lowest the engine offers, which picks its move at depth 1 in both engines; the new engine's evaluation at that depth is simply better.
 - **Level 3:** Stockfish 19 scored **100%** over 16 games (Skill 6 picks at depth 7 in both).
 
-So Levels 1 to 3 are noticeably stronger than in v1.1.0. The plan keeps the levels unless the owner's play (CHK-05) finds them unsuitable for beginners; if so, the fix would be to lower the skill of Levels 2 and 3.
+So Levels 1 to 3 were noticeably stronger than in v1.1.0. The owner asked for the check to be played here (2026-12-20), and the levels were retuned so each plays about as well as its v1.1.0 level. Stockfish 19 offers nothing below Skill 0, so Level 1 also plays a random legal move 6% of the time (`randomMoveRate`, Levels 1 only; Elo opponents never do). Matches of 20 games against the v1.1.0 level, alternating colours, fixed openings:
+
+| Candidate (Stockfish 19)          | Against v1.1.0 | Score | ±95%  |
+| :-------------------------------- | :------------- | :---- | :---- |
+| Skill 0, 6% random moves, 300 ms  | Level 1        | 50%   | ±21.9 |
+| Skill 0, 12% random moves, 300 ms | Level 1        | 37.5% | ±20.6 |
+| Skill 0, 35% random moves, 300 ms | Level 1        | 2.5%  | ±4.8  |
+| Skill 3, 500 ms (Level 2 before)  | Level 2        | 95%   | ±9.6  |
+| Skill 1, 500 ms                   | Level 2        | 85%   | ±15.6 |
+| Skill 0, 500 ms                   | Level 2        | 57.5% | ±19.9 |
+| Skill 0, 3% random moves, 500 ms  | Level 2        | 15%   | ±15.6 |
+| Skill 0, 15% random moves, 500 ms | Level 2        | 0%    | 0     |
+| Skill 6, 800 ms (Level 3 before)  | Level 3        | 100%  | 0     |
+| Skill 3, 800 ms                   | Level 3        | 82.5% | ±15.9 |
+| Skill 2, 800 ms                   | Level 3        | 47.5% | ±21.3 |
+
+New presets: **Level 1** Skill 0 with 6% random moves, **Level 2** Skill 0, **Level 3** Skill 2 (move times unchanged). Levels 4 to 8 are unchanged. The level's stats line names the random moves ("Skill 0/20 · Depth 1 · Max 300ms · 6% random moves"). Twenty games leave a wide margin, so these are a match for v1.1.0 to within about a level, not exact.
+
+## Play check (CHK-05)
+
+The owner asked on 2026-12-20 for this check to be run here instead of on an installed Windows build. No browser could be installed in the build environment, so the browser part runs as Playwright tests in CI against the built app with the vendored Stockfish 19 (`tests/e2e/engine-play-check.spec.ts`); the Windows build itself is covered by CI's Tauri compilation.
+
+- **A game against an Elo (TC-P13S37-E2E-04):** Human vs Elo 1600 in the browser; all 12 of the human's moves got a legal reply (24 plies).
+- **A game against a level (TC-P13S37-E2E-05):** Level 1 against Elo 1500 in Computer vs Computer played to its end (Elo 1500 won after 99 plies on `552c101`; 72 plies on `f637698`).
+- **Levels 1 to 3 for a beginner:** retuned as above.
+- **Memory:** Chromium's processes together grew by 237 MB once the engine started (907 MB in all, a sum that counts shared pages more than once); the engine process alone in Node.js is 116 to 141 MB (CHK-03). Task Manager on Windows was not available here.
 
 ## AI-Assisted & Multi-Agent Verification Checklist
 

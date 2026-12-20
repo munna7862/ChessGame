@@ -18,7 +18,8 @@ Branch: `claude/p13-s37-stockfish-elo`, PR #114 (https://github.com/munna7862/Ch
 - [x] **CDA-1335**: [Chess Domain Architect] CHK-02 drills, CHK-03 memory, CHK-04 levels; results in the PR record.
 - [x] **SEC-1337**: [Security Officer] No capability, CSP, header or permission change; `'wasm-unsafe-eval'` used for the first time; vendored files checksummed.
 - [/] **SM-1348**: [Scrum Master] Kira's review on #114 and two own review rounds.
-- [ ] **PO-1338**: [Product Owner] CHK-05 by the owner: `npm run tauri:build` on the branch on Windows, one game against an Elo and one against a level, before merging.
+- [x] **PO-1338**: [Product Owner] CHK-05: run here at the owner's request (2026-12-20) in place of the Windows install: a game against Elo 1600 and Level 1 against Elo 1500 in CI's browser (TC-P13S37-E2E-04, -05), levels retuned (CDA-1336), memory noted. Results in the PR record.
+- [x] **CDA-1336**: [Chess Domain Architect] Levels 1 to 3 retuned to play like v1.1.0 (owner's request to lower them if too strong): Level 1 Skill 0 with 6% random moves (50% against the old Level 1), Level 2 Skill 0 (57.5% against the old Level 2), Level 3 Skill 2 (47.5% against the old Level 3); 20 games each. TC-P13S37-15.
 - [ ] **DO-1340**: [DevOps Engineer] CI green on the final head; merge.
 
 ---
@@ -40,10 +41,21 @@ Branch: `claude/p13-s37-stockfish-elo`, PR #114 (https://github.com/munna7862/Ch
 - [SDET] -> [SDE]: BLOCKING - CI's E2E run on `24d1255` failed TC-P13S37-E2E-01 (the HvE case): with the evaluation bar on, starting a New Game left the bar "analysing" for good. Cause, older than this sprint: `cancelThinking` (called by New Game, Load FEN, Undo, Resign and others) cancelled whatever search the shared engine was running, including the evaluation bar's; when the new game starts from the same position, the bar's effect does not run again, so its search never finishes. Stockfish 19 makes the window more likely to be hit, not the cause. `cancelThinking` now cancels only the opponent's own search. **Fixed**, with a test that fails without the fix.
 - [CDA] -> [CDA]: NONE - Checked that every other search states its own strength: the evaluation bar and game analysis send Skill 20, and an Elo search after a level search uses `UCI_Elo` (Stockfish ignores `Skill Level` while `UCI_LimitStrength` is on).
 
+**Kira's review (2026-12-20, `f637698`)**
+
+- [Kira] -> [SDE]: BLOCKING - Start from FEN in Human vs Computer used the stored default strength, not the current computer's, so an Elo 1800 opponent could come back as the default level. **Fixed**: the dialog is seeded from the engine player and keeps changes to that game; TC-P13S37-14 fails without the fix.
+- [Kira] -> [SDET]: NON-BLOCKING - TC-P13S37-E2E-04 could pass after four replies. **Fixed**: it passes only with twelve replies or a finished game, and records the count.
+- [Kira] -> [PO]: NOTE - The browser run does not replace an installed Windows check. The owner asked on 2026-12-20 for the check to be run locally instead of with the Windows installer; the Windows build itself is covered by CI's Tauri compilation.
+
+**CHK-05, run here (2026-12-20)**
+
+- [CDA] -> [PO]: BLOCKING - Levels 1 to 3 were far stronger than in v1.1.0 (Level 3 won 16 of 16 against the old Level 3), too strong for a beginner. **Fixed**: retuned from 20-game matches against the old levels (CDA-1336); Level 1 adds 6% random legal moves, since Stockfish 19 has nothing below Skill 0. Elo opponents and Levels 4 to 8 are unchanged.
+- [SDET] -> [PO]: NOTE - No browser could be installed here, so the play check runs in CI's Playwright Chromium against the built app (TC-P13S37-E2E-04, -05). Task Manager memory on Windows was not available; Chromium's processes grew by 237 MB with the engine.
+
 ---
 
 ## Persona Handoff Status
 
 - **Current Persona:** Scrum Master
-- **Handoff Target:** Kira's review on #114, then CHK-05 by the owner
+- **Handoff Target:** Kira's look at the level change, then merge
 - **Sprint Status:** **IN REVIEW**

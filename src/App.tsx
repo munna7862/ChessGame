@@ -765,6 +765,11 @@ const AppContent: React.FC<AppContentProps> = ({
         setAnnouncement(`Hint: ${explained.spoken}`);
       }
     },
+    onFailed: () => {
+      showToast("No hint this time: the engine did not answer.", {
+        variant: "warning",
+      });
+    },
   });
   const hintExplanation = useMemo(
     () =>
@@ -1534,6 +1539,19 @@ const AppContent: React.FC<AppContentProps> = ({
         blackDifficulty: sessionState.players.b.difficulty,
         whiteElo: sessionState.players.w.elo,
         blackElo: sessionState.players.b.elo,
+        // Human vs Computer: the computer's own strength, not the default.
+        ...(sessionState.mode === "human_vs_engine"
+          ? {
+              difficulty: (sessionState.players.w.type === "engine"
+                ? sessionState.players.w
+                : sessionState.players.b
+              ).difficulty,
+              elo: (sessionState.players.w.type === "engine"
+                ? sessionState.players.w
+                : sessionState.players.b
+              ).elo,
+            }
+          : {}),
       });
       setIsNewGameModalOpen(true);
     },
