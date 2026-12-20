@@ -61,4 +61,11 @@ describe("AboutModal (P12-S01)", () => {
     fireEvent.keyDown(window, { key: "Tab" });
     expect(document.activeElement).toBe(closeBtn);
   });
+
+  it("TC-P13S34-15: credits the Lichess puzzle database and its CC0 licence", () => {
+    render(<AboutModal isOpen={true} onClose={vi.fn()} />);
+    expect(screen.getByTestId("about-puzzle-credit")).toHaveTextContent(
+      "Puzzles come from the Lichess puzzle database (database.lichess.org), released under CC0."
+    );
+  });
 });
