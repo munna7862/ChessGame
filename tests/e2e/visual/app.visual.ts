@@ -138,6 +138,34 @@ test.describe("Screenshots at the main window size (TC-P13S35-VIS-01)", () => {
     });
   }
 
+  // P13-S37: Strength set to Elo, for one computer and for both sides.
+  test("New Game dialog, hve with Elo", async ({ page }) => {
+    await openStart(page);
+    await openNewGame(page, "mode-human-vs-engine");
+    await page.getByTestId("engine-strength-elo").click();
+    await page.getByTestId("engine-elo-pick-1800").click();
+    await settle(page);
+    await expect(page).toHaveScreenshot("new-game-hve-elo-1200x800.png");
+  });
+
+  test("New Game dialog, cvc with Elo", async ({ page }) => {
+    await openStart(page);
+    await openNewGame(page, "mode-engine-vs-engine");
+    await page.getByTestId("white-strength-elo").click();
+    await page.getByTestId("black-strength-elo").click();
+    await settle(page);
+    await expect(page).toHaveScreenshot("new-game-cvc-elo-1200x800.png");
+  });
+
+  test("Settings › Engine", async ({ page }) => {
+    await openStart(page);
+    await page.getByTestId("btn-open-settings").click();
+    await page.getByTestId("tab-engine").click();
+    await expect(page.getByTestId("settings-section-engine")).toBeVisible();
+    await settle(page);
+    await expect(page).toHaveScreenshot("settings-engine-1200x800.png");
+  });
+
   test("Settings dialog", async ({ page }) => {
     await openStart(page);
     await page.getByTestId("btn-open-settings").click();
