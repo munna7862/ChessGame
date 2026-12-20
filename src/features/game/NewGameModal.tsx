@@ -169,7 +169,9 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
       : null;
 
   const dialogRef = useRef<HTMLDivElement>(null);
-  const firstInputRef = useRef<HTMLInputElement>(null);
+  // The dialog opens with focus on the selected game mode, at its top, so it
+  // is not scrolled down to a lower field when it opens (P13-S35).
+  const activeModeRef = useRef<HTMLButtonElement>(null);
 
   const isEngineVsEngine = mode === "engine_vs_engine";
 
@@ -200,7 +202,7 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
   useFocusTrap({
     isOpen: true,
     containerRef: dialogRef,
-    initialFocusRef: firstInputRef,
+    initialFocusRef: activeModeRef,
     onEscape: onClose,
   });
 
@@ -269,7 +271,7 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
       }}
     >
       <div
-        className="modal-dialog"
+        className="modal-dialog modal-dialog--new-game"
         role="dialog"
         aria-modal="true"
         aria-labelledby="new-game-title"
@@ -291,7 +293,7 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
           </button>
         </header>
 
-        <form onSubmit={handleSubmit}>
+        <form className="new-game-form" onSubmit={handleSubmit}>
           <div className="modal-body">
             <div className="form-group">
               <label className="form-label">Game Mode</label>
@@ -306,6 +308,7 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
                     mode === "human_vs_human" ? "mode-card--active" : ""
                   }`}
                   data-testid="mode-human-vs-human"
+                  ref={mode === "human_vs_human" ? activeModeRef : undefined}
                   role="radio"
                   aria-checked={mode === "human_vs_human"}
                   onClick={() => handleModeChange("human_vs_human")}
@@ -318,6 +321,7 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
                     mode === "human_vs_engine" ? "mode-card--active" : ""
                   }`}
                   data-testid="mode-human-vs-engine"
+                  ref={mode === "human_vs_engine" ? activeModeRef : undefined}
                   role="radio"
                   aria-checked={mode === "human_vs_engine"}
                   onClick={() => handleModeChange("human_vs_engine")}
@@ -330,6 +334,7 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
                     mode === "engine_vs_engine" ? "mode-card--active" : ""
                   }`}
                   data-testid="mode-engine-vs-engine"
+                  ref={mode === "engine_vs_engine" ? activeModeRef : undefined}
                   role="radio"
                   aria-checked={mode === "engine_vs_engine"}
                   onClick={() => handleModeChange("engine_vs_engine")}
@@ -547,7 +552,6 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
               </label>
               <input
                 id="player1-name-input"
-                ref={firstInputRef}
                 type="text"
                 className="form-input"
                 data-testid="input-player1-name"

@@ -69,6 +69,32 @@
   outline: none;
 }
 
+/* New Game: the header and footer stay in view and only the body scrolls,
+   so Cancel and Start Game are always visible (P13-S35). */
+.modal-dialog--new-game {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal-dialog--new-game > .modal-header,
+.modal-dialog--new-game .modal-footer {
+  flex-shrink: 0;
+}
+
+.new-game-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.modal-dialog--new-game .modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
 .modal-body {
   padding: 1.5rem;
   display: flex;

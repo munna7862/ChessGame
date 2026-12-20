@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import { NewGameModal } from "../NewGameModal";
 import type { ResolvedNewGameSession } from "../types";
 
@@ -248,5 +248,76 @@ describe("NewGameModal Component (TC-NG-01 to TC-NG-15)", () => {
     // Close button
     fireEvent.click(screen.getByTestId("btn-close-modal"));
     expect(handleClose).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("P13-S35 New Game dialog focus (TC-P13S35-03)", () => {
+  const flushFocus = async () => {
+    // useFocusTrap places the initial focus in a microtask.
+    await act(async () => {
+      await Promise.resolve();
+    });
+  };
+
+  it.each([
+    ["human_vs_human", "mode-human-vs-human"],
+    ["human_vs_engine", "mode-human-vs-engine"],
+    ["engine_vs_engine", "mode-engine-vs-engine"],
+  ] as const)(
+    "focuses the selected game mode (%s) when it opens, at the top of the dialog",
+    async (mode, testId) => {
+      render(
+        <NewGameModal
+          isOpen={true}
+          onClose={vi.fn()}
+          onStartGame={vi.fn()}
+          initialValues={{ mode }}
+        />
+      );
+      await flushFocus();
+      expect(screen.getByTestId(testId)).toHaveFocus();
+      expect(screen.getByTestId("input-player1-name")).not.toHaveFocus();
+    }
+  );
+
+  it("keeps Tab inside the dialog and closes on Escape", async () => {
+    const onClose = vi.fn();
+    render(
+      <NewGameModal isOpen={true} onClose={onClose} onStartGame={vi.fn()} />
+    );
+    await flushFocus();
+    const dialog = screen.getByTestId("new-game-modal");
+
+    // Tab from the last control wraps to the first; Shift+Tab from the first
+    // wraps to the last.
+    const submit = screen.getByTestId("btn-submit-new-game");
+    submit.focus();
+    fireEvent.keyDown(window, { key: "Tab" });
+    expect(screen.getByTestId("btn-close-modal")).toHaveFocus();
+    fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
+    expect(submit).toHaveFocus();
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps Cancel and Start Game outside the scrolling body", () => {
+    render(
+      <NewGameModal isOpen={true} onClose={vi.fn()} onStartGame={vi.fn()} />
+    );
+    const body = screen
+      .getByTestId("new-game-modal")
+      .querySelector(".modal-body");
+    expect(body).not.toBeNull();
+    expect(body?.contains(screen.getByTestId("btn-submit-new-game"))).toBe(
+      false
+    );
+    expect(body?.contains(screen.getByTestId("btn-cancel-new-game"))).toBe(
+      false
+    );
+    expect(screen.getByTestId("new-game-modal")).toHaveClass(
+      "modal-dialog--new-game"
+    );
   });
 });
