@@ -58,7 +58,10 @@ async function dockHeight(page: Page): Promise<number> {
   await expect(page.getByTestId("settings-modal")).toHaveCount(0);
   await page.evaluate(() =>
     Promise.all(
-      document.getAnimations().map((a) => a.finished.catch(() => undefined))
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined))
     )
   );
   return (
