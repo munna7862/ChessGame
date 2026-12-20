@@ -14,7 +14,7 @@ Branch: `claude/p13-s39-game-library`, PR #116 (https://github.com/munna7862/Che
 - [x] **DEV-1359**: [Dev Architect / Senior SDE] Settings › Gameplay switches, Library dock button and Ctrl+L, Shortcuts entry, six-column dock block.
 - [x] **SDET-1360**: [SDET Architect] TC-P13S39-01 to -14, paging tests, E2E `game-library.spec.ts` (E2E-01 to -03), reference screenshots.
 - [x] **SM-1361**: [Scrum Master] Three own review rounds (the third after main took Sprints 37 and 38, at the owner's request) and Kira's review; all findings fixed (log below). Kira confirmed her finding fixed on `d051292`.
-- [/] **DO-1362**: [DevOps Engineer] CI green on the final head; merge.
+- [x] **DO-1362**: [DevOps Engineer] CI green on `4a93fa0`; merged as #116 (`ff3cba4`) on 2026-12-20; CI green on `main`.
 
 ---
 
@@ -47,5 +47,5 @@ Branch: `claude/p13-s39-game-library`, PR #116 (https://github.com/munna7862/Che
 ## Persona Handoff Status
 
 - **Current Persona:** DevOps Engineer
-- **Handoff Target:** Merge after CI; Phase 13 Sprints 37 to 39 then complete
-- **Sprint Status:** **IN REVIEW**
+- **Handoff Target:** Sprint 40 (release v1.4.0), planned in `planning/sprints/P13-S40-release-v1.4.0.md`
+- **Sprint Status:** **DONE**
