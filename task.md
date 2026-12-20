@@ -26,6 +26,11 @@ Branch: `claude/p13-s40-release-v1.4.0`. Plan: `planning/sprints/P13-S40-release
 - [PO] -> [PO]: NON-BLOCKING - The plan called 116 to 141 MB the engine's own memory; it was measured for the whole Node.js process running the engine, as were Stockfish 10's 94 to 102 MB. **Fixed** in the notes ("a process running it"); recorded in the PR record.
 - [SDET] -> [SDET]: NONE - The launch smoke test (TC-E2E-04) and two `Cargo.toml` regex checks also named 1.3.0; all updated.
 
+**CHK-40-01 run here (Claude, 2026-12-20, at the owner's request, on `3667b03`)**
+
+- [CDA] -> [SDE]: BLOCKING - A level set only in v1.3.0's Settings › Engine (saved as `engineDifficulty`, which v1.3.0 never read) did not carry over: v1.4.0 seeded its default from New Game's level only, so it showed Level 3. **Fixed** in a follow-up PR: with no New Game level stored, the Settings level seeds the default. TC-P13S40-04 fails without the fix; TC-P13S40-E2E-01 checks the upgrade in Chromium.
+- [SDET] -> [PO]: NOTE - The installed Windows app is still unchecked: CI compiles the installers, but no one has run them.
+
 ---
 
 ## Persona Handoff Status
