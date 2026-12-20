@@ -28,7 +28,11 @@ This plan asks for the same authorization as v1.1.0, v1.2.0 and v1.3.0: a versio
 Each lists the recommended answer first. Sprint 40 takes the recommendation unless the owner says otherwise when merging this plan.
 
 1. **Version:** `1.4.0` (recommended), or `2.0.0` because the engine changed. A major version is not needed: no save, setting or file format breaks.
-2. **Windows play check (CHK-40-01) before the tag:** the owner runs `npm run tauri:build` on `main` after the Sprint 40 merge (CI's Windows job builds the installers but does not keep them), installs the result, and plays one game against an Elo, one against Level 1 or 2, asks for a hint, finishes a game and reopens it from the library, and notes the app's memory in Task Manager (recommended). The alternative is to tag first and check after, which risks publishing an installer no one has played.
+2. **Windows play check (CHK-40-01) before the tag** (recommended; the alternative, tagging first and checking after, risks publishing an installer no one has played). On `main` after the Sprint 40 merge, the owner records the full commit SHA, runs `npm run tauri:build` there (CI's Windows job builds the installers but does not keep them), and checks, in a Windows user profile that can be thrown away:
+   - **Upgrade:** with the installed v1.3.0 build, start a game, play a few moves and leave it unfinished, and set a level other than the default in Settings › Engine. Install the v1.4.0 build over it with the same installer type (`.exe` or `.msi`). The unfinished game is offered and resumes as it was, and Settings › Engine shows the same level.
+   - **New play:** one game against an Elo and one against Level 1 or 2 get legal replies; a hint shows; a finished game appears in the library and reopens.
+   - **Memory:** the app's memory in Task Manager, noted.
+   - **Record:** the SHA, the installer type and the results go in the Sprint 40 PR record. The owner tags exactly that SHA. If anything merges to `main` after the check, or a fix is needed, the check runs again on the new SHA before the tag (Kira's review of #117).
 3. **Memory note:** release notes state measured figures rather than a promise (recommended): the Stockfish 19 engine uses about 116 to 141 MB on its own (Node.js, CHK-03 of Sprint 37), more than Stockfish 10's 94 to 102 MB. The v1.0.0 notes' "< 150 MB" figure is not repeated.
 4. **Levels note:** release notes say Levels 1 to 3 were retuned to play about as before and that Level 1 sometimes plays a random move (recommended), so a player who notices it knows it is on purpose.
 
@@ -40,7 +44,7 @@ Each lists the recommended answer first. Sprint 40 takes the recommendation unle
 4. `README.md` status names v1.4.0 and lists the three features.
 5. Sprints 37 to 39 closed out: their PR records tick CI green, the reviews and the merges; CHK-05 of Sprint 37 points to CHK-40-01.
 6. The reference screenshots need no update: the screenshot tests hide the version badge, and the About dialog is not among the screens.
-7. **Stop before the tag.** After the PR is green and merged, CHK-40-01 is the owner's. Only after it passes and the owner approves the public text does the owner push the annotated tag `v1.4.0` on `main`, which runs the release workflow. The installers stay unsigned, as before.
+7. **Stop before the tag.** After the PR is green and merged, CHK-40-01 is the owner's. Only after it passes and the owner approves the public text does the owner push the annotated tag `v1.4.0` on the commit CHK-40-01 recorded, which runs the release workflow. The installers stay unsigned, as before.
 
 ## Out of Scope
 
@@ -63,7 +67,7 @@ Each lists the recommended answer first. Sprint 40 takes the recommendation unle
 - [ ] The notes name the three features, the Levels 1 to 3 retune, the measured engine memory and the Stockfish licence, and claim nothing the sprints did not ship.
 - [ ] All gates green: format, lint, typecheck, `npm test`, Playwright E2E, screenshot tests, build, Windows Tauri compilation.
 - [ ] Kira's review on #69 and two own review rounds, logged in `task.md`.
-- [ ] CHK-40-01 passed by the owner before the tag.
+- [ ] CHK-40-01 passed by the owner before the tag, upgrade from v1.3.0 included, with the tested SHA and installer type recorded; the tag is on that SHA.
 
 ## Execution Prompt
 
