@@ -22,8 +22,15 @@ on:
 permissions:
   contents: read
 
+# One run at a time per branch. Every label added to a pull request starts
+# this workflow, and concurrency applies before the jobs' `if`, so a run for
+# any other label gets a group of its own and never cancels a run in progress.
 concurrency:
-  group: visual-baselines-${{ github.event.pull_request.number || inputs.branch }}
+  group: >-
+    ${{ (github.event_name == 'workflow_dispatch' ||
+         github.event.label.name == 'update-visual-baselines') &&
+        format('visual-baselines-{0}', inputs.branch || github.head_ref) ||
+        format('visual-baselines-other-{0}', github.run_id) }}
   cancel-in-progress: true
 
 jobs:

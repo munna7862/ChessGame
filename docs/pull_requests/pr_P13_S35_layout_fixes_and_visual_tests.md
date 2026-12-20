@@ -61,7 +61,7 @@ Fixes the layout bugs found by watching Computer vs Computer games and measuring
 
 ## Security & Desktop Safety
 
-No capability, CSP, Tauri or dependency change; the app's behaviour changes only in the layout and the points above. Workflow review (SEC-1335): actions stay on the same major versions as before and the container image is pinned to `v1.62.1-noble`. CI keeps `permissions: contents: read`. In `visual-baselines.yml` only the commit job has `contents: write`; it runs none of the branch's code, checks that the branch has not moved since the images were taken, accepts only PNG files, and refuses `main`. Labels on pull requests from forks are ignored, and branch names reach the shell only through environment variables.
+No capability, CSP, Tauri or dependency change; the app's behaviour changes only in the layout and the points above. Workflow review (SEC-1335): actions stay on the same major versions as before and the container image is pinned to `v1.62.1-noble`. CI keeps `permissions: contents: read`. In `visual-baselines.yml` only the commit job has `contents: write`; it runs none of the branch's code, checks that the branch has not moved since the images were taken, accepts only PNG files, and refuses `main`. Labels on pull requests from forks are ignored, and branch names reach the shell only through environment variables. Independent review: runs started by any other label shared the image runs' concurrency group and could cancel them; fixed so that each branch's image runs have their own group and other labels never cancel them.
 
 ## Definition of Done
 

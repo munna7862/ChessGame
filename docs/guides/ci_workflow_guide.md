@@ -68,7 +68,7 @@ graph TD
   1. `actions/checkout@v4` & `actions/setup-node@v4` (cached), then `npm ci`.
   2. `npm run test:visual`: compares 15 screens with the reference images in `tests/e2e/visual/__screenshots__/`.
   3. **Failure Diagnostic Upload:** on failure, uploads `playwright-report/visual/` and `test-results/visual/` (expected, actual and difference images) as `visual-differences` for 7 days.
-- **Reference images:** the separate workflow `visual-baselines.yml` (**Update Visual Baselines**) retakes them, from the Actions tab on a branch or when a pull request from this repository gets the label `update-visual-baselines`. Its first job takes the screenshots with read-only access; its second job, the only one that can write, runs none of the branch's code, checks that the branch has not moved, commits only PNG files and refuses `main`. See the [E2E testing guide](e2e_testing_guide.md#62-screenshot-comparison-tests).
+- **Reference images:** the separate workflow `visual-baselines.yml` (**Update Visual Baselines**) retakes them, from the Actions tab on a branch or when a pull request from this repository gets the label `update-visual-baselines`. Its first job takes the screenshots with read-only access; its second job, the only one that can write, runs none of the branch's code, checks that the branch has not moved, commits only PNG files and refuses `main`. One run at a time per branch; a run started by any other label is skipped and never cancels one in progress. See the [E2E testing guide](e2e_testing_guide.md#62-screenshot-comparison-tests).
 
 ### 2.4 Job 4: `desktop-windows-build`
 
