@@ -7,6 +7,7 @@ import {
   buildDifficultySearchOptions,
   calculateEngineSearchTimeBudget,
   type EngineDifficultyPreset,
+  randomMovesNote,
 } from "../difficulty";
 
 describe("Engine Difficulty and Thinking Policy (TC-DIFF-01 to TC-DIFF-05, TC-DIFF-08, TC-DIFF-10)", () => {
@@ -116,7 +117,7 @@ describe("Engine Difficulty and Thinking Policy (TC-DIFF-01 to TC-DIFF-05, TC-DI
     // Invalid level defaults safely
     const optionsInvalid = buildDifficultySearchOptions(999, fen);
     expect(optionsInvalid.depth).toBe(5);
-    expect(optionsInvalid.skillLevel).toBe(6);
+    expect(optionsInvalid.skillLevel).toBe(2);
     expect(optionsInvalid.movetimeMs).toBe(800);
   });
 
@@ -188,5 +189,25 @@ describe("Engine Difficulty and Thinking Policy (TC-DIFF-01 to TC-DIFF-05, TC-DI
         isTimedGame: true,
       })
     ).toBe(800);
+  });
+});
+
+describe("Levels 1 to 3 on Stockfish 19 (P13-S37, CHK-04)", () => {
+  it("are retuned to play like the v1.1.0 levels", () => {
+    const [l1, l2, l3] = [1, 2, 3].map(getEngineDifficultyConfig);
+    expect([l1!.skillLevel, l1!.randomMoveRate, l1!.movetimeMs]).toEqual([
+      0, 0.06, 300,
+    ]);
+    expect([l2!.skillLevel, l2!.randomMoveRate, l2!.movetimeMs]).toEqual([
+      0, 0, 500,
+    ]);
+    expect([l3!.skillLevel, l3!.randomMoveRate, l3!.movetimeMs]).toEqual([
+      2, 0, 800,
+    ]);
+  });
+
+  it("names the random moves in the level's stats", () => {
+    expect(randomMovesNote(0.06)).toBe(" · 6% random moves");
+    expect(randomMovesNote(0)).toBe("");
   });
 });

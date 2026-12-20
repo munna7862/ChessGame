@@ -39,6 +39,13 @@ export interface EngineDifficultyPreset {
   readonly skillLevel: number; // Stockfish Skill Level: 0..20
   readonly depth: number; // Search depth bound: 1..22
   readonly movetimeMs: number; // Search time bound: 300..5000ms
+  /**
+   * Chance, from 0 to 1, that the computer plays a random legal move in
+   * place of Stockfish's. Stockfish 19 at Skill Level 0 is still far
+   * stronger than Stockfish 10 was, so the lowest levels mix in a few
+   * random moves to stay beatable for a beginner (P13-S37, CHK-04).
+   */
+  readonly randomMoveRate: number;
 }
 
 /**
@@ -59,24 +66,27 @@ export const DIFFICULTY_PRESETS: readonly EngineDifficultyPreset[] = [
     skillLevel: 0,
     depth: 1,
     movetimeMs: 300,
+    randomMoveRate: 0.06,
   }),
   Object.freeze({
     level: 2,
     id: "casual",
     label: "Casual",
     description: "Overlooks subtle threats and multi-ply combinations",
-    skillLevel: 3,
+    skillLevel: 0,
     depth: 3,
     movetimeMs: 500,
+    randomMoveRate: 0,
   }),
   Object.freeze({
     level: 3,
     id: "intermediate",
     label: "Intermediate",
     description: "Solid basic tactics and piece coordination",
-    skillLevel: 6,
+    skillLevel: 2,
     depth: 5,
     movetimeMs: 800,
+    randomMoveRate: 0,
   }),
   Object.freeze({
     level: 4,
@@ -86,6 +96,7 @@ export const DIFFICULTY_PRESETS: readonly EngineDifficultyPreset[] = [
     skillLevel: 9,
     depth: 8,
     movetimeMs: 1200,
+    randomMoveRate: 0,
   }),
   Object.freeze({
     level: 5,
@@ -95,6 +106,7 @@ export const DIFFICULTY_PRESETS: readonly EngineDifficultyPreset[] = [
     skillLevel: 12,
     depth: 11,
     movetimeMs: 1800,
+    randomMoveRate: 0,
   }),
   Object.freeze({
     level: 6,
@@ -104,6 +116,7 @@ export const DIFFICULTY_PRESETS: readonly EngineDifficultyPreset[] = [
     skillLevel: 15,
     depth: 14,
     movetimeMs: 2500,
+    randomMoveRate: 0,
   }),
   Object.freeze({
     level: 7,
@@ -113,6 +126,7 @@ export const DIFFICULTY_PRESETS: readonly EngineDifficultyPreset[] = [
     skillLevel: 18,
     depth: 18,
     movetimeMs: 3500,
+    randomMoveRate: 0,
   }),
   Object.freeze({
     level: 8,
@@ -122,8 +136,18 @@ export const DIFFICULTY_PRESETS: readonly EngineDifficultyPreset[] = [
     skillLevel: 20,
     depth: 22,
     movetimeMs: 5000,
+    randomMoveRate: 0,
   }),
 ];
+
+/**
+ * " · 6% random moves" for a level that mixes in random moves, "" otherwise.
+ */
+export function randomMovesNote(randomMoveRate: number): string {
+  return randomMoveRate > 0
+    ? ` · ${Math.round(randomMoveRate * 100)}% random moves`
+    : "";
+}
 
 /**
  * Pure deterministic mapping function from difficulty level (1..8) to its preset configuration.

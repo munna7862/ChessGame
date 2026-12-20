@@ -2,6 +2,7 @@ import React from "react";
 import {
   DIFFICULTY_PRESETS,
   getEngineDifficultyConfig,
+  randomMovesNote,
   type EngineDifficultyLevel,
 } from "../../engine/difficulty";
 import { useEngineStrength } from "../../engine/useEngineStrength";
@@ -60,6 +61,7 @@ export const EngineSettingsSection: React.FC = () => {
               >
                 Skill {currentPreset.skillLevel}/20 · Depth{" "}
                 {currentPreset.depth}
+                {randomMovesNote(currentPreset.randomMoveRate)}
               </span>
             </div>
 

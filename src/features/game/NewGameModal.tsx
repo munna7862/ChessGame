@@ -17,6 +17,7 @@ import {
   ENGINE_ELO_MIN,
   clampUiElo,
   getEngineDifficultyConfig,
+  randomMovesNote,
   useEngineStrength,
   type EngineDifficultyLevel,
 } from "../engine";
@@ -143,7 +144,7 @@ const SideDifficultySelect: React.FC<SideDifficultySelectProps> = ({
             data-testid={`${side}-difficulty-stats`}
           >
             Skill {preset.skillLevel}/20 · Depth {preset.depth} · Max{" "}
-            {preset.movetimeMs}ms
+            {preset.movetimeMs}ms{randomMovesNote(preset.randomMoveRate)}
           </span>
         )}
       </EngineStrengthControls>
@@ -608,6 +609,7 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
                       >
                         Skill {preset.skillLevel}/20 · Depth {preset.depth} ·
                         Max {preset.movetimeMs}ms
+                        {randomMovesNote(preset.randomMoveRate)}
                       </span>
                     </div>
                     <p
