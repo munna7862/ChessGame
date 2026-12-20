@@ -65,6 +65,16 @@
 .engine-strength__number {
   flex: 0 0 5.25rem;
   width: 5.25rem;
+  font-variant-numeric: tabular-nums;
+  /* No spin buttons: they took the room of the digits in a half column. */
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.engine-strength__number::-webkit-inner-spin-button,
+.engine-strength__number::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 .engine-strength__picks {
@@ -105,6 +115,8 @@
 }
 
 .engine-strength--compact .engine-strength__number {
-  flex-basis: 4.75rem;
-  width: 4.75rem;
+  flex-basis: 4.5rem;
+  width: 4.5rem;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
 }
