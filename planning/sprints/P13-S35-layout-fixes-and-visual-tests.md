@@ -46,6 +46,7 @@ No console error or page error occurred in any run.
 5. **Engine names are shown with their colour twice.** The default names already say the colour, and the result and resume dialogs add it again: "Stockfish (White) (White) vs Stockfish (Black) (Black)". The resume dialog cuts the line off ("Stockfish (Bl…").
 6. **The resume dialog counts plies as moves.** It says "21 moves played" for 21 plies, which is 11 moves (`GameRecoveryModal.tsx:69, 154`). This is an existing bug in every mode.
 7. **The result dialog says "1 plies (1 move)"** (`GameResultModal.tsx:162`). This is an existing bug, logged earlier as a nit.
+8. **Found during implementation: a player panel can grow taller and overflow sideways.** The layout guard `TC-P13S35-E2E-02` found it at 1366×768 in a two-player game with a long name ("Duke Karl and Count Isouard"), captured pieces, Check and the untimed clock. The panel had no room for all of them, so Black's captured pieces wrapped into a column five pieces high, the panel grew from 63 to 102 px, the page became 22 px taller than the window, and the clock was pushed out of the panel. Fixed in scope 10.
 
 ## Checked and Working
 
@@ -88,6 +89,19 @@ No console error or page error occurred in any run.
    - **Reference images:** a manual workflow (`workflow_dispatch`) takes new images on a chosen branch and commits them there, never to `main`, so an intended UI change is a reviewed commit.
    - **Protected files:** this needs changes to protected files (`playwright.config.ts`, `package.json` scripts, `.github/workflows/ci.yml` and a new workflow file) and the owner's approval (decision 3).
 
+10. **Player panels stay one line high (defect 8).** The panel is a two-column grid. The left column grows to the full name first, from a minimum that fits the avatar, a short name and the player badge. The right column starts at its minimum, where the captured pieces wrap onto two rows, which fit in the clock's height, and takes the space left. So a long name shortens only once the pieces have wrapped, and the pieces never wrap into a column. In check, the Check badge stands in for the Turn badge, and "Untimed" takes less room than a running clock.
+
+## As Built (2026-12-20)
+
+Scopes 1 to 10 were built as described, with these differences from the plan:
+
+- **Screenshot tests have their own config.** Scope 9 planned a `visual` project in `playwright.config.ts`. It is a separate file, `playwright.visual.config.ts`, so `npm run test:e2e` and `npx playwright test` stay as they were and never run Linux-only image comparisons on a Windows machine. `tsconfig.node.json` includes the new file so that it is type-checked.
+- **The tests live in `tests/e2e/visual/`** (`app.visual.ts`, with the reference images in `__screenshots__/`), where the existing E2E type check covers them; the default E2E project only runs `*.spec.ts` files.
+- **15 screens.** At 1200×800: start position, resume dialog, paused Computer vs Computer game, result dialog after checkmate, New Game in each mode, Settings, Puzzles, Endgame Training and the Daylight Paper theme. Also the start position at 800×600 (whole page) and 1920×1080, New Game at 800×600 and the paused engine game at 1920×1080.
+- **Repeatable screens.** The date is fixed with Playwright's clock (20 December 2026, so the Daily Puzzle and saved-game times are the same on every run), the time zone is UTC and the locale en-US. The version badge and toasts are hidden with a screenshot stylesheet rather than masked. Dialogs are clicked only after their opening animation has finished: clicking during it sometimes left the New Game dialog's body scrolled by 25 to 49 px in the screenshots.
+- **Tolerance.** A pixel counts as different above a colour distance of 0.1, and at most 100 pixels may differ. Locally, an unchanged run matched 45 of 45 times under load, a 1 px change of the player panel's padding changed 27,261 pixels, and an opaque change of its border colour changed 1,175. A one-letter change in a small label changes too few pixels to count; text is covered by the component tests.
+- **Taking the reference images.** `workflow_dispatch` only works once a workflow is on the default branch, so `visual-baselines.yml` also runs when a pull request from this repository gets the label `update-visual-baselines`. Its first job takes the images in the container with read-only access and uploads them. Its second job, the only one with `contents: write`, runs none of the branch's code: it checks that the branch has not moved, accepts only PNG files and commits them, never to `main`. A commit pushed by the workflow does not start CI, so CI runs again with the next push.
+
 ## Out of Scope
 
 - Windows-rendered screenshots. Windows CI runs the Tauri build only. Rendering there would need the desktop app driven by WebDriver, which is a separate piece of work.
@@ -108,6 +122,7 @@ No console error or page error occurred in any run.
   - Tests: `tests/visual/*.visual.ts` and reference images in `tests/visual/__screenshots__/`.
   - Protected files: `playwright.config.ts` (a `visual` project and its screenshot settings), `package.json` (`test:visual` and `test:visual:update`), `.github/workflows/ci.yml` (the visual job) and `.github/workflows/visual-baselines.yml` (the manual workflow).
 - Docs: this plan, `docs/testing/test_cases_catalog_P13_S35.md`, `task.md` and the PR record.
+- As built (see above): `playwright.visual.config.ts` instead of a project in `playwright.config.ts`, `tsconfig.node.json`, `tests/e2e/visual/`, `src/features/game/PlayerPanel.tsx` and `PlayerPanel.css`, `src/features/game/CapturedPiecesView.tsx`, `src/features/game/scrollRowIntoContainer.ts`, `src/features/game/playerLabels.ts`, and the guides `docs/guides/e2e_testing_guide.md` and `docs/guides/ci_workflow_guide.md`.
 
 ## Acceptance Criteria
 
@@ -126,6 +141,8 @@ No console error or page error occurred in any run.
 - Format, lint, typecheck, `npm test`, build and the full Playwright suite pass.
 
 ## Owner Decisions
+
+Approved by the owner on 2026-12-20 ("Approve and implement"): all three as recommended.
 
 1. **Stepping back during a Computer vs Computer game.** Recommended: it pauses the game, and Resume returns to the live position. Alternative: the board stays on the chosen move while the engines keep playing.
 2. **Screenshot tests (layer B).** Recommended: yes, in this sprint, after the fixes, so the reference images show the fixed layout. Alternative: only the layout guards (layer A) now, and screenshots later.
