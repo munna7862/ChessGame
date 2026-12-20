@@ -16,7 +16,7 @@ Branch: `claude/youthful-wright-27iijc`. Follows Sprint 35 (Layout Fixes and Vis
 - [x] **SDET-1373**: [SDET Architect] Local gates: format, lint, typecheck, `npm test`, build, release-notes extraction and Playwright.
 - [x] **PO-1337**: [Product Owner] `CHANGELOG.md` and `RELEASE_NOTES.md` cover everything merged since v1.2.0 (#110 and #111).
 - [x] **DO-1336**: [DevOps Engineer] Sprint 35 closed out: CI green on `1763c56`, merged as #111 (`423f891`); its PR record is ticked.
-- [/] **DO-1337**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S36_release_v1.3.0.md`; PR, CI green, owner merge; then the owner pushes tag `v1.3.0` once they approve the public release text.
+- [/] **DO-1337**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S36_release_v1.3.0.md`; PR, CI green, owner merge; then the owner pushes tag `v1.3.0` once they approve the public release text. PR #112 (https://github.com/munna7862/ChessGame/pull/112); claim: https://github.com/munna7862/ChessGame/issues/69#issuecomment-7884796790.
 
 ---
 
@@ -30,4 +30,4 @@ Branch: `claude/youthful-wright-27iijc`. Follows Sprint 35 (Layout Fixes and Vis
 
 - **Current Persona:** DevOps Engineer
 - **Handoff Target:** CI and owner merge, then the owner's approval of the release text and the `v1.3.0` tag
-- **Sprint Status:** **IN REVIEW** (local gates running; CI pending)
+- **Sprint Status:** **IN REVIEW** (all local gates green; CI pending)
