@@ -64,6 +64,12 @@
   line-height: 1.6;
 }
 
+.about-modal__credit {
+  margin: 0;
+  color: var(--text-muted, #64748b);
+  font-size: 0.8rem;
+}
+
 .about-modal__body .metrics-grid {
   margin-bottom: 0;
 }

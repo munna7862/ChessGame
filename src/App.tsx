@@ -100,8 +100,20 @@ import {
   loadSolvedDrills,
   markDrillSolved,
   nextDrill,
+  PuzzleBar,
+  PuzzlesModal,
+  usePuzzleRunner,
   type EndgameDrill,
 } from "./features/training";
+import {
+  ANY_PRACTICE_FILTER,
+  loadPuzzles,
+  pickPracticePuzzle,
+  solverColor,
+  type PracticeFilter,
+  type Puzzle,
+} from "./domain/puzzles";
+import type { PgnDrawings } from "./domain/chess/pgnCommentCommands";
 import { soundService } from "./services/sound";
 import type { SettingsService } from "./domain/persistence/settings";
 import "./App.css";
@@ -112,6 +124,13 @@ export interface AppProps {
   readonly settingsService?: SettingsService | undefined;
   /** The endgame drills offered; tests pass short ones. */
   readonly endgameDrills?: readonly EndgameDrill[] | undefined;
+  /**
+   * The puzzles offered; tests pass short ones. Without them the bundled set
+   * is loaded when the Puzzles dialog first opens.
+   */
+  readonly puzzles?: readonly Puzzle[] | undefined;
+  /** Picks among practice puzzles; tests pass a fixed source. */
+  readonly puzzleRandom?: (() => number) | undefined;
   /** The game session; tests pass one to act on the game directly. */
   readonly sessionController?: GameSessionController | undefined;
 }
@@ -120,6 +139,8 @@ interface AppContentProps {
   readonly timeProvider?: TimeProvider | undefined;
   readonly activePersistenceService: PersistenceService;
   readonly endgameDrills: readonly EndgameDrill[];
+  readonly puzzles?: readonly Puzzle[] | undefined;
+  readonly puzzleRandom: () => number;
   readonly sessionController?: GameSessionController | undefined;
 }
 
@@ -133,6 +154,8 @@ const AppContent: React.FC<AppContentProps> = ({
   timeProvider,
   activePersistenceService,
   endgameDrills,
+  puzzles: injectedPuzzles,
+  puzzleRandom,
   sessionController: externalSessionController,
 }) => {
   const { settings, setReducedMotion } = useSettings();
@@ -176,6 +199,14 @@ const AppContent: React.FC<AppContentProps> = ({
     useState<boolean>(false);
   const [solvedDrillIds, setSolvedDrillIds] = useState<readonly string[]>([]);
   const [drillRun, setDrillRun] = useState<DrillRun | null>(null);
+  const [isPuzzlesOpen, setIsPuzzlesOpen] = useState<boolean>(false);
+  const [puzzleList, setPuzzleList] = useState<readonly Puzzle[] | null>(
+    injectedPuzzles ?? null
+  );
+  const [puzzleLoadFailed, setPuzzleLoadFailed] = useState<boolean>(false);
+  const [puzzleFilter, setPuzzleFilter] =
+    useState<PracticeFilter>(ANY_PRACTICE_FILTER);
+  const [puzzleToday, setPuzzleToday] = useState<Date>(() => new Date());
   const [hasDismissedResultModal, setHasDismissedResultModal] =
     useState<boolean>(false);
   const { prefersReducedMotion, toggleReducedMotion } = useReducedMotion();
@@ -264,6 +295,24 @@ const AppContent: React.FC<AppContentProps> = ({
     !sessionState.isGameOver &&
     drillStatus === "achieved";
 
+  // Puzzle: it runs while the game it started is on the board. The app plays
+  // the other side's moves; during it engine help, game review, exploring,
+  // Undo, draw offers, Resign and the result dialog are off.
+  const announceFromPuzzle = useCallback(
+    (text: string) => setAnnouncementRef.current(text),
+    []
+  );
+  const puzzleRunner = usePuzzleRunner({
+    sessionController,
+    sessionId: sessionState.id,
+    persistenceService: activePersistenceService,
+    announce: announceFromPuzzle,
+  });
+  const activePuzzle = puzzleRunner.active;
+  const puzzleRun = activePuzzle?.run ?? null;
+  const isPuzzleActive = activePuzzle !== null;
+  const endPuzzle = puzzleRunner.end;
+
   // Against the computer the user resigns, whichever side is to move; with
   // two players at the board the side to move resigns.
   const resigningSide: Color =
@@ -318,8 +367,15 @@ const AppContent: React.FC<AppContentProps> = ({
     }
   }, [solvedDrillId, activePersistenceService]);
 
+  // During a puzzle the board takes a move only when the user is to find
+  // one: not while the app is about to move or take a move back, nor after
+  // the line has ended.
   const isInputDisabled =
-    sessionState.isGameOver || isEngineThinking || isEngineTurn;
+    sessionState.isGameOver ||
+    isEngineThinking ||
+    isEngineTurn ||
+    (puzzleRun !== null && puzzleRun.phase !== "user");
+  const handlePuzzleUserMove = puzzleRunner.handleUserMove;
 
   const handleMoveExecuted = useCallback(
     (move: Move) => {
@@ -343,8 +399,9 @@ const AppContent: React.FC<AppContentProps> = ({
       } else {
         soundService.play("move");
       }
+      handlePuzzleUserMove(move);
     },
-    [chessGame]
+    [chessGame, handlePuzzleUserMove]
   );
 
   const {
@@ -485,6 +542,7 @@ const AppContent: React.FC<AppContentProps> = ({
       resetLastMove();
       setIsDrawOfferModalOpen(false);
       setHasDismissedResultModal(false);
+      endPuzzle();
       setAnnouncement(
         `Previous game resumed: ${restoredSnapshot.players.w.name} vs ${restoredSnapshot.players.b.name}.`
       );
@@ -565,6 +623,7 @@ const AppContent: React.FC<AppContentProps> = ({
     sessionState.moveHistory.length > 0 &&
     !isEngineTurn &&
     !isEngineThinking &&
+    !isPuzzleActive &&
     (sessionState.isGameOver || sessionState.mode === "human_vs_human");
   const gameAnalysis = useGameAnalysis({
     moveHistory: sessionState.moveHistory,
@@ -600,7 +659,9 @@ const AppContent: React.FC<AppContentProps> = ({
       ? reviewSnapshot.position.fen
       : sessionState.position.fen,
     enabled:
-      (settings.showEvalBar || settings.engineLines > 0) && !isDrillInProgress,
+      (settings.showEvalBar || settings.engineLines > 0) &&
+      !isDrillInProgress &&
+      !isPuzzleActive,
     paused:
       isEngineTurn || isEngineThinking || gameAnalysis.status === "running",
     multiPv: Math.max(1, settings.engineLines),
@@ -679,7 +740,10 @@ const AppContent: React.FC<AppContentProps> = ({
   // "Try a move": moves played on the board while reviewing go into the
   // game's move tree as side lines. The live game is not touched.
   const canExplore =
-    reviewSnapshot !== null && !isEngineThinking && !isEngineTurn;
+    reviewSnapshot !== null &&
+    !isEngineThinking &&
+    !isEngineTurn &&
+    !isPuzzleActive;
   const isExploring = canExplore && exploreKey === historyKey;
   const exploreFen = reviewSnapshot?.position.fen ?? sessionState.position.fen;
   const exploreGame = useMemo(
@@ -803,6 +867,18 @@ const AppContent: React.FC<AppContentProps> = ({
       ? drawings
       : null;
   }, [isExploring, activeSideLine, pgnAnnotations, reviewPlyIndex, moveCount]);
+
+  // A puzzle hint highlights the square of the piece to move, on the live
+  // position only.
+  const hintSquare =
+    reviewSnapshot === null ? (puzzleRun?.hintSquare ?? null) : null;
+  const puzzleHintDrawings = useMemo<PgnDrawings | null>(
+    () =>
+      hintSquare !== null
+        ? { arrows: [], highlights: [{ square: hintSquare, color: "green" }] }
+        : null,
+    [hintSquare]
+  );
 
   // The move whose comment is being edited.
   const [commentEdit, setCommentEdit] = useState<{
@@ -996,9 +1072,13 @@ const AppContent: React.FC<AppContentProps> = ({
   }, [activeSideLine, sessionController, setAnnouncement]);
 
   const position = sessionState.position;
-  const isResultModalOpen = sessionState.isGameOver && !hasDismissedResultModal;
-  const showEvalBar = settings.showEvalBar && !isDrillInProgress;
-  const showEngineLines = settings.engineLines > 0 && !isDrillInProgress;
+  // A puzzle gives its result in the puzzle bar.
+  const isResultModalOpen =
+    sessionState.isGameOver && !hasDismissedResultModal && !isPuzzleActive;
+  const showEvalBar =
+    settings.showEvalBar && !isDrillInProgress && !isPuzzleActive;
+  const showEngineLines =
+    settings.engineLines > 0 && !isDrillInProgress && !isPuzzleActive;
 
   const toggleOrientation = () => {
     const next: BoardOrientation = orientation === "w" ? "b" : "w";
@@ -1057,6 +1137,7 @@ const AppContent: React.FC<AppContentProps> = ({
 
   const handleStartNewGame = (resolved: ResolvedNewGameSession) => {
     setDrillRun(null);
+    endPuzzle();
     startNewSession(resolved);
     setAnnouncement(
       `New game started: ${resolved.config.players?.w.name ?? "White"} vs ${
@@ -1070,6 +1151,7 @@ const AppContent: React.FC<AppContentProps> = ({
    * the user on the drill's side, the engine at full strength, untimed.
    */
   const startDrill = (drill: EndgameDrill) => {
+    endPuzzle();
     startNewSession(
       resolveNewGameSession({
         mode: "human_vs_engine",
@@ -1114,13 +1196,85 @@ const AppContent: React.FC<AppContentProps> = ({
     ? nextDrill(endgameDrills, activeDrill)
     : undefined;
 
+  /**
+   * Starts a puzzle as a new untimed game between two people from its FEN,
+   * with the board facing the side that solves. The app then plays the other
+   * side's first move.
+   */
+  const startPuzzle = (puzzle: Puzzle, isDaily: boolean) => {
+    const solver = solverColor(puzzle);
+    setDrillRun(null);
+    startNewSession(
+      resolveNewGameSession({
+        mode: "human_vs_human",
+        player1Name: "You",
+        player2Name: "Puzzle",
+        player1Color: solver,
+        initialFen: puzzle.fen,
+        timeControl: DRILL_TIME_CONTROL,
+      })
+    );
+    puzzleRunner.begin(puzzle, sessionController.getState().id, isDaily);
+    setIsPuzzlesOpen(false);
+    setIsRestartModalOpen(false);
+    setIsResignModalOpen(false);
+    setAnnouncement(
+      `Puzzle ${puzzle.id} started. You play ${
+        solver === "w" ? "White" : "Black"
+      }: find the best move after the other side's move.`
+    );
+  };
+
+  const handleOpenPuzzles = () => {
+    puzzleRunner.reloadProgress();
+    setPuzzleToday(new Date());
+    setIsPuzzlesOpen(true);
+    if (puzzleList === null) {
+      setPuzzleLoadFailed(false);
+      loadPuzzles()
+        .then((loaded) => setPuzzleList(loaded))
+        .catch(() => setPuzzleLoadFailed(true));
+    }
+  };
+
+  // Stable, so the dialog's focus trap is set up once per opening.
+  const closePuzzles = useCallback(() => setIsPuzzlesOpen(false), []);
+
+  const startPracticePuzzle = (avoidId?: string) => {
+    const puzzle =
+      puzzleList !== null
+        ? pickPracticePuzzle(
+            puzzleList,
+            puzzleFilter,
+            puzzleRunner.progress,
+            puzzleRandom,
+            avoidId
+          )
+        : null;
+    if (puzzle === null) {
+      setAnnouncement("No puzzle matches the chosen difficulty and theme.");
+      handleOpenPuzzles();
+      return;
+    }
+    startPuzzle(puzzle, false);
+  };
+
+  const handleExitPuzzle = () => {
+    // A puzzle that ended the game keeps its result in the bar it leaves:
+    // the result dialog does not open for it.
+    if (sessionState.isGameOver) setHasDismissedResultModal(true);
+    endPuzzle();
+    setAnnouncement("Puzzle ended. The position stays as an ordinary game.");
+  };
+
   const handleLoadFen = useCallback(
     (fen: string) => {
       void cancelThinking();
       const res = loadFen(fen);
       if (res.success) {
-        // A loaded position keeps the session: it ends any drill.
+        // A loaded position keeps the session: it ends any drill or puzzle.
         setDrillRun(null);
+        endPuzzle();
         // The search was cancelled; a position loaded as it was is still a
         // new turn for an engine to move.
         restartTurn();
@@ -1141,6 +1295,7 @@ const AppContent: React.FC<AppContentProps> = ({
       cancelThinking,
       restartTurn,
       loadFen,
+      endPuzzle,
       handlePromotionCancel,
       clearSelection,
       resetLastMove,
@@ -1173,10 +1328,12 @@ const AppContent: React.FC<AppContentProps> = ({
   );
 
   const handleUndo = () => {
+    // No Undo during a puzzle, from the button or its keyboard shortcut.
     if (
       sessionState.moveHistory.length === 0 ||
       sessionState.isGameOver ||
-      isEngineVsEngine
+      isEngineVsEngine ||
+      isPuzzleActive
     ) {
       return;
     }
@@ -1215,6 +1372,11 @@ const AppContent: React.FC<AppContentProps> = ({
   };
 
   const handleConfirmRestart = () => {
+    if (activePuzzle) {
+      // Restart plays the same puzzle again, as a replay.
+      startPuzzle(activePuzzle.run.puzzle, activePuzzle.isDaily);
+      return;
+    }
     if (activeDrill) {
       // Restart, Try again and Rematch start the drill again from its
       // position, not from the standard start.
@@ -1240,7 +1402,7 @@ const AppContent: React.FC<AppContentProps> = ({
   };
 
   const handleConfirmResign = () => {
-    if (sessionState.isGameOver) return;
+    if (sessionState.isGameOver || isPuzzleActive) return;
     void cancelThinking();
     const resigningColor = resigningSide;
     const res = resign(resigningColor);
@@ -1264,7 +1426,12 @@ const AppContent: React.FC<AppContentProps> = ({
   };
 
   const handleOfferDraw = () => {
-    if (sessionState.isGameOver || isEngineVsEngine || isDrillInProgress) {
+    if (
+      sessionState.isGameOver ||
+      isEngineVsEngine ||
+      isDrillInProgress ||
+      isPuzzleActive
+    ) {
       return;
     }
     setIsDrawOfferModalOpen(true);
@@ -1272,7 +1439,7 @@ const AppContent: React.FC<AppContentProps> = ({
 
   const handleAcceptDraw = () => {
     // No draw by agreement with yourself during a drill.
-    if (sessionState.isGameOver || isDrillInProgress) return;
+    if (sessionState.isGameOver || isDrillInProgress || isPuzzleActive) return;
     const res = agreeDraw();
     if (res.success) {
       soundService.play("draw");
@@ -1299,6 +1466,7 @@ const AppContent: React.FC<AppContentProps> = ({
       const res = importPgnGame(pgn, options);
       if (res.success) {
         setDrillRun(null);
+        endPuzzle();
         handlePromotionCancel();
         clearSelection(false);
         resetLastMove();
@@ -1320,6 +1488,7 @@ const AppContent: React.FC<AppContentProps> = ({
       showToast,
       cancelThinking,
       importPgnGame,
+      endPuzzle,
       handlePromotionCancel,
       clearSelection,
       resetLastMove,
@@ -1397,7 +1566,8 @@ const AppContent: React.FC<AppContentProps> = ({
     isShortcutsModalOpen ||
     isAboutModalOpen ||
     isTrainerOpen ||
-    isEndgameTrainerOpen;
+    isEndgameTrainerOpen ||
+    isPuzzlesOpen;
 
   const hasCriticalStatus =
     (gameStatus.isCheck &&
@@ -1463,6 +1633,20 @@ const AppContent: React.FC<AppContentProps> = ({
               userMoves={drillUserMoves}
               onTryAgain={() => startDrill(activeDrill)}
               onExit={handleExitDrill}
+            />
+          )}
+
+          {activePuzzle && (
+            <PuzzleBar
+              run={activePuzzle.run}
+              title={activePuzzle.isDaily ? "Daily puzzle" : "Puzzle"}
+              solverName={
+                solverColor(activePuzzle.run.puzzle) === "w" ? "White" : "Black"
+              }
+              onHint={puzzleRunner.hint}
+              onShowSolution={puzzleRunner.revealSolution}
+              onNext={() => startPracticePuzzle(activePuzzle.run.puzzle.id)}
+              onExit={handleExitPuzzle}
             />
           )}
 
@@ -1712,7 +1896,10 @@ const AppContent: React.FC<AppContentProps> = ({
             )}
             <Board
               id="main-chessboard"
-              moveDrawings={blindfold.hidden ? null : shownMoveDrawings}
+              moveDrawings={
+                puzzleHintDrawings ??
+                (blindfold.hidden ? null : shownMoveDrawings)
+              }
               className={blindfold.hidden ? "board--blindfold" : undefined}
               orientation={orientation}
               position={reviewSnapshot ? reviewSnapshot.position : position}
@@ -1852,12 +2039,17 @@ const AppContent: React.FC<AppContentProps> = ({
               toggleReducedMotion();
               setReducedMotion(nextMotion);
             }}
-            onViewResult={() => setHasDismissedResultModal(false)}
+            onViewResult={
+              isPuzzleActive
+                ? undefined
+                : () => setHasDismissedResultModal(false)
+            }
             blindfold={blindfold.enabled}
             onToggleBlindfold={blindfold.toggle}
             onOpenTraining={() => setIsTrainerOpen(true)}
             onOpenEndgameTraining={handleOpenEndgameTrainer}
-            hidePlayerActions={isEngineVsEngine}
+            onOpenPuzzles={handleOpenPuzzles}
+            hidePlayerActions={isEngineVsEngine || isPuzzleActive}
             hideDrawOffer={isDrillInProgress}
           />
 
@@ -2086,6 +2278,19 @@ const AppContent: React.FC<AppContentProps> = ({
           onStart={startDrill}
           onClose={closeEndgameTrainer}
         />
+
+        <PuzzlesModal
+          isOpen={isPuzzlesOpen}
+          puzzles={puzzleList}
+          loadFailed={puzzleLoadFailed}
+          progress={puzzleRunner.progress}
+          today={puzzleToday}
+          filter={puzzleFilter}
+          onFilterChange={setPuzzleFilter}
+          onStartDaily={(puzzle) => startPuzzle(puzzle, true)}
+          onStartPractice={() => startPracticePuzzle()}
+          onClose={closePuzzles}
+        />
       </main>
     </div>
   );
@@ -2105,6 +2310,8 @@ export const App: React.FC<AppProps> = ({
   persistenceService,
   settingsService,
   endgameDrills = ENDGAME_DRILLS,
+  puzzles,
+  puzzleRandom = Math.random,
   sessionController,
 }) => {
   const [defaultPersistenceService] = useState(() => new PersistenceService());
@@ -2121,6 +2328,8 @@ export const App: React.FC<AppProps> = ({
           timeProvider={timeProvider}
           activePersistenceService={activePersistenceService}
           endgameDrills={endgameDrills}
+          puzzles={puzzles}
+          puzzleRandom={puzzleRandom}
           sessionController={sessionController}
         />
       </SettingsProvider>

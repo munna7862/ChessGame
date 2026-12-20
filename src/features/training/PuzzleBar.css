@@ -1,0 +1,71 @@
+.puzzle-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--accent-primary, #38bdf8);
+  border-radius: 10px;
+  background: var(--state-active-bg, rgba(56, 189, 248, 0.14));
+  box-sizing: border-box;
+}
+
+.puzzle-bar--solved {
+  border-color: var(--color-success, #22c55e);
+}
+
+.puzzle-bar--failed {
+  border-color: var(--color-warning, #f59e0b);
+}
+
+.puzzle-bar__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.puzzle-bar__title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-secondary, #94a3b8);
+}
+
+.puzzle-bar__id {
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+
+.puzzle-bar__message {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary, #f8fafc);
+}
+
+.puzzle-bar__details {
+  font-size: 0.75rem;
+  color: var(--text-secondary, #94a3b8);
+}
+
+.puzzle-bar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.puzzle-bar__btn {
+  justify-content: center;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .puzzle-bar {
+    border: 2px solid CanvasText;
+  }
+}

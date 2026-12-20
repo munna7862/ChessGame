@@ -6,3 +6,7 @@ export * from "./endgameTrainer";
 export * from "./endgameProgress";
 export * from "./EndgameTrainerModal";
 export * from "./DrillGoalBar";
+export * from "./puzzleProgress";
+export * from "./PuzzlesModal";
+export * from "./PuzzleBar";
+export * from "./usePuzzleRunner";
