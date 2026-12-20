@@ -154,6 +154,27 @@ test.describe("Game library (P13-S39)", () => {
       }
       const m = await pageMetrics(page);
       expect(m.scrollWidth).toBeLessThanOrEqual(m.innerWidth);
+      // A row's Open, PGN and Delete stay in view inside the table, even
+      // where the other columns scroll sideways.
+      const actionsVisible = await page.evaluate(() => {
+        const wrap = document.querySelector(".library-modal__table-wrap");
+        const row = document.querySelector(
+          ".library-modal__table tbody .library-modal__actions-row"
+        );
+        if (!(wrap instanceof HTMLElement) || !(row instanceof HTMLElement)) {
+          return false;
+        }
+        const w = wrap.getBoundingClientRect();
+        const r = row.getBoundingClientRect();
+        return r.left >= w.left - 1 && r.right <= w.right + 1;
+      });
+      expect(actionsVisible).toBe(true);
+      if (size.width >= 1200) {
+        const dialogWidth = await page
+          .getByTestId("library-modal")
+          .evaluate((el) => el.getBoundingClientRect().width);
+        expect(dialogWidth).toBeGreaterThan(900);
+      }
       await page.getByTestId("btn-close-library").click();
 
       if (size.width === 800) {

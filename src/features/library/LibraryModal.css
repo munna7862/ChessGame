@@ -1,4 +1,5 @@
-.library-modal {
+/* Two classes, so the shared .modal-dialog width (480px) does not win. */
+.modal-dialog.library-modal {
   width: min(980px, calc(100vw - 32px));
   max-width: 980px;
   max-height: calc(100vh - 32px);
@@ -96,7 +97,20 @@
   text-overflow: ellipsis;
 }
 
-.library-modal__actions {
+.library-modal__table .library-modal__actions {
+  position: sticky;
+  right: 0;
+  max-width: none;
+  background: var(--surface-dialog, #1e293b);
+  box-shadow: -8px 0 8px -8px rgba(0, 0, 0, 0.5);
+}
+
+.library-modal__table th.library-modal__actions {
+  z-index: 2;
+  background: var(--surface-raised, #1e293b);
+}
+
+.library-modal__actions-row {
   display: flex;
   gap: 4px;
 }

@@ -367,7 +367,7 @@ const LibraryDialog: React.FC<Omit<LibraryModalProps, "isOpen">> = ({
                         <th scope="col">Moves</th>
                         <th scope="col">Opening</th>
                         <th scope="col">Mode</th>
-                        <th scope="col">
+                        <th scope="col" className="library-modal__actions">
                           <span className="sr-only">Actions</span>
                         </th>
                       </tr>
@@ -407,56 +407,58 @@ const LibraryDialog: React.FC<Omit<LibraryModalProps, "isOpen">> = ({
                           </td>
                           <td>{MODE_LABELS[entry.mode]}</td>
                           <td className="library-modal__actions">
-                            {pendingDelete === entry.id ? (
-                              <>
-                                <button
-                                  type="button"
-                                  className="btn-control btn-control--danger"
-                                  data-testid={`library-confirm-delete-${entry.id}`}
-                                  onClick={() => {
-                                    setPendingDelete(null);
-                                    onDelete(entry);
-                                  }}
-                                >
-                                  Delete
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn-control"
-                                  onClick={() => setPendingDelete(null)}
-                                >
-                                  Keep
-                                </button>
-                              </>
-                            ) : (
-                              <>
-                                <button
-                                  type="button"
-                                  className="btn-control btn-control--accent"
-                                  data-testid={`library-open-${entry.id}`}
-                                  onClick={() => onOpenGame(entry)}
-                                >
-                                  Open
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn-control"
-                                  data-testid={`library-export-${entry.id}`}
-                                  onClick={() => onExportGame(entry)}
-                                >
-                                  PGN
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn-control"
-                                  data-testid={`library-delete-${entry.id}`}
-                                  aria-label="Delete this game"
-                                  onClick={() => setPendingDelete(entry.id)}
-                                >
-                                  Delete
-                                </button>
-                              </>
-                            )}
+                            <div className="library-modal__actions-row">
+                              {pendingDelete === entry.id ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="btn-control btn-control--danger"
+                                    data-testid={`library-confirm-delete-${entry.id}`}
+                                    onClick={() => {
+                                      setPendingDelete(null);
+                                      onDelete(entry);
+                                    }}
+                                  >
+                                    Delete
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn-control"
+                                    onClick={() => setPendingDelete(null)}
+                                  >
+                                    Keep
+                                  </button>
+                                </>
+                              ) : (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="btn-control btn-control--accent"
+                                    data-testid={`library-open-${entry.id}`}
+                                    onClick={() => onOpenGame(entry)}
+                                  >
+                                    Open
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn-control"
+                                    data-testid={`library-export-${entry.id}`}
+                                    onClick={() => onExportGame(entry)}
+                                  >
+                                    PGN
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn-control"
+                                    data-testid={`library-delete-${entry.id}`}
+                                    aria-label="Delete this game"
+                                    onClick={() => setPendingDelete(entry.id)}
+                                  >
+                                    Delete
+                                  </button>
+                                </>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       ))}
