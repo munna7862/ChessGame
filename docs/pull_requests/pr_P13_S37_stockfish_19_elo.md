@@ -101,7 +101,7 @@ So Levels 1 to 3 are noticeably stronger than in v1.1.0. The plan keeps the leve
 | Format               | `npm run format:check`                          | Pass                                                                              |
 | Lint                 | `npm run lint`                                  | Pass, 0 warnings                                                                  |
 | Typecheck            | `npm run typecheck`, `tsc -p tsconfig.e2e.json` | Pass                                                                              |
-| Unit and integration | `npx vitest run`                                | 208 files, 1,561 tests passed                                                     |
+| Unit and integration | `npx vitest run`                                | 208 files, 1,562 tests passed                                                     |
 | Build                | `npm run build`                                 | Pass; `dist/vendor/stockfish/` holds the three files                              |
 | MIME types           | `vite` and `vite preview`                       | `.wasm` served as `application/wasm`, `.js` as `text/javascript`                  |
 | E2E and screenshots  | CI                                              | Run in CI: Playwright's browser could not be downloaded in the build environment. |

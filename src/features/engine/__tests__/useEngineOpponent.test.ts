@@ -15,6 +15,7 @@ import type {
 import { resolveNewGameSession } from "../../game/types";
 import { getEngineDifficultyConfig } from "../difficulty";
 import type { EngineWorkerRequest } from "../types";
+import { EngineSearchCancelledError } from "../types";
 
 describe("useEngineOpponent Hook (TC-HVC-01, TC-HVC-05, TC-HVC-10)", () => {
   let mockBridge: MockEngineWorkerBridge;
@@ -606,5 +607,61 @@ describe("useEngineOpponent with Elo opponents (TC-P13S37-13)", () => {
       expect(session.getState().turn).toBe("w");
     });
     expect(Date.now() - started).toBeLessThan(250);
+  });
+});
+
+describe("useEngineOpponent cancelThinking on a shared engine (P13-S37)", () => {
+  it("leaves another search running when the opponent is not searching", async () => {
+    const bridge = new MockEngineWorkerBridge({
+      autoRespondReady: true,
+      autoRespondBestMove: false,
+    });
+    const service = new EngineServiceImpl(bridge);
+    setSharedEngineService(service);
+    await service.init();
+
+    const session = createGameSession({
+      mode: "human_vs_engine",
+      players: {
+        w: { id: "p1", name: "Human", color: "w", type: "human" },
+        b: {
+          id: "p2",
+          name: "Stockfish",
+          color: "b",
+          type: "engine",
+          elo: 1600,
+        },
+      },
+    });
+    const { result } = renderHook(() =>
+      useEngineOpponent({
+        sessionController: session,
+        sessionState: session.getState(),
+        engineService: service,
+      })
+    );
+
+    // The evaluation bar's search, on the human's turn.
+    const evaluation = service
+      .searchBestMove({
+        fen: session.exportFen(),
+        movetimeMs: 700,
+        skillLevel: 20,
+      })
+      .then(() => null)
+      .catch((err: unknown) => err);
+    expect(service.state).toBe("thinking");
+
+    await act(async () => {
+      await result.current.cancelThinking();
+    });
+
+    expect(service.state).toBe("thinking");
+    expect(bridge.getRequests().some((r) => r.type === "STOP")).toBe(false);
+
+    await act(async () => {
+      await service.cancelSearch();
+    });
+    expect(await evaluation).toBeInstanceOf(EngineSearchCancelledError);
   });
 });

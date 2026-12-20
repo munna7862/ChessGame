@@ -146,9 +146,16 @@ export function useEngineOpponent({
     }
   }, [paused, engineService]);
 
+  // Stops the opponent's own search only. The engine is shared, so when the
+  // opponent is not searching, the running search belongs to the
+  // evaluation bar or engine lines, which must keep it (P13-S37: a New Game
+  // from the same position otherwise left the bar analysing forever).
   const cancelThinking = useCallback(async () => {
     if (isMountedRef.current) {
       setIsSearching(false);
+    }
+    if (searchInFlightRef.current === null) {
+      return;
     }
     await engineService.cancelSearch();
   }, [engineService]);
