@@ -20,7 +20,8 @@ Branch: `claude/youthful-wright-27iijc`. Follows Sprint 36 (release v1.3.0), mer
 - [x] **SM-1343**: [Scrum Master] Sprint 39 plan: game library, with the `localStorage` quota measured in Chromium.
 - [x] **SDET-1374**: [SDET Architect] Test catalogs `docs/testing/test_cases_catalog_P13_S37.md`, `_S38.md` and `_S39.md`.
 - [x] **SM-1344**: [Scrum Master] Two review passes over the three plans (owner's request): the first against the code, the second a fresh read for edge cases and conflicts between the plans. 19 findings, all fixed in the plans and catalogs; logged below.
-- [ ] **SM-1345**: [Scrum Master] Owner decisions in each plan.
+- [x] **SM-1345**: [Scrum Master] Owner decisions in each plan: on 2026-12-20 the owner asked for the review fixes and then Sprints 37 to 39 built in order, so each sprint takes its plan's recommended answer for all 13 decisions (listed in each sprint's PR). The owner can change any of them before that sprint merges.
+- [x] **SM-1346**: [Scrum Master] Review pass 3 (owner's request on 2026-12-20, after the plan PR was opened): checked against the Stockfish 19 source and engine, chess.js 1.4.0 and `main`; 6 findings, all fixed in the plans and catalogs; logged below.
 - [ ] **DO-1339**: [DevOps Engineer] Plan PR, CI green, owner review.
 
 ---
@@ -51,6 +52,17 @@ Branch: `claude/youthful-wright-27iijc`. Follows Sprint 36 (release v1.3.0), mer
 - [SDE] -> [SM]: NON-BLOCKING - S39: when the library is read, whether Reset settings touches it, imported games played to the end, what is left after a failed write, and puzzles, drills and paused Computer vs Computer games as "in progress". **Fixed:** each stated.
 - [SDET] -> [SM]: NON-BLOCKING - Layout across the plans: the New Game dialog with Elo on both sides of Computer vs Computer at 800×600, and four new switches in Settings › Gameplay (S38 and S39). **Fixed:** layout guards in S37 and S39.
 - [SDET] -> [SM]: NON-BLOCKING - S38's and S39's dock changes update every reference screenshot that shows the dock, not just one. **Fixed:** expected files and catalogs.
+
+**Review pass 3: Stockfish 19 source and engine, chess.js and `main` (2026-12-20)**
+
+- [CDA] -> [SM]: BLOCKING - S37 scope 11 set no depth limit for Elo opponents because "a depth limit would make it choose from a shallower search". Stockfish 19 picks its move once, when the iteration at depth `1 + int(level)` completes (`search.cpp`, `time_to_pick`), and plays that move however long it searches on, so every Elo move would have waited the full 2 s, even at 1350, and Computer vs Computer would ignore Fast. **Fixed:** depth limit `eloPickDepth(elo)` from Stockfish's own formula, 2 s as the cap; TC-P13S37-06 and CHK-01 use it.
+- [SDE] -> [SM]: NON-BLOCKING - `useEngineOpponent.ts:256` plays Level 3 for an engine player without `difficulty`, so a missed Elo path would pass by eye; `calculateEngineSearchTimeBudget` takes a level. **Fixed:** S37 scope 11 names both; TC-P13S37-13.
+- [CDA] -> [SM]: NON-BLOCKING - chess.js `isAttacked`/`attackers` count pinned pieces (bishop e2 pinned by a rook on e8: `isAttacked("b5","w")` true, `Bxb5` illegal), so S38's "attacks" sentence could be false. **Fixed:** "attacks", "safe" and "undefended" are defined by legal moves; TC-P13S38-01 has the pinned case.
+- [CDA] -> [SM]: NON-BLOCKING - S38's "Mate in N" did not say which side, and the gap sentence had no rule for mate scores. **Fixed:** the side is named, also when the side to move is being mated; no gap sentence with a mate score; TC-P13S38-02.
+- [SDE] -> [SM]: NON-BLOCKING - S39 saves on game end in the effect that clears the active-game save, so `hintsUsed` must not live only in that save. **Fixed:** S38 keeps the count in the session's state; S39 builds the entry from the live session, with the result from the domain's `winner`.
+- [SDET] -> [SM]: NON-BLOCKING - TC-P13S39-11 round-tripped only Chess960 among custom starts. **Fixed:** a standard FEN start with Black to move added.
+- [CDA] -> [PO]: SUGGESTION - Found on `main`, outside these plans: a flag fall always wins for the other side (`chessJsAdapter.ts` `timeout`, `winner: oppositeColor`), but FIDE 6.9 makes it a draw when the side with time left cannot mate by any series of legal moves (for example a bare king). Logged for a later sprint; not changed here.
+- [CDA] -> [SM]: NON-BLOCKING - Checked in Node.js that the single-threaded build answers `stop` mid-search (about 40 ms) and handles `stop`, `setoption`, `position` and `go` sent together, so the bridge's stop-then-search sequence still holds. **Added** to S37 findings.
 
 ---
 
