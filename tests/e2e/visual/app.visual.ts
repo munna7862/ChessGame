@@ -199,7 +199,7 @@ test.describe("Screenshots at the main window size (TC-P13S35-VIS-01)", () => {
     await page.goto("/");
     await page.getByTestId("btn-continue-game").click();
     await page.keyboard.press("h");
-    await expect(page.getByTestId("hint-card-move")).toHaveText("Hint: Qd8#", {
+    await expect(page.getByTestId("hint-card-move")).toHaveText("Hint: Rd8#", {
       timeout: 15_000,
     });
     await page.getByTestId("hint-card-body").focus();
