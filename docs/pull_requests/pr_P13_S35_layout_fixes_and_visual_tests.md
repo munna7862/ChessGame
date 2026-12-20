@@ -57,7 +57,7 @@ Fixes the layout bugs found by watching Computer vs Computer games and measuring
 
 - **Reference images:** taken by `visual-baselines.yml` (label `update-visual-baselines`, run 50600160756) in the pinned container and committed by the workflow as `68ca07b` (15 PNGs). Each was reviewed: every screen is the intended one, the CvC game fits the window at 1200×800 and 1920×1080 with the last move in view, the New Game dialog shows its header and Start Game at 1200×800 and 800×600, and the daylight theme renders light.
 - **CI on `923a618`** (before the images existed): the visual job failed as expected, with "A snapshot doesn't exist" for each screen.
-- **CI on the commit after the images:** results follow on the pull request.
+- **CI on `7350e46`** (with the images): all four jobs green. **CI on `1763c56`** (after the independent review's workflow fix): all four jobs green; E2E 152 of 152, screenshot tests 15 of 15.
 
 ## Security & Desktop Safety
 
@@ -72,4 +72,4 @@ No capability, CSP, Tauri or dependency change; the app's behaviour changes only
 - [x] PO UX review from screenshots
 - [x] Conventional commits on the branch
 - [x] Reference images taken in the container and reviewed
-- [ ] CI green on the final head; owner merge
+- [x] CI green on the final head (`1763c56`, run 50607542874); merged by the owner as `423f891` on 2026-12-20
