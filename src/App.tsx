@@ -697,6 +697,11 @@ const AppContent: React.FC<AppContentProps> = ({
         setAnnouncement(`Hint: ${explained.spoken}`);
       }
     },
+    onFailed: () => {
+      showToast("No hint this time: the engine did not answer.", {
+        variant: "warning",
+      });
+    },
   });
   const hintExplanation = useMemo(
     () =>

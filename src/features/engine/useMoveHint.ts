@@ -33,6 +33,8 @@ export interface UseMoveHintOptions {
   readonly engineService?: EngineService | undefined;
   /** Called once each time a hint is shown, before it renders. */
   readonly onShown?: ((result: MoveHintResult) => void) | undefined;
+  /** Called when a requested hint could not be found (engine error). */
+  readonly onFailed?: (() => void) | undefined;
 }
 
 export interface UseMoveHintReturn {
@@ -63,15 +65,18 @@ export function useMoveHint({
   available,
   engineService: customEngineService,
   onShown,
+  onFailed,
 }: UseMoveHintOptions): UseMoveHintReturn {
   const engineService = customEngineService ?? getSharedEngineService();
   const [request, setRequest] = useState<HintRequest | null>(null);
   const [hint, setHint] = useState<MoveHintResult | null>(null);
   const nextId = useRef(0);
   const onShownRef = useRef(onShown);
+  const onFailedRef = useRef(onFailed);
   useEffect(() => {
     onShownRef.current = onShown;
-  }, [onShown]);
+    onFailedRef.current = onFailed;
+  }, [onShown, onFailed]);
 
   // A request or a hint for another position, or with hints unavailable, is
   // dropped (adjusting state during render, not in an effect).
@@ -106,7 +111,10 @@ export function useMoveHint({
           await engineService.init();
         }
         if (cancelled || engineService.state !== "ready") {
-          if (!cancelled) setRequest(null);
+          if (!cancelled) {
+            setRequest(null);
+            onFailedRef.current?.();
+          }
           return;
         }
         ownsSearch = true;
@@ -159,6 +167,7 @@ export function useMoveHint({
         ownsSearch = false;
         if (cancelled || err instanceof EngineSearchCancelledError) return;
         setRequest(null);
+        onFailedRef.current?.();
       } finally {
         if (unsubscribe) {
           unsubscribe();

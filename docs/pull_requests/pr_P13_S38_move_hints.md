@@ -43,6 +43,12 @@
 - [SDET] -> [SDET]: NON-BLOCKING - The dock-height guard was flaky at 1920×1080 (1.5 px once, while the Settings dialog was still closing). It now measures after the dialog and its animations are gone, with 1 px tolerance. **Fixed**.
 - [SDET] -> [SDET]: NONE - The screenshot test first expected `Qd8#`; the Opera game's mate is `Rd8#`, which the real engine found. Corrected.
 
+**Own review round 2 (Claude, 2026-12-20, `cf171f1`)**
+
+- [UX] -> [SDE]: NON-BLOCKING - When the engine failed during a hint (a worker crash or a busy engine), the spinner simply went away and nothing said why. The user now gets "No hint this time: the engine did not answer." **Fixed**, with a test that fails without the fix.
+- [SDE] -> [SDE]: NONE - Checked: a hint never runs at an Elo opponent's limited strength (each search states its own, Sprint 37), the evaluation and engine lines pause and resume around it, a hint is dropped on a move, Undo, review, a new game from the same position and the end of the game, the arrow never reaches the PGN, and repeated presses never start a second search.
+- [CDA] -> [CDA]: NONE - Checked the explanation's facts against chess.js with pinned pieces, mates for either side and the "clearly the best" gap only between two centipawn scores.
+
 ## AI-Assisted & Multi-Agent Verification Checklist
 
 - [x] Clean diff: Sprint 38 scope only.
@@ -58,7 +64,7 @@
 | Format               | `npm run format:check`                                 | Pass                                                                              |
 | Lint                 | `npm run lint`                                         | Pass, 0 warnings                                                                  |
 | Typecheck and build  | `npm run build` (`tsc -b`), `tsc -p tsconfig.e2e.json` | Pass                                                                              |
-| Unit and integration | `npx vitest run`                                       | 210 files, 1,599 tests passed                                                     |
+| Unit and integration | `npx vitest run`                                       | 210 files, 1,600 tests passed                                                     |
 | E2E and screenshots  | CI                                                     | Run in CI: Playwright's browser could not be downloaded in the build environment. |
 
 ## Security & Desktop Safety

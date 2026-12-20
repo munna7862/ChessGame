@@ -170,6 +170,25 @@ describe("Move hints in the app (P13-S38)", () => {
     expect(searches().at(-1)?.request.multiPv).toBe(1);
   });
 
+  it("TC-P13S38-04: when the engine fails during a hint, the user is told and no hint shows", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByTestId("btn-hint"));
+    await flush();
+    expect(screen.getByTestId("btn-hint")).toHaveAttribute("aria-busy", "true");
+    await act(async () => {
+      bridge.simulateWorkerCrash("worker died");
+    });
+    await flush();
+    expect(
+      screen.getByText("No hint this time: the engine did not answer.")
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("hint-card")).toBeNull();
+    expect(screen.getByTestId("btn-hint")).toHaveAttribute(
+      "aria-busy",
+      "false"
+    );
+  });
+
   it("TC-P13S38-05: a hint asked for one position never appears on another", async () => {
     render(<App />);
     fireEvent.keyDown(window, { key: "h" });
