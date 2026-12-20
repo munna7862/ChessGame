@@ -78,4 +78,4 @@ No capability, CSP, Tauri, dependency or workflow change. The app makes no netwo
 - [x] Security: no native or permission change
 - [x] PO UX review from screenshots
 - [x] Conventional commits on the branch
-- [ ] CI green on the final head; owner merge
+- [x] CI green on the final head (`cbf98d7`); owner merged #110 as `4bcc24c` on 2026-12-20
