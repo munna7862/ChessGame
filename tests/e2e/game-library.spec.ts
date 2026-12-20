@@ -121,7 +121,7 @@ test.describe("Game library (P13-S39)", () => {
       type: "library-render-ms",
       description: renderMs.toFixed(1),
     });
-    console.log(`TC-P13S39-E2E-02 library render: ${renderMs.toFixed(1)} ms`);
+    console.info(`TC-P13S39-E2E-02 library render: ${renderMs.toFixed(1)} ms`);
     expect(renderMs).toBeGreaterThan(0);
     expect(renderMs).toBeLessThan(100);
 
