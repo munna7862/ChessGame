@@ -61,7 +61,10 @@ describe("Release Candidate Build & Clean-Machine Validation Suite (TC-RC-01 - T
       expect(pkg.scripts["format:check"]).toBe("prettier --check .");
       expect(pkg.dependencies.chess).toBeUndefined(); // pure chess.js
       expect(pkg.dependencies["chess.js"]).toBe("1.4.0");
-      expect(pkg.dependencies["stockfish.js"]).toBe("10.0.2");
+      // P13-S37: the engine is vendored (docs/engine/stockfish_vendor.md),
+      // not an npm dependency.
+      expect(pkg.dependencies["stockfish.js"]).toBeUndefined();
+      expect(pkg.dependencies["stockfish"]).toBeUndefined();
     });
 
     it("TC-RC-03: verifies clean production build configuration and absence of dev leaking hooks", () => {
