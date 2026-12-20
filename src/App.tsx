@@ -59,6 +59,7 @@ import { useClock } from "./features/clock";
 import {
   useGameSession,
   useGameRecovery,
+  STARTING_FEN,
   PlayerPanel,
   NewGameModal,
   MoveHistoryPanel,
@@ -1738,9 +1739,19 @@ const AppContent: React.FC<AppContentProps> = ({
   }, [gameLibrary]);
   const closeLibrary = useCallback(() => setIsLibraryOpen(false), []);
   // A game, a puzzle or a drill in progress is asked about before a library
-  // game replaces it (and its recovery save).
+  // game replaces it (and its recovery save). Only the untouched board is
+  // not: two players at the standard start with no move and no clock. A game
+  // against the computer, a clock, a FEN or Chess960 start, or a paused
+  // Computer vs Computer game counts even before its first move (Kira's
+  // review of #116).
+  const isUntouchedBoard =
+    sessionState.moveHistory.length === 0 &&
+    sessionState.mode === "human_vs_human" &&
+    (sessionState.timeControl === undefined ||
+      sessionState.timeControl.type === "none") &&
+    exportFen() === STARTING_FEN;
   const isGameInProgress =
-    (!sessionState.isGameOver && sessionState.moveHistory.length > 0) ||
+    (!sessionState.isGameOver && !isUntouchedBoard) ||
     isPuzzleActive ||
     activeDrill !== null;
   const openLibraryGame = (entry: LibraryEntry) => {

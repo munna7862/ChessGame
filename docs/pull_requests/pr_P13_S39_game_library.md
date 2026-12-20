@@ -27,6 +27,23 @@
 | TC-P13S39-06, -07, -09 to -14 | `src/features/library/__tests__/gameLibraryApp.test.tsx` (the app) |
 | TC-P13S39-E2E-01 to -03       | `tests/e2e/game-library.spec.ts`                                   |
 
+## Review log
+
+**Own review round 1 (Claude, 2026-12-20, `08b09b0`)**
+
+- [UX] -> [SDE]: BLOCKING - The shared `.modal-dialog` width (480px) won over `.library-modal`, so the table scrolled sideways and hid Open, PGN and Delete (seen on the new 1200×800 screenshot). **Fixed**: two-class selector, a sticky actions column, and the flex row moved inside the cell so the `td` stays a table cell. E2E-03 now checks that the actions are in view and the dialog is wider than 900px from 1200px.
+- [SDET] -> [SDET]: NON-BLOCKING - E2E-02 read the row count straight after the click; React 19 commits that update in a microtask, so the count could be 0 (CI on `5a05455`). **Fixed**: the timer runs from the click until the 500 rows are in the page.
+- [UX] -> [SDE]: SUGGESTION - "the 1 oldest unstarred game was removed" read oddly. **Fixed**: one game reads "the oldest unstarred game was removed".
+
+**Own review round 2 (Claude, 2026-12-20, `c0875d0`)**
+
+- [A11Y] -> [SDE]: NON-BLOCKING - The star button changed its name to "Unstar" while `aria-pressed` was true, so a screen reader heard "Unstar, pressed". **Fixed**: the name stays "Star this game" and `aria-pressed` gives the state.
+- [UX] -> [PO]: NOTE - At 1200px the Mode column sits partly under the sticky actions; the table scrolls sideways to show it. Kept.
+
+**Kira's review (2026-12-20, `c0875d0`)**
+
+- [Kira] -> [SDE]: BLOCKING - Opening a library game replaced a game with no move yet without asking (a new game against the computer, a FEN start, a paused Computer vs Computer game at its start). **Fixed**: only the untouched board (two players, standard start, no move, no clock) opens without the question; TC-P13S39-13 gains the zero-move cases and fails without the fix.
+
 ## Automated Verification & Quality Gates (local)
 
 | Gate                 | Command                                                | Result                                                                            |

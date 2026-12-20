@@ -385,7 +385,7 @@ const LibraryDialog: React.FC<Omit<LibraryModalProps, "isOpen">> = ({
                                 entry.starred ? " library-modal__star--on" : ""
                               }`}
                               aria-pressed={entry.starred}
-                              aria-label={entry.starred ? "Unstar" : "Star"}
+                              aria-label="Star this game"
                               data-testid={`library-star-${entry.id}`}
                               onClick={() => onStar(entry, !entry.starred)}
                             >

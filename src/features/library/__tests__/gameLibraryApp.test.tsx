@@ -506,6 +506,76 @@ describe("Game library in the app (P13-S39)", () => {
     expect(storedLibrary().entries).toHaveLength(1);
   });
 
+  it("TC-P13S39-13: a game started without a move yet is asked about too; only the untouched board is not (Kira's review)", async () => {
+    renderApp();
+    await play(FOOLS_MATE);
+    const [mate] = storedLibrary().entries as [LibraryEntry];
+    const askedBeforeOpening = (): boolean => {
+      openLibrary();
+      fireEvent.click(screen.getByTestId(`library-open-${mate.id}`));
+      const asked = screen.queryByTestId("library-open-confirm-modal") !== null;
+      if (asked) fireEvent.click(screen.getByTestId("btn-cancel-library-open"));
+      return asked;
+    };
+
+    // Human vs Computer, the human to move, no move yet.
+    await inSession(() =>
+      session.reset({
+        mode: "human_vs_engine",
+        players: {
+          w: { id: "h", name: "You", color: "w", type: "human" },
+          b: {
+            id: "c",
+            name: "Stockfish",
+            color: "b",
+            type: "engine",
+            difficulty: 3,
+          },
+        },
+      })
+    );
+    expect(askedBeforeOpening()).toBe(true);
+    expect(session.getState().mode).toBe("human_vs_engine");
+
+    // Two players from a set-up position, no move yet.
+    const hvh = {
+      w: { id: "w", name: "White", color: "w", type: "human" },
+      b: { id: "b", name: "Black", color: "b", type: "human" },
+    } as const;
+    await inSession(() =>
+      session.reset({
+        mode: "human_vs_human",
+        players: hvh,
+        initialFen: "4k3/8/8/8/8/8/8/R3K3 w - - 0 1",
+      })
+    );
+    expect(askedBeforeOpening()).toBe(true);
+
+    // Two players with a clock, no move yet.
+    await inSession(() =>
+      session.reset({
+        mode: "human_vs_human",
+        players: hvh,
+        timeControl: { type: "blitz", initialMs: 300_000, incrementMs: 0 },
+      })
+    );
+    expect(askedBeforeOpening()).toBe(true);
+
+    // The untouched board opens the game at once.
+    await inSession(() =>
+      session.reset({
+        mode: "human_vs_human",
+        players: hvh,
+        timeControl: { type: "none", initialMs: 0, incrementMs: 0 },
+      })
+    );
+    openLibrary();
+    fireEvent.click(screen.getByTestId(`library-open-${mate.id}`));
+    await flush();
+    expect(screen.queryByTestId("library-open-confirm-modal")).toBeNull();
+    expect(session.getState().moveHistory).toHaveLength(4);
+  });
+
   it("TC-P13S39-07: a damaged library is shown as such and kept until the user agrees", async () => {
     window.localStorage.setItem(LIBRARY_STORAGE_KEY, "{oops");
     renderApp();
