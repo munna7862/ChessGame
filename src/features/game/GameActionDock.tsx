@@ -329,30 +329,6 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
                 <span>Blindfold: {blindfold ? "On" : "Off"}</span>
               </button>
             )}
-            {onOpenTraining && (
-              <button
-                type="button"
-                className="btn-control game-action-dock__util-btn"
-                data-testid="btn-open-training"
-                onClick={onOpenTraining}
-                title="Practise finding squares by their coordinates"
-              >
-                <TargetIcon size={13} />
-                <span>Coordinate Training</span>
-              </button>
-            )}
-            {onOpenEndgameTraining && (
-              <button
-                type="button"
-                className="btn-control game-action-dock__util-btn"
-                data-testid="btn-open-endgame-training"
-                onClick={onOpenEndgameTraining}
-                title="Practise classic endgames against the engine"
-              >
-                <ChessPawnIcon size={13} />
-                <span>Endgame Training</span>
-              </button>
-            )}
             {onOpenPuzzles && (
               <button
                 type="button"
@@ -376,6 +352,32 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
               >
                 <LibraryIcon size={13} />
                 <span>Library</span>
+              </button>
+            )}
+            {onOpenTraining && (
+              <button
+                type="button"
+                className="btn-control game-action-dock__util-btn"
+                data-testid="btn-open-training"
+                data-wide="true"
+                onClick={onOpenTraining}
+                title="Practise finding squares by their coordinates"
+              >
+                <TargetIcon size={13} />
+                <span>Coordinate Training</span>
+              </button>
+            )}
+            {onOpenEndgameTraining && (
+              <button
+                type="button"
+                className="btn-control game-action-dock__util-btn"
+                data-testid="btn-open-endgame-training"
+                data-wide="true"
+                onClick={onOpenEndgameTraining}
+                title="Practise classic endgames against the engine"
+              >
+                <ChessPawnIcon size={13} />
+                <span>Endgame Training</span>
               </button>
             )}
           </div>
