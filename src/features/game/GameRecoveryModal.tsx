@@ -1,6 +1,7 @@
 import React, { useRef } from "react";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import type { PersistedActiveGame } from "../../domain/persistence/schema";
+import { formatNameWithColor, formatPlyCount } from "./playerLabels";
 import "./GameRecoveryModal.css";
 
 export interface GameRecoveryModalProps {
@@ -133,8 +134,8 @@ export const GameRecoveryModal: React.FC<GameRecoveryModalProps> = ({
               className="game-recovery-value"
               data-testid="recovery-players"
             >
-              {activeGame.players.w.name} (White) vs {activeGame.players.b.name}{" "}
-              (Black)
+              {formatNameWithColor(activeGame.players.w.name, "w")} vs{" "}
+              {formatNameWithColor(activeGame.players.b.name, "b")}
             </span>
           </div>
 
@@ -151,7 +152,7 @@ export const GameRecoveryModal: React.FC<GameRecoveryModalProps> = ({
               className="game-recovery-value"
               data-testid="recovery-move-count"
             >
-              {moveCount} {moveCount === 1 ? "move" : "moves"} played
+              {formatPlyCount(moveCount)}
             </span>
           </div>
 

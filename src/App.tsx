@@ -254,6 +254,7 @@ const AppContent: React.FC<AppContentProps> = ({
 
   const engineClockRemainingMs =
     sessionState.turn === "w" ? clock.whiteRemainingMs : clock.blackRemainingMs;
+  const { pauseClock } = clock;
 
   // Computer vs Computer: the user watches, and can pause or change the speed.
   const isEngineVsEngine = sessionState.mode === "engine_vs_engine";
@@ -704,17 +705,31 @@ const AppContent: React.FC<AppContentProps> = ({
       }
       const ply = Math.max(plyIndex, -1);
       setHistoryReview({ key: historyKey, ply });
+      // Looking back during a running Computer vs Computer game pauses it:
+      // the next engine move would otherwise return the board to the live
+      // position (P13-S35). Resume goes back to the live position.
+      const pausesPlayback =
+        isEngineVsEngine &&
+        !isEnginePlaybackPaused &&
+        !sessionState.isGameOver;
+      if (pausesPlayback) {
+        setIsEnginePlaybackPaused(true);
+        pauseClock();
+      }
       const move = ply >= 0 ? sessionState.moveHistory[ply] : undefined;
-      setAnnouncement(
-        move
-          ? `Reviewing ply ${ply + 1} of ${moveCount}: ${move.san}. Board is read-only.`
-          : "Reviewing the starting position. Board is read-only."
-      );
+      const review = move
+        ? `Reviewing ply ${ply + 1} of ${moveCount}: ${move.san}. Board is read-only.`
+        : "Reviewing the starting position. Board is read-only.";
+      setAnnouncement(pausesPlayback ? `Game paused. ${review}` : review);
     },
     [
       moveCount,
       historyKey,
       sessionState.moveHistory,
+      sessionState.isGameOver,
+      isEngineVsEngine,
+      isEnginePlaybackPaused,
+      pauseClock,
       handlePromotionCancel,
       clearSelection,
       setAnnouncement,
@@ -1106,6 +1121,10 @@ const AppContent: React.FC<AppContentProps> = ({
 
   const handleResumeEnginePlayback = () => {
     setIsEnginePlaybackPaused(false);
+    // Resume continues from the live position, also after looking back.
+    setHistoryReview(null);
+    setSideLineView(null);
+    setExploreKey(null);
     if (!sessionState.isGameOver) {
       if (clock.status === "paused") {
         clock.resumeClock();

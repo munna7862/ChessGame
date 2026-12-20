@@ -274,6 +274,52 @@ describe("watching a Computer vs Computer game in the app (P13-S31)", () => {
     expect(searches()).toHaveLength(2);
   });
 
+  it("TC-P13S35-04: stepping back while the engines play pauses the game; Resume returns to the live position", async () => {
+    render(<App timeProvider={fakeTime} />);
+    startEngineGame("preset-5---3--blitz-");
+    await advance(1000);
+    await answerLastSearch("e2e4");
+    await advance(1000);
+    await answerLastSearch("e7e5");
+    // White is thinking about its second move.
+    await advance(1000);
+    expect(searches()).toHaveLength(3);
+    const status = screen.getByTestId("engine-playback-status");
+    expect(status).toHaveTextContent("Playing");
+
+    fireEvent.click(screen.getByTestId("move-cell-0"));
+    expect(status).toHaveTextContent("Paused");
+    expect(screen.getByTestId("history-review-banner")).toBeInTheDocument();
+    const whiteClock = screen.getByTestId("clock-time-w").textContent;
+    const blackClock = screen.getByTestId("clock-time-b").textContent;
+
+    // The search that was running is not played, nothing else starts, the
+    // clocks stop and the board stays on the chosen move.
+    await answerLastSearch("g1f3");
+    await advance(5000);
+    expect(screen.getByTestId("move-count-badge")).toHaveTextContent("2");
+    expect(searches()).toHaveLength(3);
+    expect(screen.getByTestId("history-review-banner")).toBeInTheDocument();
+    expect(screen.getByTestId("clock-time-w")).toHaveTextContent(whiteClock!);
+    expect(screen.getByTestId("clock-time-b")).toHaveTextContent(blackClock!);
+
+    // Stepping while paused keeps it paused.
+    fireEvent.click(screen.getByTestId("history-btn-start"));
+    expect(status).toHaveTextContent("Paused");
+    expect(screen.getByTestId("history-review-banner")).toBeInTheDocument();
+
+    // Resume shows the live position and the engines play on.
+    fireEvent.click(screen.getByTestId("btn-engine-playback-toggle"));
+    expect(status).toHaveTextContent("Playing");
+    expect(
+      screen.queryByTestId("history-review-banner")
+    ).not.toBeInTheDocument();
+    await advance(1000);
+    expect(searches()).toHaveLength(4);
+    await answerLastSearch("g1f3");
+    expect(screen.getByTestId("move-count-badge")).toHaveTextContent("3");
+  });
+
   it("TC-P13S31-10: a recovered timed game is labelled, starts paused and keeps its clocks until Resume", async () => {
     const session = createGameSession(
       engineVsEngineConfig({ w: 3, b: 6 }).config

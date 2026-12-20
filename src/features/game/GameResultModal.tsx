@@ -3,6 +3,7 @@ import { useFocusTrap } from "../../hooks/useFocusTrap";
 import type { GameStatus } from "../../domain/chess/types";
 import type { PlayerConfig } from "./types";
 import { deriveGameResult } from "./gameResultUtils";
+import { formatPlyCount, nameEndsWithColor } from "./playerLabels";
 import "./GameResultModal.css";
 
 export interface GameResultModalProps {
@@ -53,7 +54,6 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
   }
 
   const result = deriveGameResult(status, players);
-  const fullMoves = Math.ceil(moveCount / 2);
 
   return (
     <div
@@ -142,7 +142,9 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
               aria-hidden="true"
             />
             <span className="player-name">{players.w.name}</span>
-            <span className="player-label">(White)</span>
+            {!nameEndsWithColor(players.w.name, "w") && (
+              <span className="player-label">(White)</span>
+            )}
           </div>
           <div className="summary-vs" aria-hidden="true">
             vs
@@ -153,14 +155,15 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
               aria-hidden="true"
             />
             <span className="player-name">{players.b.name}</span>
-            <span className="player-label">(Black)</span>
+            {!nameEndsWithColor(players.b.name, "b") && (
+              <span className="player-label">(Black)</span>
+            )}
           </div>
         </div>
 
         <div className="game-result-stats" data-testid="game-result-stats">
           <span className="stat-item">
-            <strong>{moveCount}</strong> plies ({fullMoves}{" "}
-            {fullMoves === 1 ? "move" : "moves"})
+            {formatPlyCount(moveCount)}
           </span>
         </div>
 
