@@ -34,6 +34,9 @@ How:
 Found while implementing:
 
 - **Node's zstd decoder reads only the first frame.** The database file is written by pzstd as a series of frames of about 8.8 MB, each after a small skippable frame. Node's decoder, streaming or not, decodes only the first of several frames, and the streaming one rejects the skippable frames. The planned "strip the skippable frames, then stream" would have worked only because the quotas happen to be met in the first frame. The script now reads each frame's size from its skippable frame and decodes the frames one by one; it was checked across a frame boundary and on the whole file.
+- **Independent code review** (after the first push) found two problems, both fixed with a test that fails without the fix:
+  - Show solution left an open promotion picker usable, so the pending promotion could be played out of turn and end the puzzle. Show solution now closes it (`TC-P13S34-11b`).
+  - Loading the set replayed all 600 lines with the chess rules on the main thread, about 560 ms. The loader now checks only the schema (about 5 ms), and each puzzle's line is checked when it starts; one that fails is not started (`TC-P13S34-11c`). The build script and `TC-P13S34-01` still check every bundled line.
 - **Puzzle ids are case-sensitive**, so the puzzle bar no longer upper-cases them with its title, and Lichess theme names that do not split into words well ("Morphy's mate", "X-ray attack", "Attacking f2 or f7") have proper labels.
 
 ---
@@ -54,9 +57,9 @@ Found while implementing:
 - `npm run format:check`: PASS
 - `npm run lint`: PASS (0 errors, 0 warnings)
 - `npm run typecheck` and `tsc -p tsconfig.e2e.json`: PASS
-- `npm test`: PASS (202 files, 1,488 tests; 55 new: `TC-P13S34-01` to `-15`)
+- `npm test`: PASS (202 files, 1,490 tests; 57 new: `TC-P13S34-01` to `-15`)
 - `npm run build`: PASS. The puzzle set is its own chunk, `puzzles-*.js`, 119 KB (33 KB gzipped), loaded when the Puzzles dialog first opens.
-- Playwright, run locally with the container's preinstalled Chromium: `puzzles.spec.ts` (`TC-P13S34-E2E-01`) PASS, and PASS three times more with `--repeat-each 3`. Full suite: 133 of 135 pass. `accessibility.spec.ts` TC-KBD-04 and TC-KBD-06 fail on `main` too with this browser, as in earlier sprints, so they are not caused by this change. CI is the E2E gate.
+- Playwright, run locally with the container's preinstalled Chromium: `puzzles.spec.ts` (`TC-P13S34-E2E-01`) PASS, and PASS three times more with `--repeat-each 3`, and twice more after the review fixes. Full suite: 133 of 135 pass. `accessibility.spec.ts` TC-KBD-04 and TC-KBD-06 fail on `main` too with this browser, as in earlier sprints, so they are not caused by this change. CI is the E2E gate.
 - **Mutation checks**: 35 changes that each undo one rule, run against the puzzle tests. 29 make a test fail on their own, among them: any mate counts, the promotion piece counts, a mate ends the puzzle early, a wrong move is a mistake, a hint counts, the take-back, recording a failure at once, first result only, the reply pause, the locked board, Undo and its shortcut, evaluation, the eval bar, the result dialog, game review, exploring, the hidden actions, Exit after a mate, loading a FEN, Start disabled at zero, Hint and Show solution disabled off the user's turn, the practice tiers, avoiding the puzzle just played, the daily band, the solver's side, and dropping odd-length, illegal and duplicate entries.
   - Two of these, the early mate and odd-length lines, were not caught at first; tests were added.
   - Four are doubled, and removing both halves fails `TC-P13S34-13`: ending the puzzle on New Game, PGN import and a drill, each also covered by the session-id check.
