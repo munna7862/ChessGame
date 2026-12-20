@@ -17,6 +17,7 @@ import {
   ENGINE_ELO_MIN,
   clampUiElo,
   getEngineDifficultyConfig,
+  randomMovesNote,
   useEngineStrength,
   type EngineDifficultyLevel,
 } from "../engine";
@@ -143,7 +144,7 @@ const SideDifficultySelect: React.FC<SideDifficultySelectProps> = ({
             data-testid={`${side}-difficulty-stats`}
           >
             Skill {preset.skillLevel}/20 · Depth {preset.depth} · Max{" "}
-            {preset.movetimeMs}ms
+            {preset.movetimeMs}ms{randomMovesNote(preset.randomMoveRate)}
           </span>
         )}
       </EngineStrengthControls>
@@ -167,11 +168,34 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
   );
   // The one stored default strength, shared with Settings › Engine (P13-S37).
   const {
-    value: defaultStrength,
-    setKind: setStrengthKind,
-    setLevel: setDifficulty,
-    setElo: setEngineElo,
+    value: storedDefault,
+    setKind: setDefaultKind,
+    setLevel: setDefaultLevel,
+    setElo: setDefaultElo,
   } = useEngineStrength();
+  // A game started from the current position keeps the computer it had,
+  // whatever the stored default says; changes here then stay with this
+  // game (Kira's review of #114). Otherwise the dialog shows and changes
+  // the stored default.
+  const [ownStrength, setOwnStrength] = useState<SideStrength | null>(() =>
+    initialValues?.mode === "human_vs_engine" &&
+    (initialValues.elo !== undefined || initialValues.difficulty !== undefined)
+      ? initialSideStrength(initialValues.difficulty, initialValues.elo)
+      : null
+  );
+  const defaultStrength: SideStrength = ownStrength ?? storedDefault;
+  const setStrengthKind = (kind: "level" | "elo") =>
+    ownStrength
+      ? setOwnStrength({ ...ownStrength, kind })
+      : setDefaultKind(kind);
+  const setDifficulty = (level: EngineDifficultyLevel) =>
+    ownStrength
+      ? setOwnStrength({ ...ownStrength, kind: "level", level })
+      : setDefaultLevel(level);
+  const setEngineElo = (elo: number) =>
+    ownStrength
+      ? setOwnStrength({ ...ownStrength, kind: "elo", elo })
+      : setDefaultElo(elo);
   const difficulty = defaultStrength.level;
   const preset = getEngineDifficultyConfig(difficulty);
   const [whiteStrength, setWhiteStrength] = useState<SideStrength>(() =>
@@ -585,6 +609,7 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
                       >
                         Skill {preset.skillLevel}/20 · Depth {preset.depth} ·
                         Max {preset.movetimeMs}ms
+                        {randomMovesNote(preset.randomMoveRate)}
                       </span>
                     </div>
                     <p

@@ -7,13 +7,14 @@ import { EngineServiceImpl } from "../EngineServiceImpl";
 import {
   useEngineOpponent,
   setSharedEngineService,
+  chooseLevelMove,
 } from "../useEngineOpponent";
 import type {
   GameSessionConfig,
   IGameSessionController,
 } from "../../game/types";
 import { resolveNewGameSession } from "../../game/types";
-import { getEngineDifficultyConfig } from "../difficulty";
+import { DIFFICULTY_PRESETS, getEngineDifficultyConfig } from "../difficulty";
 import type { EngineWorkerRequest } from "../types";
 import { EngineSearchCancelledError } from "../types";
 
@@ -663,5 +664,110 @@ describe("useEngineOpponent cancelThinking on a shared engine (P13-S37)", () => 
       await service.cancelSearch();
     });
     expect(await evaluation).toBeInstanceOf(EngineSearchCancelledError);
+  });
+});
+
+describe("Random moves at the lowest levels (TC-P13S37-15)", () => {
+  const e7e5 = { from: "e7", to: "e5" } as const;
+  const legal = [
+    { from: "a7", to: "a6" },
+    { from: "b7", to: "b6" },
+    { from: "c7", to: "c6" },
+  ] as const;
+
+  it("plays Stockfish's move when the rate is 0 or the draw misses", () => {
+    expect(chooseLevelMove(e7e5, 0, legal, () => 0)).toEqual(e7e5);
+    expect(chooseLevelMove(e7e5, 0.1, legal, () => 0.1)).toEqual(e7e5);
+    expect(chooseLevelMove(e7e5, 0.1, [], () => 0)).toEqual(e7e5);
+  });
+
+  it("plays a random legal move when the draw hits", () => {
+    const draws = [0.05, 0.7];
+    const next = (): number => draws.shift() ?? 0;
+    expect(chooseLevelMove(e7e5, 0.1, legal, next)).toEqual(legal[2]);
+    expect(chooseLevelMove(null, 1, legal, () => 0.999999)).toEqual(legal[2]);
+  });
+
+  let mockBridge: MockEngineWorkerBridge;
+  let engineService: EngineServiceImpl;
+
+  beforeEach(() => {
+    mockBridge = new MockEngineWorkerBridge({
+      autoRespondReady: true,
+      autoRespondBestMove: "e7e5",
+    });
+    engineService = new EngineServiceImpl(mockBridge);
+    setSharedEngineService(engineService);
+  });
+
+  const randomLevel = DIFFICULTY_PRESETS.find((p) => p.randomMoveRate > 0);
+
+  function blackComputer(
+    strength: { difficulty: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 } | { elo: number }
+  ): IGameSessionController {
+    return createGameSession({
+      mode: "human_vs_engine",
+      players: {
+        w: { id: "p1", name: "Human", color: "w", type: "human" },
+        b: {
+          id: "p2",
+          name: "Stockfish",
+          color: "b",
+          type: "engine",
+          ...strength,
+        },
+      },
+    });
+  }
+
+  async function replyAfterE4(
+    session: IGameSessionController,
+    random: () => number
+  ): Promise<string | undefined> {
+    const { rerender } = renderHook(
+      ({ state }) =>
+        useEngineOpponent({
+          sessionController: session,
+          sessionState: state,
+          engineService,
+          random,
+        }),
+      { initialProps: { state: session.getState() } }
+    );
+    act(() => {
+      session.makeMove({ from: "e2", to: "e4" });
+    });
+    rerender({ state: session.getState() });
+    await waitFor(() => {
+      expect(session.getState().turn).toBe("w");
+    });
+    const history = session.getState().moveHistory;
+    return history[history.length - 1]?.lan;
+  }
+
+  it("a level with random moves plays the drawn legal move in place of Stockfish's", async () => {
+    expect(randomLevel).toBeDefined();
+    const session = blackComputer({ difficulty: randomLevel!.level });
+    // First draw: below any rate above 0. Second draw: the first legal move.
+    const draws = [0, 0];
+    const lan = await replyAfterE4(session, () => draws.shift() ?? 0.99);
+    expect(lan).not.toBe("e7e5");
+    expect(lan).toMatch(/^[a-h][1-8][a-h][1-8]/);
+  });
+
+  it("the same level plays Stockfish's move when the draw misses", async () => {
+    const session = blackComputer({ difficulty: randomLevel!.level });
+    expect(await replyAfterE4(session, () => 0.999)).toBe("e7e5");
+  });
+
+  it("an Elo player never plays a random move", async () => {
+    const session = blackComputer({ elo: 1400 });
+    expect(await replyAfterE4(session, () => 0)).toBe("e7e5");
+  });
+
+  it("Level 4 and above never play random moves", () => {
+    for (const preset of DIFFICULTY_PRESETS.filter((p) => p.level >= 4)) {
+      expect(preset.randomMoveRate).toBe(0);
+    }
   });
 });

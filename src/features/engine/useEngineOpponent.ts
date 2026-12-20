@@ -7,10 +7,12 @@ import {
   ELO_MIN_REPLY_MS,
   buildEngineStrengthSearchOptions,
   engineStrengthOf,
+  getEngineDifficultyConfig,
 } from "./difficulty";
 import { parseUciMoveToInput } from "./uciProtocol";
 import { engineDiagnostics } from "./engineDiagnostics";
 import type { IGameSessionController, GameSessionState } from "../game/types";
+import type { MoveInput } from "../../domain/chess/types";
 
 let sharedEngineService: EngineService | null = null;
 
@@ -53,6 +55,31 @@ export interface UseEngineOpponentOptions {
    * default) searches at once, as in Human vs Computer.
    */
   readonly moveDelayMs?: number | undefined;
+  /**
+   * Source of numbers in [0, 1) for a level's random moves. Defaults to
+   * Math.random; tests pass a fixed sequence.
+   */
+  readonly random?: (() => number) | undefined;
+}
+
+/**
+ * The move a level plays: with its preset's chance a random legal move,
+ * otherwise Stockfish's (P13-S37, CHK-04). Elo opponents always play
+ * Stockfish's move.
+ */
+export function chooseLevelMove(
+  engineMove: MoveInput | null,
+  randomMoveRate: number,
+  legalMoves: readonly MoveInput[],
+  random: () => number
+): MoveInput | null {
+  if (randomMoveRate <= 0 || legalMoves.length === 0) return engineMove;
+  if (random() >= randomMoveRate) return engineMove;
+  const index = Math.min(
+    legalMoves.length - 1,
+    Math.floor(random() * legalMoves.length)
+  );
+  return legalMoves[index] ?? engineMove;
 }
 
 export interface UseEngineOpponentReturn {
@@ -87,6 +114,7 @@ export function useEngineOpponent({
   clockIncrementMs,
   paused = false,
   moveDelayMs = 0,
+  random = Math.random,
 }: UseEngineOpponentOptions): UseEngineOpponentReturn {
   const engineService = customEngineService ?? getSharedEngineService();
 
@@ -135,6 +163,11 @@ export function useEngineOpponent({
   useEffect(() => {
     moveDelayMsRef.current = moveDelayMs;
   }, [moveDelayMs]);
+
+  const randomRef = useRef(random);
+  useEffect(() => {
+    randomRef.current = random;
+  }, [random]);
 
   // Pausing stops a running search at once, so the engine frees the CPU.
   // The ref holds the id of the turn whose search is running, if any.
@@ -315,7 +348,20 @@ export function useEngineOpponent({
           currentSession.id === sessionId &&
           currentSession.turn === sessionState.turn
         ) {
-          const moveInput = parseUciMoveToInput(result.bestMoveUci);
+          const engineMove = parseUciMoveToInput(result.bestMoveUci);
+          const moveInput =
+            strength.kind === "level"
+              ? chooseLevelMove(
+                  engineMove,
+                  getEngineDifficultyConfig(strength.level).randomMoveRate,
+                  sessionController.getLegalMoves().map((move) => ({
+                    from: move.from,
+                    to: move.to,
+                    ...(move.promotion ? { promotion: move.promotion } : {}),
+                  })),
+                  randomRef.current
+                )
+              : engineMove;
           if (moveInput) {
             sessionController.makeMove(moveInput);
           }
