@@ -1,5 +1,5 @@
 import React from "react";
-import type { BoardOrientation } from "./types";
+import type { BoardHintArrow, BoardOrientation } from "./types";
 import {
   getArrowGeometry,
   getSquareCenter,
@@ -10,6 +10,8 @@ import "./BoardAnnotationOverlay.css";
 export interface BoardAnnotationOverlayProps {
   readonly annotations: BoardAnnotations;
   readonly orientation: BoardOrientation;
+  /** The engine's hint, drawn in its own style (P13-S38). */
+  readonly hintArrow?: BoardHintArrow | null | undefined;
 }
 
 /**
@@ -19,8 +21,13 @@ export interface BoardAnnotationOverlayProps {
 export const BoardAnnotationOverlay: React.FC<BoardAnnotationOverlayProps> = ({
   annotations,
   orientation,
+  hintArrow = null,
 }) => {
-  if (annotations.highlights.length === 0 && annotations.arrows.length === 0) {
+  if (
+    annotations.highlights.length === 0 &&
+    annotations.arrows.length === 0 &&
+    hintArrow === null
+  ) {
     return null;
   }
 
@@ -60,6 +67,15 @@ export const BoardAnnotationOverlay: React.FC<BoardAnnotationOverlayProps> = ({
           />
         );
       })}
+      {hintArrow !== null && (
+        <polygon
+          className="board-hint-arrow"
+          data-testid={`hint-arrow-${hintArrow.from}-${hintArrow.to}`}
+          points={
+            getArrowGeometry(hintArrow.from, hintArrow.to, orientation).points
+          }
+        />
+      )}
     </svg>
   );
 };

@@ -200,6 +200,7 @@ export class EngineServiceImpl implements EngineService {
           movetimeMs: options.movetimeMs,
           skillLevel: options.skillLevel,
           ...(options.elo !== undefined ? { elo: options.elo } : {}),
+          ...(options.capDepth ? { capDepth: true } : {}),
           multiPv: options.multiPv,
           ...(chess960 ? { chess960: true } : {}),
         },

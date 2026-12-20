@@ -24,3 +24,4 @@ export * from "./sideLineEditing";
 export * from "./reviewClocks";
 export * from "./SideLineView";
 export * from "./MoveCommentModal";
+export * from "./HintCard";

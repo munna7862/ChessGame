@@ -44,3 +44,24 @@ export function eloSuffix(player: {
     ? `, Elo ${player.elo}`
     : "";
 }
+
+/**
+ * "Hints used: 2" against the computer (the user's own count), "Hints used:
+ * White 2, Black 0" between two people; null when none were used.
+ */
+export function formatHintsUsed(
+  hintsUsed: { readonly w: number; readonly b: number } | undefined,
+  players: {
+    readonly w: { readonly type: string };
+    readonly b: { readonly type: string };
+  }
+): string | null {
+  if (!hintsUsed || hintsUsed.w + hintsUsed.b === 0) return null;
+  const humans = (["w", "b"] as const).filter(
+    (c) => players[c].type === "human"
+  );
+  if (humans.length === 1) {
+    return `Hints used: ${hintsUsed[humans[0]!]}`;
+  }
+  return `Hints used: White ${hintsUsed.w}, Black ${hintsUsed.b}`;
+}

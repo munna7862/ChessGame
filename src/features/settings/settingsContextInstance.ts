@@ -27,6 +27,8 @@ export interface SettingsContextValue {
   readonly setShowLastMove: (show: boolean) => void;
   readonly setShowEvalBar: (show: boolean) => void;
   readonly setEngineLines: (lines: number) => void;
+  readonly setHints: (enabled: boolean) => void;
+  readonly setExplainHints: (enabled: boolean) => void;
   readonly setSoundEnabled: (enabled: boolean) => void;
   readonly setAutoQueen: (enabled: boolean) => void;
   readonly setEngineDifficulty: (difficulty: number) => void;

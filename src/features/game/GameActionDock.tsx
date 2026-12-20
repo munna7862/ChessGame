@@ -9,6 +9,7 @@ import {
   FenIcon,
   FlipBoardIcon,
   ImportPgnIcon,
+  LightbulbIcon,
   MotionIcon,
   NewGameIcon,
   ResignIcon,
@@ -18,6 +19,19 @@ import {
   UndoIcon,
 } from "../../components/icons/AppIcons";
 import "./GameActionDock.css";
+
+/** The Hint button's state (P13-S38). */
+export interface DockHintProps {
+  readonly onHint: () => void;
+  /** Why a hint is not possible now, shown as the tooltip; null when it is. */
+  readonly disabledReason: string | null;
+  /** The engine is searching a requested hint. */
+  readonly searching: boolean;
+  /** A hint is shown for the live position. */
+  readonly shown: boolean;
+  /** The shown hint's explanation, when Explain hints is on. */
+  readonly explanation?: string | null | undefined;
+}
 
 export interface GameActionDockProps {
   readonly orientation: BoardOrientation;
@@ -56,6 +70,15 @@ export interface GameActionDockProps {
    * and Resign are hidden.
    */
   readonly hidePlayerActions?: boolean | undefined;
+  /** The Hint button, shown after Undo when provided (Hints setting on). */
+  readonly hint?: DockHintProps | undefined;
+}
+
+function hintTitle(hint: DockHintProps): string {
+  if (hint.disabledReason !== null) return hint.disabledReason;
+  if (hint.searching) return "Finding a hint…";
+  if (hint.shown) return hint.explanation ?? "Hide the hint (H)";
+  return "Show the engine's best move (H)";
 }
 
 /**
@@ -87,7 +110,20 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
   onOpenPuzzles,
   hidePlayerActions = false,
   hideDrawOffer = false,
+  hint,
 }) => {
+  const showHint = hint !== undefined && !hidePlayerActions;
+  const primaryCount = hidePlayerActions
+    ? 1
+    : 3 + (hideDrawOffer ? 0 : 1) + (showHint ? 1 : 0);
+  const primaryModifier =
+    primaryCount === 1
+      ? "game-action-dock__primary--single"
+      : primaryCount === 3
+        ? "game-action-dock__primary--three"
+        : primaryCount === 5
+          ? "game-action-dock__primary--five"
+          : "";
   return (
     <section
       className="game-action-dock"
@@ -95,13 +131,7 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
       aria-label="Game Controls"
     >
       <div
-        className={`game-action-dock__primary ${
-          hidePlayerActions
-            ? "game-action-dock__primary--single"
-            : hideDrawOffer
-              ? "game-action-dock__primary--three"
-              : ""
-        }`}
+        className={`game-action-dock__primary ${primaryModifier}`}
         data-testid="game-action-dock-primary"
         role="group"
         aria-label="Primary game actions"
@@ -132,6 +162,32 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
               <UndoIcon size={14} />
               <span>Undo</span>
             </button>
+            {showHint && (
+              <button
+                type="button"
+                className={`btn-control game-action-dock__btn game-action-dock__hint-btn${
+                  hint.shown ? " game-action-dock__hint-btn--shown" : ""
+                }`}
+                data-testid="btn-hint"
+                onClick={hint.onHint}
+                disabled={hint.disabledReason !== null}
+                aria-pressed={hint.shown}
+                aria-busy={hint.searching}
+                aria-keyshortcuts="H"
+                title={hintTitle(hint)}
+              >
+                {hint.searching ? (
+                  <span
+                    className="game-action-dock__spinner"
+                    data-testid="hint-spinner"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <LightbulbIcon size={14} />
+                )}
+                <span>Hint</span>
+              </button>
+            )}
             {!hideDrawOffer && (
               <button
                 type="button"

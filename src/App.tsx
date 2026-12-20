@@ -7,6 +7,7 @@ import React, {
 } from "react";
 import type { Color, Move } from "./domain/chess/types";
 import { createAdapterForFen } from "./domain/chess/adapters/variantAdapter";
+import { explainMove, uciToMoveInput } from "./domain/chess/moveExplanation";
 import type { CheckedPgnMoveNode } from "./domain/chess/pgnTree";
 import {
   pgnCommentDrawings,
@@ -31,6 +32,7 @@ import {
 } from "./features/board";
 import {
   useEngineOpponent,
+  useMoveHint,
   usePositionEvaluation,
   EngineErrorBanner,
   EvaluationBar,
@@ -52,6 +54,7 @@ import {
   NewGameModal,
   MoveHistoryPanel,
   GameActionDock,
+  HintCard,
   EnginePlaybackBar,
   DEFAULT_ENGINE_PLAYBACK_SPEED,
   ENGINE_PLAYBACK_DELAY_MS,
@@ -656,6 +659,62 @@ const AppContent: React.FC<AppContentProps> = ({
     [analysisReport]
   );
 
+  // Move hints (P13-S38): in the user's own games, on the live position, on
+  // a human's turn. The reason a hint is not possible is the button's tooltip.
+  const isHintGame =
+    settings.hints &&
+    !isEngineVsEngine &&
+    !isPuzzleActive &&
+    activeDrill === null;
+  const hintDisabledReason: string | null = !isHintGame
+    ? null
+    : sessionState.isGameOver
+      ? "No hints: the game is over"
+      : reviewSnapshot !== null
+        ? "Hints are for the live position: go to the last move"
+        : pendingPromotion
+          ? "Choose the promotion piece first"
+          : gameAnalysis.status === "running"
+            ? "Wait for the game analysis to finish"
+            : isEngineTurn ||
+                isEngineThinking ||
+                sessionState.players[sessionState.turn].type !== "human"
+              ? "Wait for the computer's move"
+              : null;
+  const moveHint = useMoveHint({
+    fen: sessionState.position.fen,
+    sessionId: sessionState.id,
+    available: isHintGame && hintDisabledReason === null,
+    onShown: (shown) => {
+      const side: Color = shown.fen.split(" ")[1] === "b" ? "b" : "w";
+      sessionController.recordHint(side);
+      const explained = explainMove({
+        fen: shown.fen,
+        moveUci: shown.moveUci,
+        lines: shown.lines,
+      });
+      if (explained) {
+        setAnnouncement(`Hint: ${explained.spoken}`);
+      }
+    },
+  });
+  const hintExplanation = useMemo(
+    () =>
+      moveHint.hint
+        ? explainMove({
+            fen: moveHint.hint.fen,
+            moveUci: moveHint.hint.moveUci,
+            lines: moveHint.hint.lines,
+          })
+        : null,
+    [moveHint.hint]
+  );
+  const hintMove = moveHint.hint ? uciToMoveInput(moveHint.hint.moveUci) : null;
+  const hintArrow =
+    hintMove && !blindfold.hidden
+      ? { from: hintMove.from, to: hintMove.to }
+      : null;
+
   const evaluation = usePositionEvaluation({
     fen: reviewSnapshot
       ? reviewSnapshot.position.fen
@@ -665,7 +724,10 @@ const AppContent: React.FC<AppContentProps> = ({
       !isDrillInProgress &&
       !isPuzzleActive,
     paused:
-      isEngineTurn || isEngineThinking || gameAnalysis.status === "running",
+      isEngineTurn ||
+      isEngineThinking ||
+      gameAnalysis.status === "running" ||
+      moveHint.searching,
     multiPv: Math.max(1, settings.engineLines),
   });
 
@@ -1615,6 +1677,7 @@ const AppContent: React.FC<AppContentProps> = ({
     enabled: !isAnyModalOpen,
     onNewGame: handleOpenNewGame,
     onUndo: handleUndo,
+    onHint: isHintGame ? moveHint.toggleHint : undefined,
     onFlipBoard: toggleOrientation,
     onOpenSettings: () => setIsSettingsModalOpen(true),
     onExportPgn: () => setIsExportModalOpen(true),
@@ -1626,6 +1689,8 @@ const AppContent: React.FC<AppContentProps> = ({
         handlePromotionCancel();
       } else if (selectedSquare) {
         clearSelection(true);
+      } else if (moveHint.hint) {
+        moveHint.clearHint();
       }
     },
   });
@@ -1934,6 +1999,7 @@ const AppContent: React.FC<AppContentProps> = ({
                 puzzleHintDrawings ??
                 (blindfold.hidden ? null : shownMoveDrawings)
               }
+              hintArrow={hintArrow}
               className={blindfold.hidden ? "board--blindfold" : undefined}
               orientation={orientation}
               position={reviewSnapshot ? reviewSnapshot.position : position}
@@ -2085,7 +2151,29 @@ const AppContent: React.FC<AppContentProps> = ({
             onOpenPuzzles={handleOpenPuzzles}
             hidePlayerActions={isEngineVsEngine || isPuzzleActive}
             hideDrawOffer={isDrillInProgress}
+            hint={
+              isHintGame
+                ? {
+                    onHint: moveHint.toggleHint,
+                    disabledReason: hintDisabledReason,
+                    searching: moveHint.searching,
+                    shown: moveHint.hint !== null,
+                    explanation:
+                      settings.explainHints && hintExplanation
+                        ? hintExplanation.sentences.join(" ")
+                        : null,
+                  }
+                : undefined
+            }
           />
+
+          {hintExplanation && (
+            <HintCard
+              explanation={hintExplanation}
+              explain={settings.explainHints}
+              onDismiss={moveHint.clearHint}
+            />
+          )}
 
           {showEngineLines && (
             <EngineLinesPanel
@@ -2229,6 +2317,7 @@ const AppContent: React.FC<AppContentProps> = ({
           status={sessionState.status}
           players={sessionState.players}
           moveCount={sessionState.moveHistory.length}
+          hintsUsed={sessionState.hintsUsed}
           onRematch={handleConfirmRestart}
           drillResult={
             activeDrill && drillStatus !== "in_progress"

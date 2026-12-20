@@ -174,6 +174,41 @@ test.describe("Screenshots at the main window size (TC-P13S35-VIS-01)", () => {
     await expect(page).toHaveScreenshot("settings-1200x800.png");
   });
 
+  test("Settings › Gameplay", async ({ page }) => {
+    await openStart(page);
+    await page.getByTestId("btn-open-settings").click();
+    await page.getByTestId("tab-gameplay").click();
+    await expect(page.getByTestId("switch-hints")).toBeVisible();
+    await settle(page);
+    await expect(page).toHaveScreenshot("settings-gameplay-1200x800.png");
+  });
+
+  test("hint card with its explanation (P13-S38)", async ({ page }) => {
+    // One move before mate: the engine's best move is the only mate, so the
+    // hint is the same on every run.
+    await seedSavedGame(
+      page,
+      savedGameState({
+        id: "visual-hint",
+        mode: "human_vs_human",
+        moves: OPERA_BEFORE_MATE,
+        white: { name: "Morphy", type: "human" },
+        black: { name: "Duke Karl and Count Isouard", type: "human" },
+      })
+    );
+    await page.goto("/");
+    await page.getByTestId("btn-continue-game").click();
+    await page.keyboard.press("h");
+    await expect(page.getByTestId("hint-card-move")).toHaveText("Hint: Qd8#", {
+      timeout: 15_000,
+    });
+    await page.getByTestId("hint-card-body").focus();
+    await expect(page.getByTestId("hint-card-tooltip")).toBeVisible();
+    await finishAnimations(page);
+    await page.mouse.move(0, 0);
+    await expect(page).toHaveScreenshot("hint-card-1200x800.png");
+  });
+
   test("Puzzles dialog", async ({ page }) => {
     await openStart(page);
     await page.getByTestId("btn-open-puzzles").click();

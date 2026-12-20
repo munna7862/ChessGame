@@ -3,7 +3,11 @@ import { useFocusTrap } from "../../hooks/useFocusTrap";
 import type { GameStatus } from "../../domain/chess/types";
 import type { PlayerConfig } from "./types";
 import { deriveGameResult } from "./gameResultUtils";
-import { formatPlyCount, nameEndsWithColor } from "./playerLabels";
+import {
+  formatHintsUsed,
+  formatPlyCount,
+  nameEndsWithColor,
+} from "./playerLabels";
 import "./GameResultModal.css";
 
 export interface GameResultModalProps {
@@ -14,6 +18,8 @@ export interface GameResultModalProps {
     readonly b: PlayerConfig;
   };
   readonly moveCount: number;
+  /** Hints shown this game, per side (P13-S38); omitted lines show nothing. */
+  readonly hintsUsed?: { readonly w: number; readonly b: number } | undefined;
   readonly onRematch: () => void;
   readonly onNewGame: () => void;
   readonly onClose: () => void;
@@ -34,6 +40,7 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
   status,
   players,
   moveCount,
+  hintsUsed,
   onRematch,
   onNewGame,
   onClose,
@@ -41,6 +48,7 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
 }) => {
   const dialogRef = useRef<HTMLDivElement>(null);
   const primaryButtonRef = useRef<HTMLButtonElement>(null);
+  const hintsLine = formatHintsUsed(hintsUsed, players);
 
   useFocusTrap({
     isOpen,
@@ -179,6 +187,11 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
 
         <div className="game-result-stats" data-testid="game-result-stats">
           <span className="stat-item">{formatPlyCount(moveCount)}</span>
+          {hintsLine !== null && (
+            <span className="stat-item" data-testid="result-hints-used">
+              {hintsLine}
+            </span>
+          )}
         </div>
 
         <div className="game-result-actions" data-testid="game-result-actions">

@@ -82,6 +82,7 @@ export const Board: React.FC<BoardProps> = ({
   onClearSelection,
   announcement = null,
   moveDrawings = null,
+  hintArrow = null,
   renderSquare,
   renderPiece,
   className,
@@ -684,6 +685,7 @@ export const Board: React.FC<BoardProps> = ({
             : annotations
         }
         orientation={orientation}
+        hintArrow={hintArrow}
       />
 
       {pendingPromotion && (

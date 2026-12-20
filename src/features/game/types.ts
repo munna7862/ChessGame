@@ -273,6 +273,14 @@ function resolveStartPosition(
   return { initialFen, variant };
 }
 
+/** Hints shown in a game, per side (P13-S38). */
+export interface HintsUsed {
+  readonly w: number;
+  readonly b: number;
+}
+
+export const NO_HINTS_USED: HintsUsed = Object.freeze({ w: 0, b: 0 });
+
 export interface CapturedPieces {
   /** Pieces captured by White (i.e. Black pieces captured and removed from board) */
   readonly white: readonly PieceType[];
@@ -308,6 +316,8 @@ export interface GameSessionState {
   readonly moveHistory: readonly Move[];
   readonly capturedPieces: CapturedPieces;
   readonly startedAt: number;
+  /** Hints shown in this game, per side; Undo does not reduce it (P13-S38). */
+  readonly hintsUsed: HintsUsed;
   readonly isGameOver: boolean;
   readonly isCheck: boolean;
   readonly isCheckmate: boolean;
@@ -344,6 +354,8 @@ export interface PgnPreview {
 
 export interface IGameSessionController {
   getState(): GameSessionState;
+  /** Counts one hint shown to `color` in this game (P13-S38). */
+  recordHint(color: Color): void;
   subscribe(listener: (state: GameSessionState) => void): () => void;
   makeMove(move: MoveInput): Result<Move, ChessDomainError>;
   undo(): Result<Move, ChessDomainError>;

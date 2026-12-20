@@ -24,6 +24,7 @@ const BOARD_SHORTCUTS: ShortcutEntry[] = [
 const GAME_SHORTCUTS: ShortcutEntry[] = [
   { keys: ["Ctrl + N"], description: "Start new game" },
   { keys: ["Ctrl + Z", "u"], description: "Undo last move" },
+  { keys: ["h"], description: "Show or hide a hint" },
   { keys: ["Ctrl + F", "f"], description: "Flip board perspective" },
   { keys: ["Escape"], description: "Dismiss open dialog or menu" },
 ];

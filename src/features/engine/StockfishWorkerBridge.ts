@@ -188,8 +188,10 @@ export class StockfishWorkerBridge implements EngineWorkerBridge {
               ? { movetimeMs: request.request.movetimeMs }
               : {}),
             // An Elo search fixes its move at a known depth, so that depth
-            // bounds the search together with the move time.
-            ...(elo !== undefined && request.request.depth !== undefined
+            // bounds the search together with the move time; so does a
+            // search that asks for it (a hint, P13-S38).
+            ...((elo !== undefined || request.request.capDepth === true) &&
+            request.request.depth !== undefined
               ? { maxDepth: request.request.depth }
               : {}),
           })

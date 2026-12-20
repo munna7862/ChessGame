@@ -43,6 +43,12 @@ export interface EngineSearchOptions {
    * with UCI_LimitStrength off (P13-S37).
    */
   readonly elo?: number | undefined;
+  /**
+   * Bounds the search by `depth` as well as `movetimeMs`, whichever comes
+   * first. Without it a search with a move time ignores its depth, as the
+   * levels always have. Elo searches are always bounded (P13-S38).
+   */
+  readonly capDepth?: boolean | undefined;
   readonly sessionId?: string | undefined;
   /** Number of lines to search (UCI MultiPV). Defaults to 1. */
   readonly multiPv?: number | undefined;
@@ -125,6 +131,7 @@ export const EngineWorkerRequestSchema = z.discriminatedUnion("type", [
       movetimeMs: z.number().int().min(1).optional(),
       skillLevel: z.number().int().min(0).max(20).optional(),
       elo: z.number().int().min(ENGINE_ELO_MIN).max(ENGINE_ELO_MAX).optional(),
+      capDepth: z.boolean().optional(),
       multiPv: z.number().int().min(1).max(MAX_MULTI_PV).optional(),
       chess960: z.boolean().optional(),
     }),

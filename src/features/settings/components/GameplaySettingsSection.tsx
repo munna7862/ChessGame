@@ -12,6 +12,8 @@ export const GameplaySettingsSection: React.FC = () => {
     setShowLastMove,
     setShowEvalBar,
     setEngineLines,
+    setHints,
+    setExplainHints,
     setAutoQueen,
   } = useSettings();
 
@@ -159,6 +161,56 @@ export const GameplaySettingsSection: React.FC = () => {
             className={`toggle-switch ${settings.showEvalBar ? "toggle-switch--on" : ""}`}
             data-testid="switch-eval-bar"
             onClick={() => setShowEvalBar(!settings.showEvalBar)}
+          >
+            <span className="toggle-handle" />
+          </button>
+        </div>
+
+        <div className="settings-toggle-item">
+          <div className="settings-toggle-text">
+            <label htmlFor="switch-hints" className="settings-toggle-label">
+              Hints
+            </label>
+            <span className="settings-toggle-desc">
+              A Hint button (H) that shows the engine&apos;s best move in your
+              own games
+            </span>
+          </div>
+          <button
+            id="switch-hints"
+            type="button"
+            role="switch"
+            aria-checked={settings.hints}
+            className={`toggle-switch ${settings.hints ? "toggle-switch--on" : ""}`}
+            data-testid="switch-hints"
+            onClick={() => setHints(!settings.hints)}
+          >
+            <span className="toggle-handle" />
+          </button>
+        </div>
+
+        <div className="settings-toggle-item">
+          <div className="settings-toggle-text">
+            <label
+              htmlFor="switch-explain-hints"
+              className="settings-toggle-label"
+            >
+              Explain Hints
+            </label>
+            <span className="settings-toggle-desc">
+              Hover over or focus a hint to read what the move does and what the
+              engine sees
+            </span>
+          </div>
+          <button
+            id="switch-explain-hints"
+            type="button"
+            role="switch"
+            aria-checked={settings.explainHints}
+            disabled={!settings.hints}
+            className={`toggle-switch ${settings.explainHints ? "toggle-switch--on" : ""}`}
+            data-testid="switch-explain-hints"
+            onClick={() => setExplainHints(!settings.explainHints)}
           >
             <span className="toggle-handle" />
           </button>
