@@ -57,14 +57,22 @@ export class PgnFileService {
    * Triggers a safe local file download of the PGN content using standard Web Blob APIs.
    */
   public downloadPgnFile(filename: string, content: string): boolean {
+    const safeFilename = filename.endsWith(".pgn")
+      ? filename
+      : `${filename}.pgn`;
+    return this.downloadTextFile(safeFilename, content);
+  }
+
+  /**
+   * Downloads any text under the given file name, through the same browser
+   * path as PGN files (used for an unreadable game library's stored text).
+   */
+  public downloadTextFile(safeFilename: string, content: string): boolean {
     try {
       if (typeof window === "undefined" || typeof document === "undefined") {
         return false;
       }
 
-      const safeFilename = filename.endsWith(".pgn")
-        ? filename
-        : `${filename}.pgn`;
       const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
       const url = URL.createObjectURL(blob);
 

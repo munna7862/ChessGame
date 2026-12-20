@@ -69,6 +69,14 @@ export const LightbulbIcon: React.FC<IconProps> = ({
   </svg>
 );
 
+export const LibraryIcon: React.FC<IconProps> = ({ size = 13, className }) => (
+  <svg {...baseSvgProps(size, className)}>
+    <path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2.5Z" />
+    <path d="M6 21h13v-3" />
+    <path d="M9 7h6" />
+  </svg>
+);
+
 export const FlipBoardIcon: React.FC<IconProps> = ({
   size = 14,
   className,

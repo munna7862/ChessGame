@@ -72,6 +72,10 @@ export class SettingsService {
       hints: validPatch.hints ?? this.currentSettings.hints,
       explainHints:
         validPatch.explainHints ?? this.currentSettings.explainHints,
+      saveToLibrary:
+        validPatch.saveToLibrary ?? this.currentSettings.saveToLibrary,
+      libraryIncludeCvC:
+        validPatch.libraryIncludeCvC ?? this.currentSettings.libraryIncludeCvC,
       engineLines: validPatch.engineLines ?? this.currentSettings.engineLines,
       soundEnabled:
         validPatch.soundEnabled ?? this.currentSettings.soundEnabled,

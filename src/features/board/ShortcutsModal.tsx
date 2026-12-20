@@ -33,6 +33,7 @@ const TOOLS_SHORTCUTS: ShortcutEntry[] = [
   { keys: ["Ctrl + ,"], description: "Open Settings" },
   { keys: ["Ctrl + E"], description: "Export PGN" },
   { keys: ["Ctrl + I"], description: "Import PGN" },
+  { keys: ["Ctrl + L"], description: "Open the game library" },
   { keys: ["Ctrl + Shift + F"], description: "Open FEN position editor" },
   { keys: ["?", "F1"], description: "Show this Keyboard Shortcuts help" },
 ];

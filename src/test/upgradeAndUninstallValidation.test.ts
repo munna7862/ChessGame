@@ -294,6 +294,8 @@ describe("Phase 11 · Sprint 05: Upgrade & Uninstall Validation Suite (TC-LIFE-0
         showEvalBar: false,
         hints: true,
         explainHints: true,
+        saveToLibrary: true,
+        libraryIncludeCvC: false,
         engineLines: 0,
       },
       activeGame: null,

@@ -36,6 +36,8 @@ describe("Persistence Schema & Validation (TC-PERSIST-04 & TC-PERSIST-05)", () =
         showEvalBar: false,
         hints: true,
         explainHints: true,
+        saveToLibrary: true,
+        libraryIncludeCvC: false,
         engineLines: 0,
         soundEnabled: false,
         autoQueen: true,

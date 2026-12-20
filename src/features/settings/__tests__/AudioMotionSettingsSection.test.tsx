@@ -16,6 +16,8 @@ const baseSettings: PersistedSettings = {
   showEvalBar: false,
   hints: true,
   explainHints: true,
+  saveToLibrary: true,
+  libraryIncludeCvC: false,
   engineLines: 0,
   soundEnabled: true,
   autoQueen: false,

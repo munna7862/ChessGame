@@ -58,6 +58,10 @@ export const PersistedSettingsSchema = z.object({
   hints: z.boolean().default(true),
   /** Explanation of a hint on hover or focus (P13-S38). */
   explainHints: z.boolean().default(true),
+  /** Save finished games to the game library (P13-S39). */
+  saveToLibrary: z.boolean().default(true),
+  /** Also save Computer vs Computer games (P13-S39, decision 2). */
+  libraryIncludeCvC: z.boolean().default(false),
   /** Engine analysis lines to show (0 = off). */
   engineLines: z.number().int().min(0).max(5).default(0),
   soundEnabled: z.boolean().default(true),
@@ -138,6 +142,8 @@ export const PersistedActiveGameSchema = z.object({
       b: z.number().int().nonnegative(),
     })
     .optional(),
+  /** From an imported PGN: not added to the game library (P13-S39). */
+  imported: z.literal(true).optional(),
   /** Rule set; missing in saves from before Chess960, which are standard. */
   variant: z.enum(CHESS_VARIANTS).optional(),
   /**
@@ -192,6 +198,8 @@ export const DEFAULT_PERSISTED_SETTINGS: Readonly<PersistedSettings> =
     showEvalBar: false,
     hints: true,
     explainHints: true,
+    saveToLibrary: true,
+    libraryIncludeCvC: false,
     engineLines: 0,
     soundEnabled: true,
     autoQueen: false,

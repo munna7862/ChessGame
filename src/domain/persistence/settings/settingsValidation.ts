@@ -138,6 +138,18 @@ export function sanitizeSettings(raw: unknown): PersistedSettings {
   const explainHints = explainHintsParsed.success
     ? explainHintsParsed.data
     : defaults.explainHints;
+  const saveToLibraryParsed =
+    PersistedSettingsSchema.shape.saveToLibrary.safeParse(record.saveToLibrary);
+  const saveToLibrary = saveToLibraryParsed.success
+    ? saveToLibraryParsed.data
+    : defaults.saveToLibrary;
+  const libraryIncludeCvCParsed =
+    PersistedSettingsSchema.shape.libraryIncludeCvC.safeParse(
+      record.libraryIncludeCvC
+    );
+  const libraryIncludeCvC = libraryIncludeCvCParsed.success
+    ? libraryIncludeCvCParsed.data
+    : defaults.libraryIncludeCvC;
 
   const engineLinesParsed = PersistedSettingsSchema.shape.engineLines.safeParse(
     record.engineLines
@@ -189,6 +201,8 @@ export function sanitizeSettings(raw: unknown): PersistedSettings {
     showEvalBar,
     hints,
     explainHints,
+    saveToLibrary,
+    libraryIncludeCvC,
     engineLines,
     soundEnabled,
     autoQueen,

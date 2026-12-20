@@ -14,6 +14,8 @@ export const GameplaySettingsSection: React.FC = () => {
     setEngineLines,
     setHints,
     setExplainHints,
+    setSaveToLibrary,
+    setLibraryIncludeCvC,
     setAutoQueen,
   } = useSettings();
 
@@ -211,6 +213,58 @@ export const GameplaySettingsSection: React.FC = () => {
             className={`toggle-switch ${settings.explainHints ? "toggle-switch--on" : ""}`}
             data-testid="switch-explain-hints"
             onClick={() => setExplainHints(!settings.explainHints)}
+          >
+            <span className="toggle-handle" />
+          </button>
+        </div>
+
+        <div className="settings-toggle-item">
+          <div className="settings-toggle-text">
+            <label
+              htmlFor="switch-save-to-library"
+              className="settings-toggle-label"
+            >
+              Save Finished Games to the Library
+            </label>
+            <span className="settings-toggle-desc">
+              Keep each game you finish on this computer, to reopen, review and
+              export later
+            </span>
+          </div>
+          <button
+            id="switch-save-to-library"
+            type="button"
+            role="switch"
+            aria-checked={settings.saveToLibrary}
+            className={`toggle-switch ${settings.saveToLibrary ? "toggle-switch--on" : ""}`}
+            data-testid="switch-save-to-library"
+            onClick={() => setSaveToLibrary(!settings.saveToLibrary)}
+          >
+            <span className="toggle-handle" />
+          </button>
+        </div>
+
+        <div className="settings-toggle-item">
+          <div className="settings-toggle-text">
+            <label
+              htmlFor="switch-library-cvc"
+              className="settings-toggle-label"
+            >
+              Include Computer vs Computer Games
+            </label>
+            <span className="settings-toggle-desc">
+              Also save games the computer plays against itself
+            </span>
+          </div>
+          <button
+            id="switch-library-cvc"
+            type="button"
+            role="switch"
+            aria-checked={settings.libraryIncludeCvC}
+            disabled={!settings.saveToLibrary}
+            className={`toggle-switch ${settings.libraryIncludeCvC ? "toggle-switch--on" : ""}`}
+            data-testid="switch-library-cvc"
+            onClick={() => setLibraryIncludeCvC(!settings.libraryIncludeCvC)}
           >
             <span className="toggle-handle" />
           </button>

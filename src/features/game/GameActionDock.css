@@ -114,6 +114,11 @@
   gap: 0.4rem;
 }
 
+/* With Library, the block takes three to a row: two rows, as before. */
+.game-action-dock__util-pair--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 @media (max-width: 520px) {
   .game-action-dock__primary,
   .game-action-dock__primary--five {
@@ -125,7 +130,8 @@
     display: inline;
   }
 
-  .game-action-dock__utilities {
+  .game-action-dock__utilities,
+  .game-action-dock__util-pair--three {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
