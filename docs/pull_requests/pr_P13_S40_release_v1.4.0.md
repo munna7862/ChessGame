@@ -44,6 +44,7 @@ The owner asked for the check to be run on Claude's side, since no one can play 
 - **Found:** v1.3.0 kept two levels: New Game's (`chessforge:engine_difficulty_v1`, the one games used) and Settings › Engine's (`engineDifficulty` in the saved settings, which nothing read). v1.4.0 seeded its one default only from New Game's, so a level set only in v1.3.0's Settings › Engine came back as Level 3. **Fixed:** with no New Game level stored, the Settings level seeds the default (TC-P13S40-04, which fails without the fix).
 - **Upgrade:** checked with local storage written by v1.3.0's own code (TC-P13S40-04 in jsdom, TC-P13S40-E2E-01 in Chromium in CI).
 - **Play, hint, library, memory:** covered by the E2E suite run on the follow-up PR's head in CI (TC-P13S37-E2E-04 and -05, TC-P13S38-E2E-01, TC-P13S39-E2E-01, the memory figures from E2E-04).
+- **Also found:** CI on the fix's first head measured the 500-game library at 101 to 109 ms against the plan's 100 ms (64 to 85 ms on earlier heads, same code). **Fixed**: the list opens with 25 rows, about a dialog's height, and Show more adds 100.
 - **Not checked:** the installed Windows app itself (installer, WebView2, Task Manager). CI compiles the Windows installers but no one has run them.
 
 ## Review log

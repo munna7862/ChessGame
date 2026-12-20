@@ -29,6 +29,7 @@ Branch: `claude/p13-s40-release-v1.4.0`. Plan: `planning/sprints/P13-S40-release
 **CHK-40-01 run here (Claude, 2026-12-20, at the owner's request, on `3667b03`)**
 
 - [CDA] -> [SDE]: BLOCKING - A level set only in v1.3.0's Settings › Engine (saved as `engineDifficulty`, which v1.3.0 never read) did not carry over: v1.4.0 seeded its default from New Game's level only, so it showed Level 3. **Fixed** in a follow-up PR: with no New Game level stored, the Settings level seeds the default. TC-P13S40-04 fails without the fix; TC-P13S40-E2E-01 checks the upgrade in Chromium.
+- [SDE] -> [SDE]: BLOCKING - TC-P13S39-E2E-02 measured the 500-game library at 101 to 109 ms in CI on `d250d60` (64 to 85 ms on earlier heads with the same library code), too close to the plan's 100 ms. **Fixed**: 25 rows on opening, 100 more per Show more.
 - [SDET] -> [PO]: NOTE - The installed Windows app is still unchecked: CI compiles the installers, but no one has run them.
 
 ---
