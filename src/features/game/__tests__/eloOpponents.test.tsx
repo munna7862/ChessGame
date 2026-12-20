@@ -282,6 +282,30 @@ describe("P13-S37: Elo opponents", () => {
       });
     });
 
+    it("is seeded from v1.3.0's Settings › Engine level when New Game kept none (CHK-40-01)", () => {
+      window.localStorage.setItem(
+        "chessforge_state_v1",
+        JSON.stringify({ version: 1, settings: { engineDifficulty: 5 } })
+      );
+      expect(loadDefaultEngineStrength()).toEqual({
+        kind: "level",
+        level: 5,
+        elo: 1600,
+      });
+      // New Game's level, the one v1.3.0's games used, comes first.
+      window.localStorage.setItem(STORAGE_KEY_ENGINE_DIFFICULTY, "2");
+      expect(loadDefaultEngineStrength().level).toBe(2);
+      // A damaged or missing settings level falls back to Level 3.
+      window.localStorage.removeItem(STORAGE_KEY_ENGINE_DIFFICULTY);
+      window.localStorage.setItem("chessforge_state_v1", "{oops");
+      expect(loadDefaultEngineStrength().level).toBe(3);
+      window.localStorage.setItem(
+        "chessforge_state_v1",
+        JSON.stringify({ version: 1, settings: { engineDifficulty: 42 } })
+      );
+      expect(loadDefaultEngineStrength().level).toBe(3);
+    });
+
     it("remembers New Game's Strength choice for the next New Game", () => {
       startGame();
       fireEvent.click(screen.getByTestId("mode-human-vs-engine"));

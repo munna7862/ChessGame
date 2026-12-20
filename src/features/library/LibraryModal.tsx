@@ -98,10 +98,13 @@ function gamesWord(n: number): string {
 }
 
 /**
- * Rows drawn at first and added by each "Show more": a full library (500
- * games) would otherwise take a quarter of a second to open (P13-S39).
+ * Rows drawn when the list opens: about a dialog's height. A full library
+ * (500 games) drawn at once takes a quarter of a second to open, and 50 rows
+ * came too close to the plan's 100 ms in CI (P13-S39, CHK-40-01).
  */
-export const LIBRARY_ROW_PAGE = 50;
+export const LIBRARY_ROW_PAGE = 25;
+/** Rows each "Show more" adds. */
+export const LIBRARY_ROW_MORE = 100;
 
 const LibraryDialog: React.FC<Omit<LibraryModalProps, "isOpen">> = ({
   state,
@@ -486,7 +489,7 @@ const LibraryDialog: React.FC<Omit<LibraryModalProps, "isOpen">> = ({
                       className="btn-control library-modal__more"
                       data-testid="btn-library-show-more"
                       onClick={() =>
-                        setRowLimit((limit) => limit + LIBRARY_ROW_PAGE)
+                        setRowLimit((limit) => limit + LIBRARY_ROW_MORE)
                       }
                     >
                       {`Show more games (${notDrawn} left)`}

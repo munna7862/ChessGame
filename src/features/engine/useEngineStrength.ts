@@ -9,6 +9,7 @@ import {
   type EngineDifficultyLevel,
   type EngineStrength,
 } from "./difficulty";
+import { DEFAULT_STORAGE_KEY } from "../../domain/persistence/PersistenceService";
 
 /**
  * The one stored default computer strength (P13-S37). Both the New Game
@@ -48,9 +49,29 @@ function storage(): Storage | null {
 }
 
 /**
+ * The level that v1.3.0's Settings › Engine slider kept in the saved
+ * settings (`engineDifficulty`), or null. Nothing in v1.3.0 read it, but it
+ * is the level the user saw there (CHK-40-01, P13-S40).
+ */
+function legacySettingsLevel(store: Storage): EngineDifficultyLevel | null {
+  const raw = store.getItem(DEFAULT_STORAGE_KEY);
+  if (!raw) return null;
+  const state: unknown = JSON.parse(raw);
+  if (typeof state !== "object" || state === null) return null;
+  const settings: unknown = (state as { settings?: unknown }).settings;
+  if (typeof settings !== "object" || settings === null) return null;
+  const level = EngineDifficultyLevelSchema.safeParse(
+    (settings as { engineDifficulty?: unknown }).engineDifficulty
+  );
+  return level.success ? level.data : null;
+}
+
+/**
  * Reads the stored default. Before Sprint 37 the New Game dialog kept only
- * a level, under `chessforge:engine_difficulty_v1`; a first read seeds the
- * default from it.
+ * a level, under `chessforge:engine_difficulty_v1`, and Settings › Engine
+ * kept its own level in the saved settings. A first read seeds the default
+ * from New Game's level, the one games used, or else from the Settings
+ * level, so an upgrade from v1.3.0 shows the level the user set.
  */
 export function loadDefaultEngineStrength(): DefaultEngineStrength {
   const store = storage();
@@ -66,7 +87,11 @@ export function loadDefaultEngineStrength(): DefaultEngineStrength {
     const legacy = EngineDifficultyLevelSchema.safeParse(
       Number(store.getItem(STORAGE_KEY_ENGINE_DIFFICULTY))
     );
-    return legacy.success ? { ...FALLBACK, level: legacy.data } : FALLBACK;
+    if (legacy.success) return { ...FALLBACK, level: legacy.data };
+    const settingsLevel = legacySettingsLevel(store);
+    return settingsLevel !== null
+      ? { ...FALLBACK, level: settingsLevel }
+      : FALLBACK;
   } catch {
     return FALLBACK;
   }

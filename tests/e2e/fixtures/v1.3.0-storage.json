@@ -1,0 +1,4 @@
+{
+  "chessforge_state_v1": "{\"version\":1,\"updatedAt\":1797786768729,\"settings\":{\"boardTheme\":\"classic\",\"uiTheme\":\"midnight-slate\",\"pieceSet\":\"standard\",\"showCoordinates\":true,\"coordinateStyle\":\"inside\",\"showLegalMoves\":true,\"showLastMove\":true,\"showEvalBar\":false,\"engineLines\":0,\"soundEnabled\":true,\"autoQueen\":false,\"engineDifficulty\":3,\"reducedMotion\":false,\"volume\":80},\"activeGame\":{\"id\":\"game-session-1797786768721-1\",\"mode\":\"human_vs_engine\",\"fen\":\"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3\",\"moveHistorySan\":[\"e4\",\"e5\",\"Nf3\",\"Nc6\"],\"players\":{\"w\":{\"id\":\"p1\",\"name\":\"Player\",\"color\":\"w\",\"type\":\"human\"},\"b\":{\"id\":\"p2\",\"name\":\"Stockfish\",\"color\":\"b\",\"type\":\"engine\",\"difficulty\":5}},\"userOrientation\":\"w\",\"startedAt\":1797786768721,\"updatedAt\":1797786768728},\"metadata\":{}}",
+  "chessforge:engine_difficulty_v1": "5"
+}
