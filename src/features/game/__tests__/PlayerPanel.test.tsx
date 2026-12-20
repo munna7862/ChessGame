@@ -59,6 +59,16 @@ describe("PlayerPanel Component (TC-NG-13)", () => {
     expect(panel).toHaveClass("player-panel--active-turn");
   });
 
+  it("TC-P13S35-07: in check, the Check badge stands in for the Turn badge", () => {
+    render(
+      <PlayerPanel player={defaultWhitePlayer} isTurn={true} isCheck={true} />
+    );
+
+    // Both badges side by side pushed the clock out of a narrow panel.
+    expect(screen.getByTestId("player-check-w")).toHaveTextContent("Check");
+    expect(screen.queryByTestId("player-turn-w")).toBeNull();
+  });
+
   it("displays thinking indicator when engine player is thinking (TC-HVC-04)", () => {
     render(
       <PlayerPanel

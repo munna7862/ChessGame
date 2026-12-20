@@ -15,6 +15,7 @@ import {
   pgnCommentText,
 } from "../../domain/chess/pgnCommentCommands";
 import { SideLineView } from "./SideLineView";
+import { scrollRowIntoContainer } from "./scrollRowIntoContainer";
 import "./MoveHistoryPanel.css";
 
 export interface MoveHistoryPanelProps {
@@ -58,6 +59,8 @@ export interface MoveHistoryPanelProps {
   /** Whether the shown side line has a next move. */
   readonly canStepSideLineForward?: boolean | undefined;
   readonly className?: string | undefined;
+  /** Scroll the list instantly instead of smoothly (reduced motion). */
+  readonly reducedMotion?: boolean | undefined;
 }
 
 export type MoveMark = "inaccuracy" | "mistake" | "blunder";
@@ -172,6 +175,7 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
   onSideLineStep,
   canStepSideLineForward = false,
   className = "",
+  reducedMotion = false,
 }) => {
   const renderNotes = (plyIndex: number | undefined): React.ReactNode => {
     const note =
@@ -299,21 +303,18 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
     ? calculateMaterialAdvantage(capturedPieces)
     : null;
 
-  // Auto-scroll to the latest move row whenever new moves are added
+  // Keep the latest or selected move row in view. Only the list's own scroll
+  // area moves: `scrollIntoView` would also scroll the page (P13-S35).
   useEffect(() => {
-    if (
-      activeRowRef.current &&
-      typeof activeRowRef.current.scrollIntoView === "function"
-    ) {
-      activeRowRef.current.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
-      });
-    } else if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollTop =
-        scrollContainerRef.current.scrollHeight;
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    const behavior: ScrollBehavior = reducedMotion ? "auto" : "smooth";
+    if (activeRowRef.current) {
+      scrollRowIntoContainer(container, activeRowRef.current, behavior);
+    } else {
+      container.scrollTop = container.scrollHeight;
     }
-  }, [totalMoves, currentPly]);
+  }, [totalMoves, currentPly, reducedMotion]);
 
   const whiteName = players?.w.name ?? "White";
   const blackName = players?.b.name ?? "Black";

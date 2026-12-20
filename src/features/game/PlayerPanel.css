@@ -1,7 +1,12 @@
 .player-panel {
-  display: flex;
+  /* One line whatever the names and badges. The left column grows to the
+     full name first (from room for the avatar, a short name and the player
+     badge); the right column starts at its minimum, with the captured pieces
+     on two rows, and takes what is left. */
+  display: grid;
+  grid-template-columns: minmax(11.25rem, max-content) minmax(min-content, 1fr);
   align-items: center;
-  justify-content: space-between;
+  column-gap: 0.5rem;
   padding: 0.35rem 0.75rem;
   background: var(--surface-card, rgba(30, 41, 59, 0.85));
   backdrop-filter: blur(8px);
@@ -20,6 +25,8 @@
   box-shadow: var(--shadow-sm);
   width: 100%;
   box-sizing: border-box;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .player-panel--active-turn {
@@ -37,6 +44,7 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  min-width: 0;
 }
 
 .player-panel__avatar {
@@ -68,12 +76,14 @@
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
+  min-width: 0;
 }
 
 .player-panel__name-row {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  min-width: 0;
 }
 
 .player-panel__name {
@@ -81,6 +91,7 @@
   font-weight: 600;
   color: var(--text-primary, #f1f5f9);
   max-width: 180px;
+  min-width: 3rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -122,7 +133,36 @@
 .player-panel__meta {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.player-panel__avatar,
+.player-panel__rating,
+.player-panel__type-badge,
+.player-panel__meta > * {
+  flex-shrink: 0;
+}
+
+/* Captured pieces take one row, or two when space is short, which fit in
+   the clock's height. The list is never narrower than half its pieces
+   (--captured-columns), so it never wraps into a tall column. */
+.player-panel__meta > .player-panel__captured {
+  flex-shrink: 1;
+}
+
+.player-panel__captured .captured-pieces-tray__list {
+  min-width: calc(var(--captured-columns, 1) * 18px);
+}
+
+.player-panel__captured .captured-pieces-tray__glyph,
+.player-panel__captured .captured-pieces-tray__advantage {
+  flex-shrink: 0;
+}
+
+/* "Untimed" needs less room than a running clock. */
+.player-panel__clock-container .clock-display--untimed {
+  min-width: 0;
 }
 
 .player-panel__captured {

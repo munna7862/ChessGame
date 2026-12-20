@@ -2097,6 +2097,7 @@ const AppContent: React.FC<AppContentProps> = ({
             onSelectSideLineMove={handleSelectSideLineMove}
             onSideLineStep={handleSideLineStep}
             canStepSideLineForward={canStepSideLineForward}
+            reducedMotion={settings.reducedMotion || prefersReducedMotion}
           />
 
           {canAnalyzeGame && (
