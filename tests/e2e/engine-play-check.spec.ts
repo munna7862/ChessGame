@@ -41,11 +41,14 @@ function browserRssMb(): number | null {
 }
 
 test.describe("Engine play check (P13-S37, CHK-05 in the browser)", () => {
-  test("TC-P13S37-E2E-04: twelve moves against Elo 1600, each answered by a legal reply", async ({
+  test("TC-P13S37-E2E-04: twelve moves against Elo 1600, each answered by a legal reply, unless the game ends first", async ({
     page,
   }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(150_000);
     await page.goto("/");
+    await expect(page.getByTestId("chess-board")).toBeVisible();
+    // Before the engine's worker starts (it starts with the first search).
+    const rssBefore = browserRssMb();
     await page.getByTestId("btn-reset-game").click();
     await page.getByTestId("mode-human-vs-engine").click();
     await page.getByTestId("engine-strength-elo").click();
@@ -53,29 +56,58 @@ test.describe("Engine play check (P13-S37, CHK-05 in the browser)", () => {
     await page.getByTestId("btn-submit-new-game").click();
     await expect(page.getByTestId("player-rating-b")).toHaveText("Elo 1600");
 
-    for (let turn = 0; turn < 12; turn++) {
+    let answered = 0;
+    let gameOver = false;
+    while (answered < 12 && !gameOver) {
       const fen = await currentFen(page);
       const game = new Chess(fen);
-      if (game.isGameOver()) break;
       // A fixed, simple choice: a capture if there is one, else the first
       // move in the list; never a promotion (it would open a dialog).
       const moves = game.moves({ verbose: true }).filter((m) => !m.promotion);
       const pick = moves.find((m) => m.captured) ?? moves[0];
-      if (!pick) break;
+      expect(pick, `a move for White in ${fen}`).toBeDefined();
       const before = await plies(page);
-      await clickMove(page, pick.from, pick.to);
+      await clickMove(page, pick!.from, pick!.to);
+      if (
+        new Chess(fen)
+          .move({ from: pick!.from, to: pick!.to })
+          .san.endsWith("#")
+      ) {
+        gameOver = true;
+        break;
+      }
+      // The engine's reply: one more ply, or the game ends on our move.
       await expect
-        .poll(() => plies(page), { timeout: 15_000 })
-        .toBeGreaterThanOrEqual(before + 2);
-      if (await page.getByTestId("game-result-modal").isVisible()) break;
+        .poll(
+          async () =>
+            (await plies(page)) >= before + 2 ||
+            (await page.getByTestId("game-result-modal").isVisible()),
+          { timeout: 15_000 }
+        )
+        .toBe(true);
+      if ((await plies(page)) >= before + 2) answered += 1;
+      gameOver = await page.getByTestId("game-result-modal").isVisible();
     }
-    expect(await plies(page)).toBeGreaterThanOrEqual(8);
-    const rss = browserRssMb();
-    test.info().annotations.push({
-      type: "browser-rss-mb",
-      description: String(rss),
-    });
-    console.info(`TC-P13S37-E2E-04 browser RSS after the Elo game: ${rss} MB`);
+    const total = await plies(page);
+    expect(
+      answered === 12 || gameOver,
+      `${answered} replies, game over: ${gameOver}`
+    ).toBe(true);
+    const rssAfter = browserRssMb();
+    const memory =
+      rssBefore !== null && rssAfter !== null
+        ? `${rssAfter} MB (${rssAfter - rssBefore} MB more than before the engine started)`
+        : "not measured";
+    test.info().annotations.push(
+      {
+        type: "replies",
+        description: `${answered} replies in ${total} plies`,
+      },
+      { type: "browser-rss", description: memory }
+    );
+    console.info(
+      `TC-P13S37-E2E-04: ${answered} replies in ${total} plies, game over: ${gameOver}; browser processes ${memory}`
+    );
   });
 
   test("TC-P13S37-E2E-05: Level 1 against Elo 1500 in Computer vs Computer plays to its end", async ({

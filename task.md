@@ -40,6 +40,12 @@ Branch: `claude/p13-s37-stockfish-elo`, PR #114 (https://github.com/munna7862/Ch
 - [SDET] -> [SDE]: BLOCKING - CI's E2E run on `24d1255` failed TC-P13S37-E2E-01 (the HvE case): with the evaluation bar on, starting a New Game left the bar "analysing" for good. Cause, older than this sprint: `cancelThinking` (called by New Game, Load FEN, Undo, Resign and others) cancelled whatever search the shared engine was running, including the evaluation bar's; when the new game starts from the same position, the bar's effect does not run again, so its search never finishes. Stockfish 19 makes the window more likely to be hit, not the cause. `cancelThinking` now cancels only the opponent's own search. **Fixed**, with a test that fails without the fix.
 - [CDA] -> [CDA]: NONE - Checked that every other search states its own strength: the evaluation bar and game analysis send Skill 20, and an Elo search after a level search uses `UCI_Elo` (Stockfish ignores `Skill Level` while `UCI_LimitStrength` is on).
 
+**Kira's review (2026-12-20, `f637698`)**
+
+- [Kira] -> [SDE]: BLOCKING - Start from FEN in Human vs Computer used the stored default strength, not the current computer's, so an Elo 1800 opponent could come back as the default level. **Fixed**: the dialog is seeded from the engine player and keeps changes to that game; TC-P13S37-14 fails without the fix.
+- [Kira] -> [SDET]: NON-BLOCKING - TC-P13S37-E2E-04 could pass after four replies. **Fixed**: it passes only with twelve replies or a finished game, and records the count.
+- [Kira] -> [PO]: NOTE - The browser run does not replace an installed Windows check. The owner asked on 2026-12-20 for the check to be run locally instead of with the Windows installer; the Windows build itself is covered by CI's Tauri compilation.
+
 ---
 
 ## Persona Handoff Status

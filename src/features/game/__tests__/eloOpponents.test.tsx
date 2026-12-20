@@ -201,6 +201,77 @@ describe("P13-S37: Elo opponents", () => {
     });
   });
 
+  describe("TC-P13S37-14: starting from the current position keeps the computer's own strength", () => {
+    it("an Elo 1800 opponent stays Elo 1800 when the stored default is Level 5", () => {
+      window.localStorage.setItem(
+        STORAGE_KEY_ENGINE_STRENGTH,
+        JSON.stringify({ kind: "level", level: 5, elo: 1600 })
+      );
+      resetDefaultEngineStrengthCache();
+      const onStart = vi.fn();
+      render(
+        <NewGameModal
+          isOpen={true}
+          onClose={vi.fn()}
+          onStartGame={onStart}
+          initialValues={{
+            mode: "human_vs_engine",
+            player1Name: "You",
+            player2Name: "Stockfish",
+            player1Color: "w",
+            initialFen:
+              "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+            elo: 1800,
+            blackElo: 1800,
+          }}
+        />
+      );
+      expect(screen.getByTestId("engine-strength-elo")).toHaveAttribute(
+        "aria-checked",
+        "true"
+      );
+      expect(
+        (screen.getByTestId("engine-elo-number") as HTMLInputElement).value
+      ).toBe("1800");
+      fireEvent.click(screen.getByTestId("btn-submit-new-game"));
+      const engine = lastSession(onStart).config.players!.b;
+      expect(engine.elo).toBe(1800);
+      expect(engine.difficulty).toBeUndefined();
+      // The stored default is not changed by this game.
+      expect(loadDefaultEngineStrength()).toMatchObject({
+        kind: "level",
+        level: 5,
+      });
+    });
+
+    it("a change in that dialog applies to the game and leaves the default alone", () => {
+      const onStart = vi.fn();
+      render(
+        <NewGameModal
+          isOpen={true}
+          onClose={vi.fn()}
+          onStartGame={onStart}
+          initialValues={{
+            mode: "human_vs_engine",
+            player1Name: "You",
+            player2Name: "Stockfish",
+            player1Color: "w",
+            difficulty: 2,
+          }}
+        />
+      );
+      expect(
+        (screen.getByTestId("select-engine-difficulty") as HTMLSelectElement)
+          .value
+      ).toBe("2");
+      fireEvent.click(screen.getByTestId("engine-strength-elo"));
+      fireEvent.click(screen.getByTestId("engine-elo-pick-2200"));
+      fireEvent.click(screen.getByTestId("btn-submit-new-game"));
+      expect(lastSession(onStart).config.players!.b.elo).toBe(2200);
+      expect(loadDefaultEngineStrength().kind).toBe("level");
+    });
+  });
+
   describe("TC-P13S37-10: one default strength", () => {
     it("is seeded on first run from New Game's stored level", () => {
       window.localStorage.setItem(STORAGE_KEY_ENGINE_DIFFICULTY, "6");
