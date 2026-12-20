@@ -83,6 +83,12 @@ describe("Bundled puzzle set (TC-P13S34-01)", () => {
     };
     expect(parsePuzzleFile(raw).map((p) => p.id)).toEqual([first.id]);
     expect(parsePuzzleFile({ puzzles: "none" })).toEqual([]);
+
+    // The app's loader skips the replay, which takes about half a second for
+    // the whole set, and checks a line when its puzzle starts instead.
+    expect(
+      parsePuzzleFile(raw, { checkLines: false }).map((p) => p.id)
+    ).toEqual([first.id, "bad2"]);
   });
 
   it("gives every theme in the set a readable label", () => {

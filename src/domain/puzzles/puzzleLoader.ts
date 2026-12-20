@@ -9,7 +9,9 @@ let puzzlesPromise: Promise<readonly Puzzle[]> | null = null;
 export function loadPuzzles(): Promise<readonly Puzzle[]> {
   if (!puzzlesPromise) {
     puzzlesPromise = import("./puzzles.json")
-      .then((module) => parsePuzzleFile(module.default))
+      // Lines are checked when a puzzle starts, so loading does not block
+      // the UI for the whole set.
+      .then((module) => parsePuzzleFile(module.default, { checkLines: false }))
       .catch((error: unknown) => {
         puzzlesPromise = null;
         throw error;

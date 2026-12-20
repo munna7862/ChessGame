@@ -107,6 +107,7 @@ import {
 } from "./features/training";
 import {
   ANY_PRACTICE_FILTER,
+  isPuzzleLineLegal,
   loadPuzzles,
   pickPracticePuzzle,
   solverColor,
@@ -1202,6 +1203,13 @@ const AppContent: React.FC<AppContentProps> = ({
    * side's first move.
    */
   const startPuzzle = (puzzle: Puzzle, isDaily: boolean) => {
+    // The set is loaded without replaying every line, so this one is checked
+    // here; a puzzle that cannot be played is not started.
+    if (!isPuzzleLineLegal(puzzle.fen, puzzle.moves)) {
+      setAnnouncement(`Puzzle ${puzzle.id} could not be started.`);
+      showToast("This puzzle could not be started");
+      return;
+    }
     const solver = solverColor(puzzle);
     setDrillRun(null);
     startNewSession(
@@ -1257,6 +1265,13 @@ const AppContent: React.FC<AppContentProps> = ({
       return;
     }
     startPuzzle(puzzle, false);
+  };
+
+  // The app plays the rest of the line, so a promotion the user had begun
+  // choosing is dropped: picking it later would play a move out of turn.
+  const handleShowSolution = () => {
+    handlePromotionCancel();
+    puzzleRunner.revealSolution();
   };
 
   const handleExitPuzzle = () => {
@@ -1644,7 +1659,7 @@ const AppContent: React.FC<AppContentProps> = ({
                 solverColor(activePuzzle.run.puzzle) === "w" ? "White" : "Black"
               }
               onHint={puzzleRunner.hint}
-              onShowSolution={puzzleRunner.revealSolution}
+              onShowSolution={handleShowSolution}
               onNext={() => startPracticePuzzle(activePuzzle.run.puzzle.id)}
               onExit={handleExitPuzzle}
             />

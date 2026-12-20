@@ -71,18 +71,34 @@ export function isPuzzleLineLegal(fen: string, moves: readonly string[]) {
   return moves.every((move) => isOk(game.makeMove(parseUciMove(move))));
 }
 
+export interface ParsePuzzleOptions {
+  /**
+   * Replays every line with the chess rules (the default). Replaying 600
+   * lines takes about half a second, so the app's loader leaves it out and
+   * checks a puzzle's line when the puzzle starts; the bundled set is checked
+   * when it is built and in its test.
+   */
+  readonly checkLines?: boolean;
+}
+
 /**
  * The valid puzzles of an untrusted list: an entry that fails the schema,
- * whose line is not legal or whose id repeats is left out.
+ * whose line has an odd length or is not legal, or whose id repeats is left
+ * out.
  */
-export function parsePuzzleList(entries: readonly unknown[]): Puzzle[] {
+export function parsePuzzleList(
+  entries: readonly unknown[],
+  { checkLines = true }: ParsePuzzleOptions = {}
+): Puzzle[] {
   const seen = new Set<string>();
   const puzzles: Puzzle[] = [];
   for (const entry of entries) {
     const parsed = PuzzleSchema.safeParse(entry);
     if (!parsed.success || seen.has(parsed.data.id)) continue;
     if (parsed.data.moves.length % 2 !== 0) continue;
-    if (!isPuzzleLineLegal(parsed.data.fen, parsed.data.moves)) continue;
+    if (checkLines && !isPuzzleLineLegal(parsed.data.fen, parsed.data.moves)) {
+      continue;
+    }
     seen.add(parsed.data.id);
     puzzles.push(parsed.data);
   }
@@ -90,9 +106,12 @@ export function parsePuzzleList(entries: readonly unknown[]): Puzzle[] {
 }
 
 /** The puzzles of an untrusted file, or none when its shape is wrong. */
-export function parsePuzzleFile(raw: unknown): Puzzle[] {
+export function parsePuzzleFile(
+  raw: unknown,
+  options: ParsePuzzleOptions = {}
+): Puzzle[] {
   const parsed = PuzzleFileSchema.safeParse(raw);
-  return parsed.success ? parsePuzzleList(parsed.data.puzzles) : [];
+  return parsed.success ? parsePuzzleList(parsed.data.puzzles, options) : [];
 }
 
 export function difficultyOf(rating: number): PuzzleDifficulty {

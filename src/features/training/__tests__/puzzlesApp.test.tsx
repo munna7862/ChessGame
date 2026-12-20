@@ -410,6 +410,32 @@ describe("Puzzles in the app (P13-S34)", () => {
     expect(message()).toBe("Solution shown");
   });
 
+  it("TC-P13S34-11b: Show solution closes a promotion the user had begun choosing, so it cannot be played out of turn", async () => {
+    renderApp();
+    await startPractice("hard", "any");
+    await reply();
+    await userMove("e7", "e8");
+    expect(screen.getByTestId("promotion-choice-q")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("btn-puzzle-solution"));
+    expect(screen.queryByTestId("promotion-choice-q")).not.toBeInTheDocument();
+    await reply();
+    expect(message()).toBe("Solution shown");
+    expect(moveCount()).toBe("2");
+    expect(currentFen()).toBe(fenAfter(FIXTURE_C.fen, FIXTURE_C.moves));
+  });
+
+  it("TC-P13S34-11c: a puzzle whose line is not legal is not started", async () => {
+    const broken = { ...FIXTURE_B, id: "broken", moves: ["b7b5", "a8a1"] };
+    render(
+      <App timeProvider={fakeTime} puzzles={[broken]} puzzleRandom={() => 0} />
+    );
+    await startPractice("any", "any");
+    expect(screen.queryByTestId("puzzle-bar")).not.toBeInTheDocument();
+    expect(moveCount()).toBe("0");
+    expect(currentFen()).not.toBe(broken.fen);
+  });
+
   it("TC-P13S34-12: fixture A: the other mate Rd8# solves it", async () => {
     renderApp();
     await startPractice("easy", "mateIn1");
