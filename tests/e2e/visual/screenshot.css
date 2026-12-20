@@ -1,0 +1,9 @@
+/*
+ * Applied only while a reference screenshot is taken (P13-S35).
+ * The version badge changes with every release and toasts come and go on a
+ * timer, so both are hidden; the space they take is kept.
+ */
+[data-testid="app-version"],
+[data-testid="toast-container"] {
+  visibility: hidden !important;
+}
