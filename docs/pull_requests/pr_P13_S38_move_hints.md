@@ -49,6 +49,10 @@
 - [SDE] -> [SDE]: NONE - Checked: a hint never runs at an Elo opponent's limited strength (each search states its own, Sprint 37), the evaluation and engine lines pause and resume around it, a hint is dropped on a move, Undo, review, a new game from the same position and the end of the game, the arrow never reaches the PGN, and repeated presses never start a second search.
 - [CDA] -> [CDA]: NONE - Checked the explanation's facts against chess.js with pinned pieces, mates for either side and the "clearly the best" gap only between two centipawn scores.
 
+**Kira's review (2026-12-20, `d4f4c61`)**
+
+- [Kira] -> [SDE]: BLOCKING - When the shared engine cancelled a hint's search with the position unchanged, the hook returned before clearing its request, so Hint stayed "searching" and the evaluation stayed paused. **Fixed**: a cancellation the hook did not cause clears the live request (without a "no hint" message), and a cancellation caused by a newer state still leaves the request to that state. The new TC-P13S38-04 case fails without the fix and checks that a second hint then starts and shows.
+
 ## AI-Assisted & Multi-Agent Verification Checklist
 
 - [x] Clean diff: Sprint 38 scope only.

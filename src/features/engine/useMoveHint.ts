@@ -165,8 +165,14 @@ export function useMoveHint({
         setHint(shown);
       } catch (err) {
         ownsSearch = false;
-        if (cancelled || err instanceof EngineSearchCancelledError) return;
-        setRequest(null);
+        // This effect was replaced (new position, hint cleared, …): the
+        // newer state owns the request.
+        if (cancelled) return;
+        // Still the live request: drop it so Hint and the evaluation are
+        // free again. A search the engine cancelled itself (another caller
+        // took the engine) is no failure to report (Kira's review of #115).
+        setRequest((current) => (current?.id === request.id ? null : current));
+        if (err instanceof EngineSearchCancelledError) return;
         onFailedRef.current?.();
       } finally {
         if (unsubscribe) {
