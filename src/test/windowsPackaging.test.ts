@@ -6,7 +6,7 @@ import { z } from "zod";
 const TauriConfigSchema = z.object({
   $schema: z.string().optional(),
   productName: z.literal("ChessForge"),
-  version: z.literal("1.2.0"),
+  version: z.literal("1.3.0"),
   identifier: z.literal("com.chessforge.app"),
   build: z.object({
     beforeDevCommand: z.string(),
@@ -79,7 +79,7 @@ describe("Phase 11 · Sprint 02: Windows Packaging & Installer Invariants", () =
 
   it("TC-PKG-03: verifies synchronized product metadata and descriptive fields", () => {
     expect(tauriConfig.productName).toBe("ChessForge");
-    expect(tauriConfig.version).toBe("1.2.0");
+    expect(tauriConfig.version).toBe("1.3.0");
     expect(tauriConfig.identifier).toBe("com.chessforge.app");
     expect(tauriConfig.bundle.publisher).toBe("ChessForge Team");
     expect(tauriConfig.bundle.copyright).toContain("ChessForge Team");
@@ -88,9 +88,9 @@ describe("Phase 11 · Sprint 02: Windows Packaging & Installer Invariants", () =
     expect(tauriConfig.bundle.longDescription).toBeTruthy();
 
     expect(packageJson.name).toBe("chessforge");
-    expect(packageJson.version).toBe("1.2.0");
+    expect(packageJson.version).toBe("1.3.0");
     expect(cargoToml).toContain('name = "chessforge"');
-    expect(cargoToml).toContain('version = "1.2.0"');
+    expect(cargoToml).toContain('version = "1.3.0"');
   });
 
   it("TC-PKG-04: verifies that all referenced application icons exist on disk", () => {

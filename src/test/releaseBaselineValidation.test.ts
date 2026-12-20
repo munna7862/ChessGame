@@ -33,14 +33,14 @@ describe("Phase 11 · Sprint 06: v1.0 Release and Post-Release Baseline Validati
 
   // TC-REL-01 & TC-REL-09: Version Synchronization & Release Manifest
   describe("TC-REL-01 & TC-REL-09: Version Manifest Synchronization", () => {
-    it("should have synchronized version 1.2.0 across all workspace manifests", () => {
+    it("should have synchronized version 1.3.0 across all workspace manifests", () => {
       const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, "utf8"));
       const tauriConf = JSON.parse(fs.readFileSync(tauriConfPath, "utf8"));
       const cargoToml = fs.readFileSync(cargoTomlPath, "utf8");
 
-      expect(packageJson.version).toBe("1.2.0");
-      expect(tauriConf.version).toBe("1.2.0");
-      expect(cargoToml).toMatch(/version\s*=\s*"1\.2\.0"/);
+      expect(packageJson.version).toBe("1.3.0");
+      expect(tauriConf.version).toBe("1.3.0");
+      expect(cargoToml).toMatch(/version\s*=\s*"1\.3\.0"/);
     });
 
     it("should define correct release bundle configuration in tauri.conf.json", () => {
