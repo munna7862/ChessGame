@@ -19,10 +19,10 @@ Branch: `claude/youthful-wright-27iijc`. Follows Sprint 34 (Puzzle Mode), merged
 - [x] **DEV-1345**: [Dev Architect / Senior SDE] Stepping back pauses a Computer vs Computer game; names and move counts in the result and resume dialogs (defects 4 to 7).
 - [x] **DEV-1347**: [Dev Architect / Senior SDE] Player panels stay one line high: the name first, then the captured pieces on at most two rows (defect 8, found by the layout guards).
 - [x] **SDET-1371**: [SDET Architect] Layout guards (`tests/e2e/layout-guards.spec.ts`): 10 of 17 fail against `main`'s source, all pass after the fixes; component tests `TC-P13S35-01` to `-07`; each fix undone in turn is caught.
-- [/] **DEV-1346**: [Dev Architect / Senior SDE] Screenshot tests (`tests/e2e/visual/`, `playwright.visual.config.ts`), the `visual-tests` CI job in the pinned Playwright container and the `visual-baselines.yml` workflow. Remaining: the first reference images, taken by the workflow on this branch.
+- [x] **DEV-1346**: [Dev Architect / Senior SDE] Screenshot tests (`tests/e2e/visual/`, `playwright.visual.config.ts`), the `visual-tests` CI job in the pinned Playwright container and the `visual-baselines.yml` workflow. The 15 reference images were taken by the workflow on this branch (run 50600160756, commit `68ca07b`) and reviewed one by one.
 - [x] **SEC-1335**: [Security Officer] Workflow review: actions pinned to the same major versions as before, image pinned to `v1.62.1-noble`; CI keeps `contents: read`; in `visual-baselines.yml` only the commit job can write, it runs none of the branch's code, accepts only PNG files, checks that the branch has not moved and refuses `main`; fork pull requests are ignored; branch names reach the shell only through environment variables.
 - [x] **PO-1336**: [Product Owner] UX review from screenshots at the six window sizes, before and after. Fixed during review: with an earlier version of the player panel, the engine names shortened to "Stockfis…" at 1200×800; they are now shown in full there.
-- [/] **DO-1335**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S35_layout_fixes_and_visual_tests.md` written; reference images, CI green and owner merge to follow.
+- [/] **DO-1335**: [DevOps Engineer] PR record `docs/pull_requests/pr_P13_S35_layout_fixes_and_visual_tests.md` written; reference images taken and reviewed; CI green and owner merge to follow.
 
 ---
 
@@ -45,5 +45,5 @@ UI check, 2026-12-20, `main` at `4bcc24c` (details and measurements in the plan)
 ## Persona Handoff Status
 
 - **Current Persona:** DevOps Engineer
-- **Handoff Target:** First reference images from `visual-baselines.yml`, then CI and the owner's review
-- **Sprint Status:** **IN REVIEW** (fixes, layout guards and screenshot tests built; reference images pending)
+- **Handoff Target:** CI with the reference images, then the owner's review
+- **Sprint Status:** **IN REVIEW** (fixes, layout guards, screenshot tests and reference images done; CI and merge pending)
