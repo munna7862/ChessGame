@@ -42,7 +42,6 @@
   color: var(--text-primary, #f8fafc);
   font: inherit;
   font-weight: 500;
-  color-scheme: dark;
 }
 
 .library-modal__field select:focus-visible,

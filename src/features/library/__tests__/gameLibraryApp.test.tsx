@@ -28,6 +28,7 @@ import {
 import { PgnFileService } from "../../../domain/persistence/PgnFileService";
 import { FIXTURES } from "../../../domain/puzzles/__tests__/puzzleFixtures";
 import type { MoveInput } from "../../../domain/chess/types";
+import { PUZZLE_REPLY_DELAY_MS } from "../../training/usePuzzleRunner";
 
 /**
  * Phase 13 · Sprint 39: the game library in the app.
@@ -269,12 +270,22 @@ describe("Game library in the app (P13-S39)", () => {
   });
 
   it("TC-P13S39-10: puzzles and endgame drills are not saved", async () => {
+    // On 2026-12-19 the daily puzzle is fixture B; solving it mates.
+    vi.setSystemTime(new Date(2026, 11, 19, 12, 0));
     renderApp({ puzzles: FIXTURES, puzzleRandom: () => 0 });
     fireEvent.click(screen.getByTestId("btn-open-puzzles"));
     fireEvent.click(screen.getByTestId("btn-start-daily-puzzle"));
-    await flush();
-    await inSession(() => session.timeout(session.getState().turn));
+    // The app plays the puzzle's first move after its pause.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PUZZLE_REPLY_DELAY_MS);
+    });
+    await play([["e2", "e8"]]);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PUZZLE_REPLY_DELAY_MS);
+    });
+    await play([["e1", "e8"]]);
     expect(session.getState().isGameOver).toBe(true);
+    expect(session.getState().status.state).toBe("checkmate");
 
     fireEvent.click(screen.getByTestId("btn-open-endgame-training"));
     fireEvent.click(screen.getByTestId("drill-option-kqk"));

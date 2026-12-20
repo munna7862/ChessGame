@@ -177,7 +177,10 @@ function librarySaveMessage(report: SaveGameReport): {
     case "replaced":
       return report.removed > 0
         ? {
-            text: `Game saved to your library. To make room, the ${report.removed} oldest unstarred ${report.removed === 1 ? "game was" : "games were"} removed.`,
+            text:
+              report.removed === 1
+                ? "Game saved to your library. To make room, the oldest unstarred game was removed."
+                : `Game saved to your library. To make room, the ${report.removed} oldest unstarred games were removed.`,
             variant: "info",
           }
         : null;
