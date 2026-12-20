@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { loadDefaultEngineStrength } from "../../engine/useEngineStrength";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import React from "react";
 import { SettingsProvider, SettingsModal } from "../index";
@@ -196,7 +197,12 @@ describe("Phase 08 · Sprint 06: SettingsModal Component & Integration (TC-SETUI
     const difficultySlider = screen.getByTestId("slider-engine-difficulty");
     fireEvent.change(difficultySlider, { target: { value: "7" } });
 
-    expect(settingsService.getSettings().engineDifficulty).toBe(7);
+    // P13-S37: the slider changes the one stored default strength that New
+    // Game uses, not the unread `settings.engineDifficulty`.
+    expect(loadDefaultEngineStrength()).toMatchObject({
+      kind: "level",
+      level: 7,
+    });
     expect(
       screen.getByTestId("engine-difficulty-level-label")
     ).toHaveTextContent("Level 7 – Master");

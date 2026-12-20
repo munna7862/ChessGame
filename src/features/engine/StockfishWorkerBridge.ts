@@ -37,17 +37,22 @@ export interface IWorkerLike {
 }
 
 /**
- * Factory creating default browser Worker loading vendored Stockfish WASM/JS.
+ * The vendored engine: Stockfish 19 Lite, single-threaded WebAssembly
+ * (docs/engine/stockfish_vendor.md). The script fetches the `.wasm` of the
+ * same name from the same folder.
+ */
+export const STOCKFISH_WORKER_SCRIPT =
+  "/vendor/stockfish/stockfish-19-lite-single.js";
+
+/**
+ * Factory creating default browser Worker loading the vendored Stockfish build.
  */
 export function createDefaultStockfishWorker(): IWorkerLike {
   if (typeof Worker === "undefined") {
     throw new Error("WebWorker is not available in current environment");
   }
 
-  // Use stockfish.js for self-contained execution without external binary fetch dependencies
-  const scriptPath = "/vendor/stockfish/stockfish.js";
-
-  return new Worker(scriptPath);
+  return new Worker(STOCKFISH_WORKER_SCRIPT);
 }
 
 type HandshakeStage =
@@ -79,6 +84,10 @@ export class StockfishWorkerBridge implements EngineWorkerBridge {
   /** MultiPV value the engine currently has, so searches only change it when needed. */
   private currentMultiPv = 1;
   private currentChess960 = false;
+  /** UCI_LimitStrength as the engine has it (Stockfish's default is off). */
+  private currentLimitStrength = false;
+  /** UCI_Elo last sent, or null when none was sent since the engine started. */
+  private currentElo: number | null = null;
 
   private readonly boundOnMessage: (e: MessageEvent | ErrorEvent) => void;
   private readonly boundOnError: (e: MessageEvent | ErrorEvent) => void;
@@ -148,6 +157,21 @@ export class StockfishWorkerBridge implements EngineWorkerBridge {
           this.sendToWorker(formatSetOption("MultiPV", multiPv));
           this.currentMultiPv = multiPv;
         }
+        // Strength is engine-wide too: each search states its own, so a
+        // search after an Elo search never runs at the limited strength
+        // (P13-S37). UCI_Elo is sent before UCI_LimitStrength is turned on.
+        const elo = request.request.elo;
+        if (elo !== undefined && elo !== this.currentElo) {
+          this.sendToWorker(formatSetOption("UCI_Elo", elo));
+          this.currentElo = elo;
+        }
+        const limitStrength = elo !== undefined;
+        if (limitStrength !== this.currentLimitStrength) {
+          this.sendToWorker(
+            formatSetOption("UCI_LimitStrength", limitStrength)
+          );
+          this.currentLimitStrength = limitStrength;
+        }
         // UCI_Chess960 is engine-wide too: switch it only when it changes.
         const chess960 = request.request.chess960 ?? false;
         if (chess960 !== this.currentChess960) {
@@ -162,6 +186,11 @@ export class StockfishWorkerBridge implements EngineWorkerBridge {
               : {}),
             ...(request.request.movetimeMs !== undefined
               ? { movetimeMs: request.request.movetimeMs }
+              : {}),
+            // An Elo search fixes its move at a known depth, so that depth
+            // bounds the search together with the move time.
+            ...(elo !== undefined && request.request.depth !== undefined
+              ? { maxDepth: request.request.depth }
               : {}),
           })
         );
@@ -220,6 +249,8 @@ export class StockfishWorkerBridge implements EngineWorkerBridge {
     this.stoppedSearchTokens = [];
     this.currentMultiPv = 1;
     this.currentChess960 = false;
+    this.currentLimitStrength = false;
+    this.currentElo = null;
   }
 
   // ---------------------------------------------------------------------------

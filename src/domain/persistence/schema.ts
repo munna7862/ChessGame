@@ -82,6 +82,8 @@ export const PersistedPlayerConfigSchema = z.object({
   type: z.enum(["human", "engine"]),
   rating: z.number().optional(),
   difficulty: z.number().int().min(1).max(8).optional(),
+  /** Engine players at a Stockfish Elo (P13-S37); absent in v1.3.0 saves. */
+  elo: z.number().int().min(1320).max(3190).optional(),
 });
 export type PersistedPlayerConfig = z.infer<typeof PersistedPlayerConfigSchema>;
 

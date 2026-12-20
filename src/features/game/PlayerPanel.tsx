@@ -75,13 +75,23 @@ export const PlayerPanel: React.FC<PlayerPanelProps> = ({
             >
               {player.name}
             </span>
-            {player.rating !== undefined && (
+            {player.type === "engine" && player.elo !== undefined ? (
               <span
                 className="player-panel__rating"
                 data-testid={`player-rating-${player.color}`}
+                title="Stockfish's engine rating (CCRL blitz scale), approximate"
               >
-                {player.rating}
+                Elo {player.elo}
               </span>
+            ) : (
+              player.rating !== undefined && (
+                <span
+                  className="player-panel__rating"
+                  data-testid={`player-rating-${player.color}`}
+                >
+                  {player.rating}
+                </span>
+              )
             )}
             <span
               className={`player-panel__type-badge player-panel__type-badge--${player.type}`}

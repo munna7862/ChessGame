@@ -145,6 +145,14 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
             {!nameEndsWithColor(players.w.name, "w") && (
               <span className="player-label">(White)</span>
             )}
+            {players.w.type === "engine" && players.w.elo !== undefined && (
+              <span
+                className="player-label"
+                data-testid="result-player-strength-w"
+              >
+                · Elo {players.w.elo}
+              </span>
+            )}
           </div>
           <div className="summary-vs" aria-hidden="true">
             vs
@@ -157,6 +165,14 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
             <span className="player-name">{players.b.name}</span>
             {!nameEndsWithColor(players.b.name, "b") && (
               <span className="player-label">(Black)</span>
+            )}
+            {players.b.type === "engine" && players.b.elo !== undefined && (
+              <span
+                className="player-label"
+                data-testid="result-player-strength-b"
+              >
+                · Elo {players.b.elo}
+              </span>
             )}
           </div>
         </div>

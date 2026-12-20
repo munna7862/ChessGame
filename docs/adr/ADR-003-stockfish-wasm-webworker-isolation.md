@@ -62,3 +62,12 @@ Stockfish WASM (WebWorker)
   - Sandboxed execution with strict memory and CPU throttling bounds.
 - **Negative / Neutral:**
   - WASM execution is approximately 10-20% slower than native AVX-512 binaries, which is completely negligible for typical desktop analysis depths (depth 12-18 takes ~100-300ms).
+
+## 5. Amendment (P13-S37, 2026-12-20): Stockfish 19 Lite and Elo opponents
+
+- **What the app actually ran until v1.3.0:** stockfish.js 10.0.2's **asm.js** build (`stockfish.js`, compiled to JavaScript with a fixed 32 MB heap). The `.wasm` files beside it were never loaded, so the app ran no WebAssembly despite this ADR's title.
+- **Engine since Sprint 37:** Stockfish 19, the "lite, single-threaded" WebAssembly build from npm `stockfish` 19.0.2 (`stockfish-19-lite-single.js` and `.wasm`, about 1.9 MB, GPL-3.0), vendored in `public/vendor/stockfish/` with recorded SHA-256 values (`docs/engine/stockfish_vendor.md`). It is not an npm dependency.
+- **No cross-origin isolation:** the single-threaded build needs no `SharedArrayBuffer` and no COOP/COEP headers. The CSP's existing `'wasm-unsafe-eval'` is the only permission it uses; no capability, header or permission was added.
+- **Resource bounds, corrected:** `Threads` is fixed at 1 (the build ignores the option) and `Hash` at 16 MB. Section 2.4's "user-configurable up to `max(1, cores - 1)`" and "max 64 MB" describe no setting in the app and are superseded.
+- **Strength per search:** each search states its own strength. An Elo opponent searches with `UCI_LimitStrength` on and `UCI_Elo` (1320 to 3190, Stockfish's CCRL blitz scale), with a depth limit at the depth where Stockfish fixes its weaker move (`eloPickDepth`) and at most 2 s. Every other search (evaluation bar, engine lines, level opponents, drills) runs with `UCI_LimitStrength` off.
+- **Stopping:** the single-threaded build answers `stop` during a search, and handles `stop`, `setoption`, `position` and `go` sent together (checked in Node.js on 2026-12-20), so tokenized cancellation (section 2.2) is unchanged.

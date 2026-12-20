@@ -15,3 +15,4 @@ export * from "./EvaluationBar";
 export * from "./usePositionEvaluation";
 export * from "./EngineLinesPanel";
 export * from "./principalVariation";
+export * from "./useEngineStrength";

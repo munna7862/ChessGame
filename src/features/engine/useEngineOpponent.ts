@@ -4,13 +4,15 @@ import { EngineSearchCancelledError } from "./types";
 import { StockfishWorkerBridge } from "./StockfishWorkerBridge";
 import { EngineServiceImpl } from "./EngineServiceImpl";
 import {
+  ELO_MIN_REPLY_MS,
+  buildEngineStrengthSearchOptions,
+  engineStrengthOf,
   getEngineDifficultyConfig,
-  calculateEngineSearchTimeBudget,
-  DEFAULT_DIFFICULTY_LEVEL,
 } from "./difficulty";
 import { parseUciMoveToInput } from "./uciProtocol";
 import { engineDiagnostics } from "./engineDiagnostics";
 import type { IGameSessionController, GameSessionState } from "../game/types";
+import type { MoveInput } from "../../domain/chess/types";
 
 let sharedEngineService: EngineService | null = null;
 
@@ -53,6 +55,31 @@ export interface UseEngineOpponentOptions {
    * default) searches at once, as in Human vs Computer.
    */
   readonly moveDelayMs?: number | undefined;
+  /**
+   * Source of numbers in [0, 1) for a level's random moves. Defaults to
+   * Math.random; tests pass a fixed sequence.
+   */
+  readonly random?: (() => number) | undefined;
+}
+
+/**
+ * The move a level plays: with its preset's chance a random legal move,
+ * otherwise Stockfish's (P13-S37, CHK-04). Elo opponents always play
+ * Stockfish's move.
+ */
+export function chooseLevelMove(
+  engineMove: MoveInput | null,
+  randomMoveRate: number,
+  legalMoves: readonly MoveInput[],
+  random: () => number
+): MoveInput | null {
+  if (randomMoveRate <= 0 || legalMoves.length === 0) return engineMove;
+  if (random() >= randomMoveRate) return engineMove;
+  const index = Math.min(
+    legalMoves.length - 1,
+    Math.floor(random() * legalMoves.length)
+  );
+  return legalMoves[index] ?? engineMove;
 }
 
 export interface UseEngineOpponentReturn {
@@ -87,6 +114,7 @@ export function useEngineOpponent({
   clockIncrementMs,
   paused = false,
   moveDelayMs = 0,
+  random = Math.random,
 }: UseEngineOpponentOptions): UseEngineOpponentReturn {
   const engineService = customEngineService ?? getSharedEngineService();
 
@@ -136,6 +164,11 @@ export function useEngineOpponent({
     moveDelayMsRef.current = moveDelayMs;
   }, [moveDelayMs]);
 
+  const randomRef = useRef(random);
+  useEffect(() => {
+    randomRef.current = random;
+  }, [random]);
+
   // Pausing stops a running search at once, so the engine frees the CPU.
   // The ref holds the id of the turn whose search is running, if any.
   const searchInFlightRef = useRef<number | null>(null);
@@ -146,9 +179,16 @@ export function useEngineOpponent({
     }
   }, [paused, engineService]);
 
+  // Stops the opponent's own search only. The engine is shared, so when the
+  // opponent is not searching, the running search belongs to the
+  // evaluation bar or engine lines, which must keep it (P13-S37: a New Game
+  // from the same position otherwise left the bar analysing forever).
   const cancelThinking = useCallback(async () => {
     if (isMountedRef.current) {
       setIsSearching(false);
+    }
+    if (searchInFlightRef.current === null) {
+      return;
     }
     await engineService.cancelSearch();
   }, [engineService]);
@@ -252,16 +292,22 @@ export function useEngineOpponent({
           return;
         }
 
-        // Determine difficulty configuration & time budget
-        const difficultyLevel =
-          activePlayer.difficulty ?? DEFAULT_DIFFICULTY_LEVEL;
-        const difficultyConfig = getEngineDifficultyConfig(difficultyLevel);
+        // The player's strength: an Elo when it has one, otherwise its
+        // level. An Elo player never falls back to a level (P13-S37).
+        const strength = engineStrengthOf({
+          difficulty: activePlayer.difficulty,
+          elo: activePlayer.elo,
+        });
 
         const isTimed = Boolean(
           sessionState.timeControl && sessionState.timeControl.type !== "none"
         );
-        const movetimeMs = calculateEngineSearchTimeBudget({
-          difficultyLevel,
+        const currentFen = sessionController.exportFen();
+        const sessionId = sessionState.id;
+        const searchOptions = buildEngineStrengthSearchOptions({
+          strength,
+          fen: currentFen,
+          sessionId,
           remainingMs: clockRemainingMsRef.current,
           incrementMs:
             clockIncrementMsRef.current ??
@@ -270,19 +316,29 @@ export function useEngineOpponent({
           isTimedGame: isTimed,
         });
 
-        const currentFen = sessionController.exportFen();
-        const sessionId = sessionState.id;
-
-        const result = await engineService.searchBestMove({
-          fen: currentFen,
-          sessionId,
-          skillLevel: difficultyConfig.skillLevel,
-          depth: difficultyConfig.depth,
-          movetimeMs,
-        });
+        const searchStartedAt = Date.now();
+        const result = await engineService.searchBestMove(searchOptions);
 
         if (!isMountedRef.current || isCancelled) {
           return;
+        }
+
+        // A low Elo finds its move almost at once; in an untimed game with
+        // no playback delay it waits as long as Level 1 would (P13-S37).
+        if (
+          strength.kind === "elo" &&
+          !isTimed &&
+          moveDelayMsRef.current <= 0
+        ) {
+          const waitMs = ELO_MIN_REPLY_MS - (Date.now() - searchStartedAt);
+          if (waitMs > 0) {
+            await new Promise<void>((resolve) => {
+              setTimeout(resolve, waitMs);
+            });
+            if (!isMountedRef.current || isCancelled) {
+              return;
+            }
+          }
         }
 
         // Verify session is still active and valid before committing move (REQ-AI-CLK-04)
@@ -292,7 +348,20 @@ export function useEngineOpponent({
           currentSession.id === sessionId &&
           currentSession.turn === sessionState.turn
         ) {
-          const moveInput = parseUciMoveToInput(result.bestMoveUci);
+          const engineMove = parseUciMoveToInput(result.bestMoveUci);
+          const moveInput =
+            strength.kind === "level"
+              ? chooseLevelMove(
+                  engineMove,
+                  getEngineDifficultyConfig(strength.level).randomMoveRate,
+                  sessionController.getLegalMoves().map((move) => ({
+                    from: move.from,
+                    to: move.to,
+                    ...(move.promotion ? { promotion: move.promotion } : {}),
+                  })),
+                  randomRef.current
+                )
+              : engineMove;
           if (moveInput) {
             sessionController.makeMove(moveInput);
           }
@@ -348,6 +417,7 @@ export function useEngineOpponent({
     sessionState.turn,
     sessionState.timeControl,
     activePlayer.difficulty,
+    activePlayer.elo,
     turnRevision,
     engineService,
     sessionController,

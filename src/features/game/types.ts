@@ -15,6 +15,7 @@ import type { PgnResult, PgnTags } from "../../domain/chess/pgn";
 import type { CheckedPgnGameTree } from "../../domain/chess/pgnTree";
 import type { PgnEval } from "../../domain/chess/pgnCommentCommands";
 import type { TimeControl } from "../../domain/clock/types";
+import { ENGINE_ELO_MAX, ENGINE_ELO_MIN } from "../engine/types";
 import { requiresChess960Castling } from "../../domain/chess/adapters/chess960Adapter";
 import {
   CHESS_VARIANTS,
@@ -47,6 +48,8 @@ export const PlayerConfigSchema = z.object({
   type: PlayerTypeSchema,
   rating: z.number().optional(),
   difficulty: z.number().int().min(1).max(8).optional(),
+  /** Engine players only: plays at this Stockfish Elo instead of a level (P13-S37). */
+  elo: z.number().int().min(ENGINE_ELO_MIN).max(ENGINE_ELO_MAX).optional(),
 });
 export type PlayerConfig = z.infer<typeof PlayerConfigSchema>;
 
@@ -59,6 +62,12 @@ export interface NewGameConfigOptions {
   readonly player2Rating?: number | undefined;
   readonly initialFen?: string | undefined;
   readonly difficulty?: number | undefined;
+  /** Human vs Computer: the computer's Elo; replaces `difficulty` when set (P13-S37). */
+  readonly elo?: number | undefined;
+  /** Computer vs Computer: White's Elo; replaces `whiteDifficulty` when set. */
+  readonly whiteElo?: number | undefined;
+  /** Computer vs Computer: Black's Elo; replaces `blackDifficulty` when set. */
+  readonly blackElo?: number | undefined;
   /** Computer vs Computer: White's engine level (1–8). */
   readonly whiteDifficulty?: number | undefined;
   /** Computer vs Computer: Black's engine level (1–8). */
@@ -115,8 +124,11 @@ export function resolveNewGameSession(
           color: "w",
           type: options.mode === "human_vs_engine" ? "engine" : "human",
           rating: options.player2Rating,
-          difficulty:
-            options.mode === "human_vs_engine" ? options.difficulty : undefined,
+          ...engineStrengthFields(
+            options.mode === "human_vs_engine",
+            options.difficulty,
+            options.elo
+          ),
         };
 
   const blackPlayer: PlayerConfig =
@@ -134,8 +146,11 @@ export function resolveNewGameSession(
           color: "b",
           type: options.mode === "human_vs_engine" ? "engine" : "human",
           rating: options.player2Rating,
-          difficulty:
-            options.mode === "human_vs_engine" ? options.difficulty : undefined,
+          ...engineStrengthFields(
+            options.mode === "human_vs_engine",
+            options.difficulty,
+            options.elo
+          ),
         };
 
   const { initialFen, variant } = resolveStartPosition(options, randomResolver);
@@ -167,6 +182,36 @@ function engineLevel(value: number | undefined): number {
     : DEFAULT_ENGINE_VS_ENGINE_DIFFICULTY;
 }
 
+function isEngineElo(value: number | undefined): value is number {
+  return (
+    value !== undefined &&
+    Number.isInteger(value) &&
+    value >= ENGINE_ELO_MIN &&
+    value <= ENGINE_ELO_MAX
+  );
+}
+
+/**
+ * An engine player's strength fields: `elo` when a valid Elo is given,
+ * otherwise `difficulty`; never both (P13-S37).
+ */
+function engineStrengthFields(
+  isEngine: boolean,
+  difficulty: number | undefined,
+  elo: number | undefined
+): Pick<PlayerConfig, "difficulty" | "elo"> {
+  if (!isEngine) return { difficulty: undefined };
+  if (isEngineElo(elo)) return { elo };
+  return { difficulty };
+}
+
+function engineVsEngineStrength(
+  difficulty: number | undefined,
+  elo: number | undefined
+): Pick<PlayerConfig, "difficulty" | "elo"> {
+  return isEngineElo(elo) ? { elo } : { difficulty: engineLevel(difficulty) };
+}
+
 /**
  * Computer vs Computer: both players are engines with their own level.
  * Player 1 is White and the board faces White.
@@ -188,7 +233,7 @@ function resolveEngineVsEngineSession(
           color: "w",
           type: "engine",
           rating: options.player1Rating,
-          difficulty: engineLevel(options.whiteDifficulty),
+          ...engineVsEngineStrength(options.whiteDifficulty, options.whiteElo),
         },
         b: {
           id: "player-b",
@@ -196,7 +241,7 @@ function resolveEngineVsEngineSession(
           color: "b",
           type: "engine",
           rating: options.player2Rating,
-          difficulty: engineLevel(options.blackDifficulty),
+          ...engineVsEngineStrength(options.blackDifficulty, options.blackElo),
         },
       },
       initialFen,

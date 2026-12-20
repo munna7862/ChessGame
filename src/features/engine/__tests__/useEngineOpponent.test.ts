@@ -7,14 +7,16 @@ import { EngineServiceImpl } from "../EngineServiceImpl";
 import {
   useEngineOpponent,
   setSharedEngineService,
+  chooseLevelMove,
 } from "../useEngineOpponent";
 import type {
   GameSessionConfig,
   IGameSessionController,
 } from "../../game/types";
 import { resolveNewGameSession } from "../../game/types";
-import { getEngineDifficultyConfig } from "../difficulty";
+import { DIFFICULTY_PRESETS, getEngineDifficultyConfig } from "../difficulty";
 import type { EngineWorkerRequest } from "../types";
+import { EngineSearchCancelledError } from "../types";
 
 describe("useEngineOpponent Hook (TC-HVC-01, TC-HVC-05, TC-HVC-10)", () => {
   let mockBridge: MockEngineWorkerBridge;
@@ -494,5 +496,278 @@ describe("useEngineOpponent with two engines (P13-S31)", () => {
     await advance(1);
     expect(searches()).toHaveLength(2);
     expect(result.current.isEngineThinking).toBe(true);
+  });
+});
+
+describe("useEngineOpponent with Elo opponents (TC-P13S37-13)", () => {
+  let mockBridge: MockEngineWorkerBridge;
+  let engineService: EngineServiceImpl;
+
+  beforeEach(() => {
+    mockBridge = new MockEngineWorkerBridge({
+      autoRespondReady: true,
+      autoRespondBestMove: "e7e5",
+    });
+    engineService = new EngineServiceImpl(mockBridge);
+    setSharedEngineService(engineService);
+  });
+
+  function eloGame(
+    elo: number,
+    timeControl?: GameSessionConfig["timeControl"]
+  ): IGameSessionController {
+    return createGameSession({
+      mode: "human_vs_engine",
+      ...(timeControl ? { timeControl } : {}),
+      players: {
+        w: { id: "p1", name: "Human", color: "w", type: "human" },
+        b: { id: "p2", name: "Stockfish", color: "b", type: "engine", elo },
+      },
+    });
+  }
+
+  it("an Elo player with no level sends its Elo, never Level 3's skill", async () => {
+    const session = eloGame(1800);
+    const { rerender } = renderHook(
+      ({ state }) =>
+        useEngineOpponent({
+          sessionController: session,
+          sessionState: state,
+          engineService,
+        }),
+      { initialProps: { state: session.getState() } }
+    );
+    act(() => {
+      session.makeMove({ from: "e2", to: "e4" });
+    });
+    rerender({ state: session.getState() });
+    await waitFor(() => {
+      expect(session.getState().turn).toBe("w");
+    });
+
+    const searches = mockBridge
+      .getRequests()
+      .filter(
+        (r): r is Extract<EngineWorkerRequest, { type: "SEARCH" }> =>
+          r.type === "SEARCH"
+      );
+    expect(searches).toHaveLength(1);
+    expect(searches[0]?.request.elo).toBe(1800);
+    expect(searches[0]?.request.skillLevel).toBeUndefined();
+    expect(searches[0]?.request.depth).toBe(4);
+    expect(searches[0]?.request.movetimeMs).toBe(2000);
+  });
+
+  it("waits at least 300 ms before a quick Elo reply in an untimed game", async () => {
+    const session = eloGame(1400);
+    const { rerender } = renderHook(
+      ({ state }) =>
+        useEngineOpponent({
+          sessionController: session,
+          sessionState: state,
+          engineService,
+        }),
+      { initialProps: { state: session.getState() } }
+    );
+    const started = Date.now();
+    act(() => {
+      session.makeMove({ from: "e2", to: "e4" });
+    });
+    rerender({ state: session.getState() });
+    await waitFor(
+      () => {
+        expect(session.getState().turn).toBe("w");
+      },
+      { timeout: 2000 }
+    );
+    expect(Date.now() - started).toBeGreaterThanOrEqual(290);
+  });
+
+  it("does not wait in a timed game", async () => {
+    const session = eloGame(1400, {
+      type: "blitz",
+      initialMs: 300_000,
+      incrementMs: 0,
+    });
+    const { rerender } = renderHook(
+      ({ state }) =>
+        useEngineOpponent({
+          sessionController: session,
+          sessionState: state,
+          engineService,
+          clockRemainingMs: 300_000,
+        }),
+      { initialProps: { state: session.getState() } }
+    );
+    const started = Date.now();
+    act(() => {
+      session.makeMove({ from: "e2", to: "e4" });
+    });
+    rerender({ state: session.getState() });
+    await waitFor(() => {
+      expect(session.getState().turn).toBe("w");
+    });
+    expect(Date.now() - started).toBeLessThan(250);
+  });
+});
+
+describe("useEngineOpponent cancelThinking on a shared engine (P13-S37)", () => {
+  it("leaves another search running when the opponent is not searching", async () => {
+    const bridge = new MockEngineWorkerBridge({
+      autoRespondReady: true,
+      autoRespondBestMove: false,
+    });
+    const service = new EngineServiceImpl(bridge);
+    setSharedEngineService(service);
+    await service.init();
+
+    const session = createGameSession({
+      mode: "human_vs_engine",
+      players: {
+        w: { id: "p1", name: "Human", color: "w", type: "human" },
+        b: {
+          id: "p2",
+          name: "Stockfish",
+          color: "b",
+          type: "engine",
+          elo: 1600,
+        },
+      },
+    });
+    const { result } = renderHook(() =>
+      useEngineOpponent({
+        sessionController: session,
+        sessionState: session.getState(),
+        engineService: service,
+      })
+    );
+
+    // The evaluation bar's search, on the human's turn.
+    const evaluation = service
+      .searchBestMove({
+        fen: session.exportFen(),
+        movetimeMs: 700,
+        skillLevel: 20,
+      })
+      .then(() => null)
+      .catch((err: unknown) => err);
+    expect(service.state).toBe("thinking");
+
+    await act(async () => {
+      await result.current.cancelThinking();
+    });
+
+    expect(service.state).toBe("thinking");
+    expect(bridge.getRequests().some((r) => r.type === "STOP")).toBe(false);
+
+    await act(async () => {
+      await service.cancelSearch();
+    });
+    expect(await evaluation).toBeInstanceOf(EngineSearchCancelledError);
+  });
+});
+
+describe("Random moves at the lowest levels (TC-P13S37-15)", () => {
+  const e7e5 = { from: "e7", to: "e5" } as const;
+  const legal = [
+    { from: "a7", to: "a6" },
+    { from: "b7", to: "b6" },
+    { from: "c7", to: "c6" },
+  ] as const;
+
+  it("plays Stockfish's move when the rate is 0 or the draw misses", () => {
+    expect(chooseLevelMove(e7e5, 0, legal, () => 0)).toEqual(e7e5);
+    expect(chooseLevelMove(e7e5, 0.1, legal, () => 0.1)).toEqual(e7e5);
+    expect(chooseLevelMove(e7e5, 0.1, [], () => 0)).toEqual(e7e5);
+  });
+
+  it("plays a random legal move when the draw hits", () => {
+    const draws = [0.05, 0.7];
+    const next = (): number => draws.shift() ?? 0;
+    expect(chooseLevelMove(e7e5, 0.1, legal, next)).toEqual(legal[2]);
+    expect(chooseLevelMove(null, 1, legal, () => 0.999999)).toEqual(legal[2]);
+  });
+
+  let mockBridge: MockEngineWorkerBridge;
+  let engineService: EngineServiceImpl;
+
+  beforeEach(() => {
+    mockBridge = new MockEngineWorkerBridge({
+      autoRespondReady: true,
+      autoRespondBestMove: "e7e5",
+    });
+    engineService = new EngineServiceImpl(mockBridge);
+    setSharedEngineService(engineService);
+  });
+
+  const randomLevel = DIFFICULTY_PRESETS.find((p) => p.randomMoveRate > 0);
+
+  function blackComputer(
+    strength: { difficulty: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 } | { elo: number }
+  ): IGameSessionController {
+    return createGameSession({
+      mode: "human_vs_engine",
+      players: {
+        w: { id: "p1", name: "Human", color: "w", type: "human" },
+        b: {
+          id: "p2",
+          name: "Stockfish",
+          color: "b",
+          type: "engine",
+          ...strength,
+        },
+      },
+    });
+  }
+
+  async function replyAfterE4(
+    session: IGameSessionController,
+    random: () => number
+  ): Promise<string | undefined> {
+    const { rerender } = renderHook(
+      ({ state }) =>
+        useEngineOpponent({
+          sessionController: session,
+          sessionState: state,
+          engineService,
+          random,
+        }),
+      { initialProps: { state: session.getState() } }
+    );
+    act(() => {
+      session.makeMove({ from: "e2", to: "e4" });
+    });
+    rerender({ state: session.getState() });
+    await waitFor(() => {
+      expect(session.getState().turn).toBe("w");
+    });
+    const history = session.getState().moveHistory;
+    return history[history.length - 1]?.lan;
+  }
+
+  it("a level with random moves plays the drawn legal move in place of Stockfish's", async () => {
+    expect(randomLevel).toBeDefined();
+    const session = blackComputer({ difficulty: randomLevel!.level });
+    // First draw: below any rate above 0. Second draw: the first legal move.
+    const draws = [0, 0];
+    const lan = await replyAfterE4(session, () => draws.shift() ?? 0.99);
+    expect(lan).not.toBe("e7e5");
+    expect(lan).toMatch(/^[a-h][1-8][a-h][1-8]/);
+  });
+
+  it("the same level plays Stockfish's move when the draw misses", async () => {
+    const session = blackComputer({ difficulty: randomLevel!.level });
+    expect(await replyAfterE4(session, () => 0.999)).toBe("e7e5");
+  });
+
+  it("an Elo player never plays a random move", async () => {
+    const session = blackComputer({ elo: 1400 });
+    expect(await replyAfterE4(session, () => 0)).toBe("e7e5");
+  });
+
+  it("Level 4 and above never play random moves", () => {
+    for (const preset of DIFFICULTY_PRESETS.filter((p) => p.level >= 4)) {
+      expect(preset.randomMoveRate).toBe(0);
+    }
   });
 });

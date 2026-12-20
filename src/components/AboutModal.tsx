@@ -78,7 +78,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
         <div className="about-modal__body">
           <p className="about-modal__subtitle" data-testid="hero-subtitle">
             A high-performance, local-first chess desktop application engineered
-            with Tauri v2, React 19, and Stockfish WASM.
+            with Tauri v2, React 19, and Stockfish 19 Lite (WebAssembly).
           </p>
 
           <div className="metrics-grid" data-testid="metrics-grid">
