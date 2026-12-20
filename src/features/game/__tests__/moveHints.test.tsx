@@ -10,6 +10,8 @@ import App from "../../../App";
 import { MockEngineWorkerBridge } from "../../engine/MockEngineWorkerBridge";
 import { EngineServiceImpl } from "../../engine/EngineServiceImpl";
 import { setSharedEngineService } from "../../engine/useEngineOpponent";
+import { useMoveHint } from "../../engine/useMoveHint";
+import { renderHook } from "@testing-library/react";
 import type { EngineWorkerRequest } from "../../engine/types";
 import { EVAL_DEBOUNCE_MS } from "../../engine/usePositionEvaluation";
 import {
@@ -498,5 +500,37 @@ describe("Move hint pieces (P13-S38)", () => {
     ).toBe(true);
     expect(fromOlder.getState().hintsUsed).toEqual({ w: 0, b: 0 });
     expect(fromOlder.toSnapshot("w").hintsUsed).toBeUndefined();
+  });
+
+  it("TC-P13S38-04: a hint asked while the engine is still starting waits for it", async () => {
+    const bridge = new MockEngineWorkerBridge({
+      autoRespondReady: false,
+      autoRespondBestMove: false,
+    });
+    const engine = new EngineServiceImpl(bridge);
+    const starting = engine.init();
+    expect(engine.state).toBe("starting");
+    const { result } = renderHook(() =>
+      useMoveHint({ fen: START, available: true, engineService: engine })
+    );
+    await act(async () => {
+      result.current.toggleHint();
+      await Promise.resolve();
+    });
+    expect(result.current.searching).toBe(true);
+    await act(async () => {
+      bridge.respondReady();
+      await starting;
+    });
+    const search = bridge
+      .getRequests()
+      .filter((r): r is SearchRequest => r.type === "SEARCH");
+    expect(search).toHaveLength(1);
+    await act(async () => {
+      bridge.respondBestMove(search[0]!.request.searchToken, "e2e4");
+      await Promise.resolve();
+    });
+    expect(result.current.hint?.moveUci).toBe("e2e4");
+    engine.dispose();
   });
 });

@@ -98,7 +98,11 @@ export function useMoveHint({
 
     const run = async (): Promise<void> => {
       try {
-        if (engineService.state === "idle") {
+        // A hint asked while the engine is still starting waits for it.
+        if (
+          engineService.state === "idle" ||
+          engineService.state === "starting"
+        ) {
           await engineService.init();
         }
         if (cancelled || engineService.state !== "ready") {

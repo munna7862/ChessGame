@@ -33,7 +33,15 @@ function clippedPrimaryLabels(page: Page): Promise<string[]> {
       if (!(label instanceof HTMLElement)) return;
       const b = button.getBoundingClientRect();
       const l = label.getBoundingClientRect();
+      // An icon squeezed narrower than it is drawn counts as clipped too.
+      const squeezed = Array.from(button.querySelectorAll("svg")).some(
+        (svg) => {
+          const w = svg.getBoundingClientRect().width;
+          return w > 0 && w < Number(svg.getAttribute("width") ?? 0) - 0.5;
+        }
+      );
       if (
+        squeezed ||
         button.scrollWidth > button.clientWidth + 1 ||
         l.left < b.left - 0.5 ||
         l.right > b.right + 0.5
