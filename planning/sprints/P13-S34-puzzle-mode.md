@@ -14,12 +14,12 @@ Sprint 33 (release v1.2.0), merged as #109 (`32100c9`) and published as v1.2.0.
 
 ## Puzzle Data
 
-- **Source:** the Lichess puzzle database (`lichess_db_puzzle.csv.zst`, 6.2 million puzzles, last updated 2026-12-02). Checked on database.lichess.org on 2026-12-19: "Database exports are released under the Creative Commons CC0 license", for any use, with no permission needed. CC0 needs no attribution, but the About dialog and `README.md` credit it.
+- **Source:** the Lichess puzzle database (`lichess_db_puzzle.csv.zst`, 6.2 million puzzles; the file is dated 2026-12-01). Checked on database.lichess.org on 2026-12-19: "Database exports are released under the Creative Commons CC0 license", for any use, with no permission needed. CC0 needs no attribution, but the About dialog and `README.md` credit it.
 - **Format** (checked at the source): one CSV row per puzzle with 11 fields: `PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags,DailyDate`. Lichess's notes say:
   - `FEN` is the position before the opponent's move, and the first UCI move in `Moves` is the opponent's; the solution starts with the second.
   - The user's moves are "only moves", except for mates in one, where "any move that checkmates should win the puzzle".
-- **What ships:** 600 puzzles in `src/domain/puzzles/puzzles.json`, about 110 KB. Each keeps only `id`, `fen`, `moves` (UCI), `rating` and `themes`. The file also records where it came from: the source, the licence, the database's date and the selection settings, so a rebuild can be compared. It is loaded lazily on first use, as the ECO table (`ecoPositions.json`, 456 KB) already is.
-- **How it is made:** `scripts/build_puzzle_set.mjs` reads the database's `.zst` file (311 MB) from a local path or from standard input, and streams it through Node's built-in zstd decompressor, so it needs no new dependency and does not store the file. The script makes no network request itself, as `generate_eco_openings.mjs` reads local files; the download is a separate step, for example `curl -sL https://database.lichess.org/lichess_db_puzzle.csv.zst | node scripts/build_puzzle_set.mjs -`. The file is written by pzstd, so a small "skippable" frame comes before each block. Node's decompressor rejects those frames, so the script strips them first; a test on the first megabyte worked. It picks the set in a fixed, repeatable way, checks every line with chess.js, and writes the JSON. The script is committed, so anyone can rebuild the set. Its selection function is exported for the test, with a `scripts/build_puzzle_set.d.ts` type file, as `extract_release_notes.mjs` has; ESLint does not check `scripts/`.
+- **What ships:** 600 puzzles in `src/domain/puzzles/puzzles.json`: 162 KB as formatted JSON, which the build puts in its own lazily loaded chunk of 119 KB (33 KB compressed). Each keeps only `id`, `fen`, `moves` (UCI), `rating` and `themes`. The file also records where it came from: the source, the licence, the database's date and the selection settings, so a rebuild can be compared. It is loaded lazily on first use, as the ECO table (`ecoPositions.json`, 456 KB) already is.
+- **How it is made:** `scripts/build_puzzle_set.mjs` reads the database's `.zst` file (311 MB) from a local path or from standard input, and streams it through Node's built-in zstd decompressor, so it needs no new dependency and does not store the file. The script makes no network request itself, as `generate_eco_openings.mjs` reads local files; the download is a separate step, for example `curl -sL https://database.lichess.org/lichess_db_puzzle.csv.zst | node scripts/build_puzzle_set.mjs -`. The file is written by pzstd: it is a series of zstd frames of about 8.8 MB each, and a small "skippable" frame before each one gives its size. Node's zstd decoder rejects the skippable frames when streaming, and it decodes only the first of several frames, so the script reads each frame's size and decompresses the frames one by one (`decompressPzstd`). It was checked on the first two frames (64 MB of text across the frame boundary) and on the whole file. It picks the set in a fixed, repeatable way, checks every line with chess.js, and writes the JSON. The script is committed, so anyone can rebuild the set. Its selection and decoding functions are exported for the test, with their types in `src/test/scripts-declarations.d.ts`, beside those of `extract_release_notes.mjs`; ESLint does not check `scripts/`.
   - Quality: popularity at least 90, at least 1,000 plays, rating deviation at most 80, and 2 to 8 moves in the line (1 to 4 for the user).
   - Difficulty: 200 Easy (rating below 1300), 200 Medium (1300 to 1799), 200 Hard (1800 and above).
   - Themes: at least 20 puzzles for each theme in the filter (scope 4).
@@ -41,7 +41,7 @@ Sprint 33 (release v1.2.0), merged as #109 (`32100c9`) and published as v1.2.0.
 - Engine evaluation runs whenever the eval bar or engine lines are switched on, except during an endgame drill (`isDrillInProgress`). Game review (`canAnalyzeGame`) and exploring side lines while stepping through the moves (`canExplore`) are offered in any game between two people.
 - Restart starts an endgame drill again from its position (`handleConfirmRestart`). Other games restart from the standard start.
 - `PersistenceService.loadMetadataEntry` and `saveMetadataEntry` keep one validated entry in the saved state's `metadata`, as the endgame trainer does under `endgameTrainer`.
-- Node 22.23 in this environment has `zlib.createZstdDecompress`, so the build script needs no package.
+- Node 22.23 in this environment has `zlib.zstdDecompressSync` and `zlib.createZstdDecompress`, so the build script needs no package. Both decode only the first frame of several (found while implementing).
 
 ## Scope
 
@@ -88,7 +88,7 @@ Sprint 33 (release v1.2.0), merged as #109 (`32100c9`) and published as v1.2.0.
 
 ## Expected Files / Areas
 
-- `scripts/build_puzzle_set.mjs` and `scripts/build_puzzle_set.d.ts` (new), `src/domain/puzzles/puzzles.json` (generated), `src/domain/puzzles/` (schema, loader, `puzzleRun.ts`, `puzzleSelection.ts`, `index.ts`)
+- `scripts/build_puzzle_set.mjs` (new; its types in `src/test/scripts-declarations.d.ts`), `src/domain/puzzles/puzzles.json` (generated), `src/domain/puzzles/` (schema, loader, `puzzleRun.ts`, `puzzleSelection.ts`, `index.ts`)
 - `src/features/training/puzzleProgress.ts`, `PuzzlesModal.tsx` and `.css`, `PuzzleBar.tsx` and `.css`, `index.ts`
 - `src/features/game/GameActionDock.tsx` (Puzzles button)
 - `src/components/AboutModal.tsx` and `README.md` (credit)
@@ -113,7 +113,9 @@ No protected Tier 1, 2 or 3 file changes. No new dependency, capability, CSP or 
 - [ ] Ordinary games and the endgame trainer behave as before, and their existing tests pass unchanged.
 - [ ] All gates green: format, lint, typecheck, `npm test`, Playwright E2E, build.
 
-## Open Decisions for the Owner
+## Owner Decisions (approved 2026-12-19)
+
+The owner approved the plan with the recommended answer to each question below.
 
 1. **Puzzle set:** 600 puzzles from the Lichess CC0 database (recommended), a smaller or larger set, or another source.
 2. **Wrong moves:** take the move back and let the user try again, counting the puzzle as failed, with only the first result of each puzzle counting (recommended), or end the puzzle at the first wrong move.
