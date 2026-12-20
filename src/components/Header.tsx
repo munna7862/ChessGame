@@ -21,7 +21,7 @@ export const Header: React.FC<HeaderProps> = ({
           Chess<span className="app-header__brand-accent">Forge</span>
         </span>
         <span className="app-header__version" data-testid="app-version">
-          v1.2.0
+          v1.3.0
         </span>
       </div>
 

@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.3.0] - 2026-12-20
+
+### Added
+
+- **Puzzles:** 600 tactics puzzles ship with the app, 200 each at Easy, Medium and Hard, chosen from the Lichess puzzle database (CC0) and playable offline. The Puzzles dialog shows solved, tried, current streak and best streak, a daily puzzle chosen by the local date, and practice by difficulty and theme. The app plays the other side's replies; a wrong move is taken back, and any move that gives checkmate counts. A puzzle bar offers Hint, Show solution, Next puzzle and Exit. A puzzle counts as solved only without a wrong move, hint or shown solution, and only its first result counts. The evaluation bar and engine lines are off during a puzzle (P13-S34).
+
+### Fixed
+
+- The page no longer scrolls as moves are played: the move list scrolls on its own, and on desktop windows the app fits the window, so the header, board and controls stay in view (P13-S35).
+- The New Game dialog keeps its title, Cancel and Start Game in view and opens at the top, on the selected game mode.
+- The Settings tabs are no longer cut in half in an 800×600 window.
+- Stepping back during a Computer vs Computer game pauses it; Resume returns to the live position.
+- Player panels stay one line high when many pieces have been captured.
+- The result and resume dialogs no longer repeat an engine's colour ("Stockfish (White) (White)") and count plies and moves correctly ("21 plies (11 moves)", "1 ply (1 move)").
+
 ## [1.2.0] - 2026-12-19
 
 ### Added
