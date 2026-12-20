@@ -53,7 +53,14 @@ function clippedPrimaryLabels(page: Page): Promise<string[]> {
   });
 }
 
+/** The dock's height once no dialog is open or closing. */
 async function dockHeight(page: Page): Promise<number> {
+  await expect(page.getByTestId("settings-modal")).toHaveCount(0);
+  await page.evaluate(() =>
+    Promise.all(
+      document.getAnimations().map((a) => a.finished.catch(() => undefined))
+    )
+  );
   return (
     (await page.getByTestId("game-action-dock").boundingBox())?.height ?? 0
   );
@@ -138,7 +145,7 @@ test.describe("Move hints (P13-S38)", () => {
       const before = await dockHeight(page);
       await setHints(page, true);
       expect(await clippedPrimaryLabels(page)).toEqual([]);
-      expect(await dockHeight(page)).toBeLessThanOrEqual(before + 0.5);
+      expect(await dockHeight(page)).toBeLessThanOrEqual(before + 1);
 
       await page.getByTestId("btn-hint").click();
       await expect(page.getByTestId("hint-card")).toBeVisible({

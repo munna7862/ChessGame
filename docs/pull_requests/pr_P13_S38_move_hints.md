@@ -34,6 +34,15 @@
 | TC-P13S38-E2E-01, -02 | `tests/e2e/move-hints.spec.ts` (real engine; layout at 800×600, 1025×700, 1200×800 and 1920×1080)      |
 | TC-P13S38-VIS         | `tests/e2e/visual/app.visual.ts`: hint card with its tooltip, Settings › Gameplay; dock screens update |
 
+## Review log
+
+**Own review round 1 (Claude, 2026-12-20, `b05c07e`)**
+
+- [UX] -> [SDE]: NON-BLOCKING - With five buttons in the dock's main row, the icons were squeezed to dots (seen in the new reference screenshots). The icons give way in that row, and come back where the row wraps to two columns on narrow screens; the layout guard now counts a squeezed icon as clipped. **Fixed**.
+- [SDE] -> [SDE]: NON-BLOCKING - A hint asked while the engine was still starting was dropped without a word. It now waits for the engine. **Fixed**, with a test that fails without the fix.
+- [SDET] -> [SDET]: NON-BLOCKING - The dock-height guard was flaky at 1920×1080 (1.5 px once, while the Settings dialog was still closing). It now measures after the dialog and its animations are gone, with 1 px tolerance. **Fixed**.
+- [SDET] -> [SDET]: NONE - The screenshot test first expected `Qd8#`; the Opera game's mate is `Rd8#`, which the real engine found. Corrected.
+
 ## AI-Assisted & Multi-Agent Verification Checklist
 
 - [x] Clean diff: Sprint 38 scope only.
@@ -49,7 +58,7 @@
 | Format               | `npm run format:check`                                 | Pass                                                                              |
 | Lint                 | `npm run lint`                                         | Pass, 0 warnings                                                                  |
 | Typecheck and build  | `npm run build` (`tsc -b`), `tsc -p tsconfig.e2e.json` | Pass                                                                              |
-| Unit and integration | `npx vitest run`                                       | 210 files, 1,598 tests passed                                                     |
+| Unit and integration | `npx vitest run`                                       | 210 files, 1,599 tests passed                                                     |
 | E2E and screenshots  | CI                                                     | Run in CI: Playwright's browser could not be downloaded in the build environment. |
 
 ## Security & Desktop Safety
