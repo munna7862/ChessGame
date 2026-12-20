@@ -1,3 +1,42 @@
+# ChessForge v1.3.0 Release Notes
+
+**Release Date:** December 20, 2026  
+**Product Version:** `1.3.0`  
+**Target Platform:** Windows 10 / Windows 11 (x64)
+
+---
+
+## What's New
+
+### Puzzles
+
+- **Puzzles** opens 600 tactics puzzles that ship with the app, so they work offline: 200 each at Easy, Medium and Hard, from the Lichess puzzle database (CC0).
+- Play the **daily puzzle**, the same all day, or **practice** by difficulty and theme, such as mate in 2, forks or pins.
+- The app plays the other side's replies. A wrong move is taken back so you can find the right one; any move that gives checkmate counts.
+- The puzzle bar offers **Hint**, **Show solution**, **Next puzzle** and **Exit**. A puzzle counts as solved only without a wrong move, hint or shown solution.
+- Your solved and tried counts, current streak and best streak are kept between launches. The evaluation bar and engine lines are hidden during a puzzle.
+
+### Fixes
+
+- The page no longer scrolls while moves are played. The move list scrolls on its own, and on desktop windows the app fits the window, so the header, board and controls stay in view.
+- The New Game dialog always shows Cancel and Start Game, and opens at the top.
+- The Settings tabs are shown in full in small windows.
+- Stepping back through the moves of a Computer vs Computer game pauses it; Resume returns to the live position.
+- Player panels stay one line high when many pieces have been captured.
+- The result and resume dialogs no longer repeat an engine's colour, and count plies and moves correctly.
+
+---
+
+## Installing
+
+- Download the setup `.exe` or the `.msi` below and check it against `checksums.txt`.
+- As with earlier releases, the installers are not code signed, so Windows SmartScreen may warn on first launch.
+
+## Known Limitations
+
+- Stockfish still runs single-threaded with a fixed hash size; there is no setting for hash size or cores yet.
+- Custom piece packs are not supported yet.
+
 # ChessForge v1.2.0 Release Notes
 
 **Release Date:** December 19, 2026  
