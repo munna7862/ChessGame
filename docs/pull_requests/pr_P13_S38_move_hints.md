@@ -80,5 +80,5 @@ No capability, CSP, header or permission change.
 - [x] Scope complete
 - [x] Unit, integration and component tests green locally
 - [x] Typecheck and lint clean
-- [ ] CI green, including E2E and screenshots
-- [ ] Kira's review and two own review rounds
+- [x] CI green, including E2E and screenshots, on `0c02f75`; merged as #115 (`c96697e`) on 2026-12-20
+- [x] Kira's review and two own review rounds

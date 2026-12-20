@@ -68,5 +68,5 @@ No capability, CSP, header or permission change; the library stays in the WebVie
 
 - [x] Scope complete
 - [x] Unit, integration and component tests green locally
-- [ ] CI green, including E2E and screenshots
-- [ ] Kira's review and two own review rounds
+- [x] CI green, including E2E and screenshots, on `4a93fa0`; merged as #116 (`ff3cba4`) on 2026-12-20
+- [x] Kira's review and two own review rounds
