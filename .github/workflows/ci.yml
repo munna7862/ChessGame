@@ -78,6 +78,41 @@ jobs:
             test-results/
           retention-days: 7
 
+  visual-tests:
+    name: Visual Screenshot Tests (Playwright container)
+    runs-on: ubuntu-latest
+    # Reference images are taken in this exact image (see
+    # playwright.visual.config.ts). Keep its version equal to the
+    # @playwright/test version in package.json.
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
+      options: --user 1001
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: "npm"
+
+      - name: Install dependencies deterministically
+        run: npm ci
+
+      - name: Compare screenshots with the reference images
+        run: npm run test:visual
+
+      - name: Upload screenshot differences
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: visual-differences
+          path: |
+            playwright-report/visual/
+            test-results/visual/
+          retention-days: 7
+
   desktop-windows-build:
     name: Windows Desktop Tauri Compilation
     runs-on: windows-latest

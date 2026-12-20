@@ -22,6 +22,8 @@
 /* Category Tabs Navigation */
 .settings-tabs-nav {
   display: flex;
+  /* Keep the tabs' full height when the dialog is short (P13-S35). */
+  flex-shrink: 0;
   overflow-x: auto;
   gap: 0.25rem;
   padding: 0.5rem 1.25rem 0;

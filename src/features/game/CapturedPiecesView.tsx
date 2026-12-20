@@ -1,4 +1,5 @@
 import React from "react";
+import type { CSSProperties } from "react";
 import type { PieceType } from "../../domain/chess/types";
 import type { PieceSet } from "../../domain/persistence/schema";
 import {
@@ -42,7 +43,16 @@ export const CapturedPiecesView: React.FC<CapturedPiecesViewProps> = ({
         capturingColor === "w" ? "White" : "Black"
       } captured pieces`}
     >
-      <div className="captured-pieces-tray__list">
+      <div
+        className="captured-pieces-tray__list"
+        // Half the pieces, rounded up: a player panel wraps them onto at
+        // most two rows (PlayerPanel.css).
+        style={
+          {
+            "--captured-columns": Math.ceil(sortedPieces.length / 2),
+          } as CSSProperties
+        }
+      >
         {sortedPieces.map((piece, idx) => {
           const SvgPiece =
             PIECE_SET_SVG_MAP[pieceSet]?.[pieceColor]?.[piece] ??

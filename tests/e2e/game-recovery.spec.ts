@@ -32,7 +32,7 @@ test.describe("Automatic Game Recovery E2E (Phase 08 · Sprint 02)", () => {
       "Resume Previous Game?"
     );
     await expect(page.getByTestId("recovery-move-count")).toHaveText(
-      "1 move played"
+      "1 ply (1 move)"
     );
     await expect(page.getByTestId("recovery-turn")).toHaveText("Black to move");
 

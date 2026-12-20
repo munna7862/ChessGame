@@ -58,8 +58,9 @@ describe("GameRecoveryModal Component Tests", () => {
     expect(screen.getByTestId("recovery-turn")).toHaveTextContent(
       "Black to move"
     );
+    // Three plies are two moves (P13-S35: it used to say "3 moves played").
     expect(screen.getByTestId("recovery-move-count")).toHaveTextContent(
-      "3 moves played"
+      "3 plies (2 moves)"
     );
     expect(screen.getByTestId("recovery-time-control")).toHaveTextContent(
       "5 min"

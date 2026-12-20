@@ -133,7 +133,8 @@ export const PlayerPanel: React.FC<PlayerPanelProps> = ({
           </span>
         )}
 
-        {isTurn && !isThinking && (
+        {/* While in check, the Check badge already marks whose turn it is. */}
+        {isTurn && !isThinking && !isCheck && (
           <span
             className="player-panel__turn-indicator"
             data-testid={`player-turn-${player.color}`}

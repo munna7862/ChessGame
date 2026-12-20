@@ -50,6 +50,7 @@ npm run test            # Vitest: domain, component and property-based tests
 npm run test:coverage
 npm run test:e2e        # Playwright end-to-end suite (tests/e2e)
 npm run test:e2e:report
+npm run test:visual     # screenshot comparisons; Linux reference images, run in CI
 npm run lint
 npm run format:check
 npm run typecheck

@@ -1,0 +1,33 @@
+import type { Color } from "../../domain/chess/types";
+
+const COLOR_NAMES: Readonly<Record<Color, string>> = {
+  w: "White",
+  b: "Black",
+};
+
+/**
+ * True when a player's name already ends with its colour, as the default
+ * Computer vs Computer names do ("Stockfish (White)"), so a label that adds
+ * the colour would repeat it (P13-S35).
+ */
+export function nameEndsWithColor(name: string, color: Color): boolean {
+  return name
+    .trim()
+    .toLowerCase()
+    .endsWith(`(${COLOR_NAMES[color].toLowerCase()})`);
+}
+
+/** "Ana (White)", or the name alone when it already says its colour. */
+export function formatNameWithColor(name: string, color: Color): string {
+  return nameEndsWithColor(name, color)
+    ? name
+    : `${name} (${COLOR_NAMES[color]})`;
+}
+
+/** "21 plies (11 moves)", "1 ply (1 move)", "0 plies (0 moves)". */
+export function formatPlyCount(plies: number): string {
+  const moves = Math.ceil(plies / 2);
+  return `${plies} ${plies === 1 ? "ply" : "plies"} (${moves} ${
+    moves === 1 ? "move" : "moves"
+  })`;
+}

@@ -1,0 +1,139 @@
+name: Update Visual Baselines
+
+# Retakes the reference screenshots for the visual tests in the pinned
+# Playwright container and commits them to a branch, never to main.
+#
+# Run it from the Actions tab on a branch, or add the label
+# "update-visual-baselines" to a pull request from this repository (remove
+# and add it again to run once more). A commit pushed by this workflow does
+# not start CI by itself: push again, or run CI on the branch from the
+# Actions tab.
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Branch to update (not main)"
+        required: true
+        type: string
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+# One run at a time per branch. Every label added to a pull request starts
+# this workflow, and concurrency applies before the jobs' `if`, so a run for
+# any other label gets a group of its own and never cancels a run in progress.
+concurrency:
+  group: >-
+    ${{ (github.event_name == 'workflow_dispatch' ||
+         github.event.label.name == 'update-visual-baselines') &&
+        format('visual-baselines-{0}', inputs.branch || github.head_ref) ||
+        format('visual-baselines-other-{0}', github.run_id) }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    name: Take screenshots in the pinned container
+    # Labels on pull requests from forks are ignored.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.label.name == 'update-visual-baselines' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
+      options: --user 1001
+    outputs:
+      branch: ${{ steps.target.outputs.branch }}
+      sha: ${{ steps.revision.outputs.sha }}
+    steps:
+      - name: Choose the branch
+        id: target
+        env:
+          INPUT_BRANCH: ${{ inputs.branch }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          branch="${INPUT_BRANCH:-$HEAD_REF}"
+          if [ -z "$branch" ] || [ "$branch" = "main" ]; then
+            echo "::error::Reference screenshots are never committed to main."
+            exit 1
+          fi
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout the branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.target.outputs.branch }}
+          persist-credentials: false
+
+      - name: Record the commit
+        id: revision
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: "npm"
+
+      - name: Install dependencies deterministically
+        run: npm ci
+
+      - name: Take the screenshots
+        run: npm run test:visual:update
+
+      - name: Upload the reference screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-baselines
+          path: tests/e2e/visual/__screenshots__/
+          if-no-files-found: error
+          retention-days: 7
+
+  commit:
+    name: Commit the reference screenshots
+    needs: render
+    runs-on: ubuntu-latest
+    # Only this job can write, and it runs none of the branch's code.
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout the branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.render.outputs.branch }}
+
+      - name: Check that the branch has not moved
+        env:
+          RENDERED_SHA: ${{ needs.render.outputs.sha }}
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$RENDERED_SHA" ]; then
+            echo "::error::The branch moved while the screenshots were taken. Run the workflow again."
+            exit 1
+          fi
+
+      - name: Download the reference screenshots
+        uses: actions/download-artifact@v4
+        with:
+          name: visual-baselines
+          path: tests/e2e/visual/__screenshots__/
+
+      - name: Commit and push
+        env:
+          BRANCH: ${{ needs.render.outputs.branch }}
+        run: |
+          if find tests/e2e/visual/__screenshots__ -type f ! -name '*.png' | grep -q .; then
+            echo "::error::Only PNG files may be committed here."
+            exit 1
+          fi
+          git add tests/e2e/visual/__screenshots__
+          if git diff --cached --quiet; then
+            echo "The reference screenshots are already up to date."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "test(visual): update reference screenshots"
+          git push origin "HEAD:refs/heads/${BRANCH}"
