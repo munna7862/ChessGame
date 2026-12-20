@@ -225,6 +225,12 @@ export const ELO_QUICK_PICKS: readonly number[] = [
 ];
 /** Upper bound of an Elo opponent's search time, before the clock budget. */
 export const ELO_SEARCH_MOVETIME_MS = 2000;
+/**
+ * Shortest time an Elo opponent takes to reply in an untimed game. A low
+ * Elo picks its move at depth 1 in a few milliseconds; Level 1 takes 300 ms,
+ * so an Elo opponent never answers faster than that (P13-S37 review).
+ */
+export const ELO_MIN_REPLY_MS = 300;
 
 /** What the Elo number is, shown wherever it can be chosen. */
 export const ELO_SCALE_NOTE =

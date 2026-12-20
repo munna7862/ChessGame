@@ -112,6 +112,29 @@ describe("P13-S37: Elo opponents", () => {
       expect(engine.difficulty).toBeUndefined();
     });
 
+    it("the Level and Elo choice moves with the arrow keys and is one tab stop", () => {
+      startGame();
+      fireEvent.click(screen.getByTestId("mode-human-vs-engine"));
+      const level = screen.getByTestId("engine-strength-level");
+      const elo = screen.getByTestId("engine-strength-elo");
+      expect(level).toHaveAttribute("tabindex", "0");
+      expect(elo).toHaveAttribute("tabindex", "-1");
+
+      level.focus();
+      fireEvent.keyDown(level, { key: "ArrowRight" });
+      const eloAfter = screen.getByTestId("engine-strength-elo");
+      expect(eloAfter).toHaveAttribute("aria-checked", "true");
+      expect(eloAfter).toHaveAttribute("tabindex", "0");
+      expect(eloAfter).toHaveFocus();
+
+      fireEvent.keyDown(eloAfter, { key: "ArrowLeft" });
+      expect(screen.getByTestId("engine-strength-level")).toHaveAttribute(
+        "aria-checked",
+        "true"
+      );
+      expect(screen.getByTestId("engine-strength-level")).toHaveFocus();
+    });
+
     it("ignores an Elo typed outside the range until it is valid", () => {
       startGame();
       fireEvent.click(screen.getByTestId("mode-human-vs-engine"));

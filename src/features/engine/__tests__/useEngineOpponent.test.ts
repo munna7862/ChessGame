@@ -496,3 +496,115 @@ describe("useEngineOpponent with two engines (P13-S31)", () => {
     expect(result.current.isEngineThinking).toBe(true);
   });
 });
+
+describe("useEngineOpponent with Elo opponents (TC-P13S37-13)", () => {
+  let mockBridge: MockEngineWorkerBridge;
+  let engineService: EngineServiceImpl;
+
+  beforeEach(() => {
+    mockBridge = new MockEngineWorkerBridge({
+      autoRespondReady: true,
+      autoRespondBestMove: "e7e5",
+    });
+    engineService = new EngineServiceImpl(mockBridge);
+    setSharedEngineService(engineService);
+  });
+
+  function eloGame(
+    elo: number,
+    timeControl?: GameSessionConfig["timeControl"]
+  ): IGameSessionController {
+    return createGameSession({
+      mode: "human_vs_engine",
+      ...(timeControl ? { timeControl } : {}),
+      players: {
+        w: { id: "p1", name: "Human", color: "w", type: "human" },
+        b: { id: "p2", name: "Stockfish", color: "b", type: "engine", elo },
+      },
+    });
+  }
+
+  it("an Elo player with no level sends its Elo, never Level 3's skill", async () => {
+    const session = eloGame(1800);
+    const { rerender } = renderHook(
+      ({ state }) =>
+        useEngineOpponent({
+          sessionController: session,
+          sessionState: state,
+          engineService,
+        }),
+      { initialProps: { state: session.getState() } }
+    );
+    act(() => {
+      session.makeMove({ from: "e2", to: "e4" });
+    });
+    rerender({ state: session.getState() });
+    await waitFor(() => {
+      expect(session.getState().turn).toBe("w");
+    });
+
+    const searches = mockBridge
+      .getRequests()
+      .filter(
+        (r): r is Extract<EngineWorkerRequest, { type: "SEARCH" }> =>
+          r.type === "SEARCH"
+      );
+    expect(searches).toHaveLength(1);
+    expect(searches[0]?.request.elo).toBe(1800);
+    expect(searches[0]?.request.skillLevel).toBeUndefined();
+    expect(searches[0]?.request.depth).toBe(4);
+    expect(searches[0]?.request.movetimeMs).toBe(2000);
+  });
+
+  it("waits at least 300 ms before a quick Elo reply in an untimed game", async () => {
+    const session = eloGame(1400);
+    const { rerender } = renderHook(
+      ({ state }) =>
+        useEngineOpponent({
+          sessionController: session,
+          sessionState: state,
+          engineService,
+        }),
+      { initialProps: { state: session.getState() } }
+    );
+    const started = Date.now();
+    act(() => {
+      session.makeMove({ from: "e2", to: "e4" });
+    });
+    rerender({ state: session.getState() });
+    await waitFor(
+      () => {
+        expect(session.getState().turn).toBe("w");
+      },
+      { timeout: 2000 }
+    );
+    expect(Date.now() - started).toBeGreaterThanOrEqual(290);
+  });
+
+  it("does not wait in a timed game", async () => {
+    const session = eloGame(1400, {
+      type: "blitz",
+      initialMs: 300_000,
+      incrementMs: 0,
+    });
+    const { rerender } = renderHook(
+      ({ state }) =>
+        useEngineOpponent({
+          sessionController: session,
+          sessionState: state,
+          engineService,
+          clockRemainingMs: 300_000,
+        }),
+      { initialProps: { state: session.getState() } }
+    );
+    const started = Date.now();
+    act(() => {
+      session.makeMove({ from: "e2", to: "e4" });
+    });
+    rerender({ state: session.getState() });
+    await waitFor(() => {
+      expect(session.getState().turn).toBe("w");
+    });
+    expect(Date.now() - started).toBeLessThan(250);
+  });
+});

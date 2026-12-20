@@ -55,6 +55,25 @@ export const EngineStrengthControls: React.FC<EngineStrengthControlsProps> = ({
     }
   };
 
+  // A radio group moves with the arrow keys and is one tab stop (WAI-ARIA).
+  const handleKindKey = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (
+      e.key === "ArrowRight" ||
+      e.key === "ArrowDown" ||
+      e.key === "ArrowLeft" ||
+      e.key === "ArrowUp"
+    ) {
+      e.preventDefault();
+      const next = kind === "level" ? "elo" : "level";
+      onKindChange(next);
+      const group = e.currentTarget.parentElement;
+      const target = group?.querySelector<HTMLButtonElement>(
+        `[data-testid="${idPrefix}-strength-${next}"]`
+      );
+      target?.focus();
+    }
+  };
+
   const quickPicks = compact
     ? ELO_QUICK_PICKS.filter((v) => v !== 1400 && v !== 2200)
     : ELO_QUICK_PICKS;
@@ -75,6 +94,8 @@ export const EngineStrengthControls: React.FC<EngineStrengthControlsProps> = ({
             type="button"
             role="radio"
             aria-checked={kind === k}
+            tabIndex={kind === k ? 0 : -1}
+            onKeyDown={handleKindKey}
             className={`engine-strength__kind-btn${
               kind === k ? " engine-strength__kind-btn--active" : ""
             }`}

@@ -4,6 +4,7 @@ import { EngineSearchCancelledError } from "./types";
 import { StockfishWorkerBridge } from "./StockfishWorkerBridge";
 import { EngineServiceImpl } from "./EngineServiceImpl";
 import {
+  ELO_MIN_REPLY_MS,
   buildEngineStrengthSearchOptions,
   engineStrengthOf,
 } from "./difficulty";
@@ -275,10 +276,29 @@ export function useEngineOpponent({
           isTimedGame: isTimed,
         });
 
+        const searchStartedAt = Date.now();
         const result = await engineService.searchBestMove(searchOptions);
 
         if (!isMountedRef.current || isCancelled) {
           return;
+        }
+
+        // A low Elo finds its move almost at once; in an untimed game with
+        // no playback delay it waits as long as Level 1 would (P13-S37).
+        if (
+          strength.kind === "elo" &&
+          !isTimed &&
+          moveDelayMsRef.current <= 0
+        ) {
+          const waitMs = ELO_MIN_REPLY_MS - (Date.now() - searchStartedAt);
+          if (waitMs > 0) {
+            await new Promise<void>((resolve) => {
+              setTimeout(resolve, waitMs);
+            });
+            if (!isMountedRef.current || isCancelled) {
+              return;
+            }
+          }
         }
 
         // Verify session is still active and valid before committing move (REQ-AI-CLK-04)
