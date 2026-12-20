@@ -84,7 +84,7 @@ describe("StockfishWorkerBridge Integration Suite (TC-SF-06 to TC-SF-11)", () =>
     expect(mockWorker.sentMessages).toContain("uci");
 
     // Worker replies with banner and uciok
-    mockWorker.emitMessage("id name Stockfish 10\nuciok\n");
+    mockWorker.emitMessage("id name Stockfish 19 Lite WASM\nuciok\n");
 
     // Stage 2: bridge must configure options and send "isready"
     expect(mockWorker.sentMessages).toContain("setoption name Threads value 2");

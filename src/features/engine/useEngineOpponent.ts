@@ -4,9 +4,8 @@ import { EngineSearchCancelledError } from "./types";
 import { StockfishWorkerBridge } from "./StockfishWorkerBridge";
 import { EngineServiceImpl } from "./EngineServiceImpl";
 import {
-  getEngineDifficultyConfig,
-  calculateEngineSearchTimeBudget,
-  DEFAULT_DIFFICULTY_LEVEL,
+  buildEngineStrengthSearchOptions,
+  engineStrengthOf,
 } from "./difficulty";
 import { parseUciMoveToInput } from "./uciProtocol";
 import { engineDiagnostics } from "./engineDiagnostics";
@@ -252,16 +251,22 @@ export function useEngineOpponent({
           return;
         }
 
-        // Determine difficulty configuration & time budget
-        const difficultyLevel =
-          activePlayer.difficulty ?? DEFAULT_DIFFICULTY_LEVEL;
-        const difficultyConfig = getEngineDifficultyConfig(difficultyLevel);
+        // The player's strength: an Elo when it has one, otherwise its
+        // level. An Elo player never falls back to a level (P13-S37).
+        const strength = engineStrengthOf({
+          difficulty: activePlayer.difficulty,
+          elo: activePlayer.elo,
+        });
 
         const isTimed = Boolean(
           sessionState.timeControl && sessionState.timeControl.type !== "none"
         );
-        const movetimeMs = calculateEngineSearchTimeBudget({
-          difficultyLevel,
+        const currentFen = sessionController.exportFen();
+        const sessionId = sessionState.id;
+        const searchOptions = buildEngineStrengthSearchOptions({
+          strength,
+          fen: currentFen,
+          sessionId,
           remainingMs: clockRemainingMsRef.current,
           incrementMs:
             clockIncrementMsRef.current ??
@@ -270,16 +275,7 @@ export function useEngineOpponent({
           isTimedGame: isTimed,
         });
 
-        const currentFen = sessionController.exportFen();
-        const sessionId = sessionState.id;
-
-        const result = await engineService.searchBestMove({
-          fen: currentFen,
-          sessionId,
-          skillLevel: difficultyConfig.skillLevel,
-          depth: difficultyConfig.depth,
-          movetimeMs,
-        });
+        const result = await engineService.searchBestMove(searchOptions);
 
         if (!isMountedRef.current || isCancelled) {
           return;
@@ -348,6 +344,7 @@ export function useEngineOpponent({
     sessionState.turn,
     sessionState.timeControl,
     activePlayer.difficulty,
+    activePlayer.elo,
     turnRevision,
     engineService,
     sessionController,

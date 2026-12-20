@@ -97,7 +97,7 @@ sequenceDiagram
     Note over App,Worker: 1. Initialization Handshake
     App->>Bridge: postMessage({ type: "INIT", config: { threads: 1, hashSizeMb: 16 } })
     Bridge->>Worker: postMessage("uci")
-    Worker-->>Bridge: "id name Stockfish 10..."
+    Worker-->>Bridge: "id name Stockfish 19 Lite WASM"
     Worker-->>Bridge: "option name Threads..."
     Worker-->>Bridge: "uciok"
     Bridge->>Worker: postMessage("setoption name Threads value 1")

@@ -41,8 +41,15 @@ export function formatPosition(fen: string, moves?: readonly string[]): string {
 }
 
 export interface GoOptions {
+  /** Depth limit; used only when no move time is given. */
   depth?: number;
   movetimeMs?: number;
+  /**
+   * Depth limit sent together with the move time, so the search ends at
+   * whichever comes first (`go depth N movetime T`). Used by Elo searches,
+   * which fix their move at a known depth (P13-S37).
+   */
+  maxDepth?: number;
   nodes?: number;
   infinite?: boolean;
 }
@@ -53,6 +60,9 @@ export function formatGo(options?: GoOptions): string {
   }
 
   if (options.movetimeMs !== undefined && options.movetimeMs > 0) {
+    if (options.maxDepth !== undefined && options.maxDepth > 0) {
+      return `go depth ${options.maxDepth} movetime ${options.movetimeMs}`;
+    }
     return `go movetime ${options.movetimeMs}`;
   }
 
@@ -144,6 +154,12 @@ export function parseUciLine(rawLine: string): ParsedUciMessage | null {
 
   if (line.startsWith("bestmove")) {
     return parseBestMoveLine(line);
+  }
+
+  // Stockfish 19 prints notes such as "info string Network replica 1: ..."
+  // before a search. They carry no search progress (P13-S37).
+  if (line.startsWith("info string")) {
+    return { type: "IGNORED", raw: line };
   }
 
   if (line.startsWith("info")) {

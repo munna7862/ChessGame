@@ -37,6 +37,12 @@ export interface EngineSearchOptions {
   readonly depth?: number | undefined;
   readonly movetimeMs?: number | undefined;
   readonly skillLevel?: number | undefined;
+  /**
+   * Plays at this Stockfish Elo (UCI_LimitStrength on) instead of a skill
+   * level. Searches without it run at full strength or their skill level,
+   * with UCI_LimitStrength off (P13-S37).
+   */
+  readonly elo?: number | undefined;
   readonly sessionId?: string | undefined;
   /** Number of lines to search (UCI MultiPV). Defaults to 1. */
   readonly multiPv?: number | undefined;
@@ -82,6 +88,13 @@ export interface EngineEvaluationResult {
 /** Most engine lines a single search may request. */
 export const MAX_MULTI_PV = 5;
 
+/** Stockfish 19's UCI_Elo range (`src/search.h`, `Skill::LowestElo`/`HighestElo`). */
+export const ENGINE_ELO_MIN = 1320;
+export const ENGINE_ELO_MAX = 3190;
+
+/** A `bestmove` with no move, sent for a mated or stalemated side. */
+export const NO_BEST_MOVE = "(none)";
+
 export const EngineWorkerRequestSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("INIT"),
@@ -111,6 +124,7 @@ export const EngineWorkerRequestSchema = z.discriminatedUnion("type", [
       depth: z.number().int().min(1).optional(),
       movetimeMs: z.number().int().min(1).optional(),
       skillLevel: z.number().int().min(0).max(20).optional(),
+      elo: z.number().int().min(ENGINE_ELO_MIN).max(ENGINE_ELO_MAX).optional(),
       multiPv: z.number().int().min(1).max(MAX_MULTI_PV).optional(),
       chess960: z.boolean().optional(),
     }),
@@ -145,7 +159,8 @@ export const EngineWorkerResponseSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("BEST_MOVE"),
     searchToken: z.string().min(1),
-    uciMove: z.string().min(4).max(5),
+    // "(none)" when the side to move is mated or stalemated.
+    uciMove: z.union([z.string().min(4).max(5), z.literal(NO_BEST_MOVE)]),
     ponderMove: z.string().min(4).max(5).optional(),
   }),
   z.object({

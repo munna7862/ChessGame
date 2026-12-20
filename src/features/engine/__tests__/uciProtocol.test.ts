@@ -137,14 +137,18 @@ describe("UCI Output Parser (TC-SF-02 to TC-SF-05)", () => {
     expect(parseUciLine("")).toBeNull();
     expect(parseUciLine("   ")).toBeNull();
 
-    expect(parseUciLine("Stockfish 10 64 by Tord Romstad")).toEqual({
+    expect(
+      parseUciLine(
+        "Stockfish 19 Lite WASM by the Stockfish developers (see AUTHORS file)"
+      )
+    ).toEqual({
       type: "IGNORED",
-      raw: "Stockfish 10 64 by Tord Romstad",
+      raw: "Stockfish 19 Lite WASM by the Stockfish developers (see AUTHORS file)",
     });
 
-    expect(parseUciLine("id name Stockfish 10")).toEqual({
+    expect(parseUciLine("id name Stockfish 19 Lite WASM")).toEqual({
       type: "IGNORED",
-      raw: "id name Stockfish 10",
+      raw: "id name Stockfish 19 Lite WASM",
     });
 
     expect(parseUciLine("id author the Stockfish developers")).toEqual({
