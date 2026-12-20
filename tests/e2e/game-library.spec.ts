@@ -54,18 +54,29 @@ test.describe("Game library (P13-S39)", () => {
     await page.goto("/");
     await expect(page.getByTestId("chess-board")).toBeVisible();
 
-    // The click handler renders the dialog synchronously (a discrete event).
-    const renderMs = await page.evaluate(() => {
+    // Time from the click to 500 rows in the page. React may commit the
+    // update in a microtask after the event, so check after each microtask
+    // and then each frame, for up to two seconds.
+    const renderMs = await page.evaluate(async () => {
       const button = document.querySelector<HTMLButtonElement>(
         "[data-testid='btn-open-library']"
       );
+      const rowCount = (): number =>
+        document.querySelectorAll("[data-testid='library-table'] tbody tr")
+          .length;
       const t0 = performance.now();
       button?.click();
-      const rows = document.querySelectorAll(
-        "[data-testid='library-table'] tbody tr"
-      ).length;
+      for (let i = 0; i < 20 && rowCount() !== 500; i += 1) {
+        await Promise.resolve();
+      }
+      while (rowCount() !== 500 && performance.now() - t0 < 2000) {
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => resolve());
+        });
+      }
+      const rows = rowCount();
       const ms = performance.now() - t0;
-      return rows === 500 ? ms : -rows;
+      return rows === 500 ? Math.max(ms, 0.01) : -rows;
     });
     test.info().annotations.push({
       type: "library-render-ms",
