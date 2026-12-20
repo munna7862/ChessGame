@@ -149,6 +149,12 @@ export interface PromotionDialogProps {
 /**
  * Props for the full Board component.
  */
+/** A hinted move's squares (P13-S38). */
+export interface BoardHintArrow {
+  readonly from: Square;
+  readonly to: Square;
+}
+
 export interface BoardProps {
   readonly id?: string | undefined;
   readonly orientation?: BoardOrientation | undefined;
@@ -190,6 +196,11 @@ export interface BoardProps {
    * `[%csl]` comment commands). Shown while the user has drawn none of their own.
    */
   readonly moveDrawings?: BoardAnnotations | null | undefined;
+  /**
+   * The engine's hinted move (P13-S38): drawn as an arrow in its own style,
+   * unlike the annotation colours, and never part of the PGN.
+   */
+  readonly hintArrow?: BoardHintArrow | null | undefined;
   readonly renderSquare?: SquareRenderer | undefined;
   readonly renderPiece?: PieceRenderer | undefined;
   readonly className?: string | undefined;

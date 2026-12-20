@@ -128,6 +128,17 @@ export function sanitizeSettings(raw: unknown): PersistedSettings {
     ? showEvalBarParsed.data
     : defaults.showEvalBar;
 
+  const hintsParsed = PersistedSettingsSchema.shape.hints.safeParse(
+    record.hints
+  );
+  const hints = hintsParsed.success ? hintsParsed.data : defaults.hints;
+
+  const explainHintsParsed =
+    PersistedSettingsSchema.shape.explainHints.safeParse(record.explainHints);
+  const explainHints = explainHintsParsed.success
+    ? explainHintsParsed.data
+    : defaults.explainHints;
+
   const engineLinesParsed = PersistedSettingsSchema.shape.engineLines.safeParse(
     record.engineLines
   );
@@ -176,6 +187,8 @@ export function sanitizeSettings(raw: unknown): PersistedSettings {
     showLegalMoves,
     showLastMove,
     showEvalBar,
+    hints,
+    explainHints,
     engineLines,
     soundEnabled,
     autoQueen,

@@ -54,6 +54,10 @@ export const PersistedSettingsSchema = z.object({
   showLegalMoves: z.boolean().default(true),
   showLastMove: z.boolean().default(true),
   showEvalBar: z.boolean().default(false),
+  /** Move hints in games (P13-S38). */
+  hints: z.boolean().default(true),
+  /** Explanation of a hint on hover or focus (P13-S38). */
+  explainHints: z.boolean().default(true),
   /** Engine analysis lines to show (0 = off). */
   engineLines: z.number().int().min(0).max(5).default(0),
   soundEnabled: z.boolean().default(true),
@@ -127,6 +131,13 @@ export const PersistedActiveGameSchema = z.object({
   userOrientation: z.enum(["w", "b"]),
   startedAt: z.number().nonnegative(),
   updatedAt: z.number().nonnegative(),
+  /** Hints shown, per side (P13-S38); missing in v1.3.0 saves and when none. */
+  hintsUsed: z
+    .object({
+      w: z.number().int().nonnegative(),
+      b: z.number().int().nonnegative(),
+    })
+    .optional(),
   /** Rule set; missing in saves from before Chess960, which are standard. */
   variant: z.enum(CHESS_VARIANTS).optional(),
   /**
@@ -179,6 +190,8 @@ export const DEFAULT_PERSISTED_SETTINGS: Readonly<PersistedSettings> =
     showLegalMoves: true,
     showLastMove: true,
     showEvalBar: false,
+    hints: true,
+    explainHints: true,
     engineLines: 0,
     soundEnabled: true,
     autoQueen: false,

@@ -65,11 +65,13 @@ import type {
   GameSessionConfig,
   GameSessionState,
   GameVariant,
+  HintsUsed,
   IGameSessionController,
   PlayerConfig,
   PgnPreview,
   PgnExportOptions,
 } from "./types";
+import { NO_HINTS_USED } from "./types";
 import type { TimeControl } from "../../domain/clock/types";
 import {
   MAX_SAVED_PGN_ANNOTATIONS_LENGTH,
@@ -241,6 +243,8 @@ export class GameSessionController implements IGameSessionController {
   };
   private timeControl?: TimeControl | undefined;
   private startedAt: number;
+  /** Hints shown in this game, per side (P13-S38). */
+  private hintsUsed: HintsUsed = NO_HINTS_USED;
   private cachedState: GameSessionState | null = null;
   private readonly listeners: Set<(state: GameSessionState) => void> =
     new Set();
@@ -257,6 +261,7 @@ export class GameSessionController implements IGameSessionController {
     };
     this.timeControl = config?.timeControl;
     this.startedAt = Date.now();
+    this.hintsUsed = NO_HINTS_USED;
 
     this.facadeGame = {
       getPosition: () => this.chessGame.getPosition(),
@@ -285,6 +290,18 @@ export class GameSessionController implements IGameSessionController {
   }
 
   /**
+   * Counts one hint shown to `color` in this game (P13-S38). Undo does not
+   * take it back.
+   */
+  public recordHint(color: Color): void {
+    this.hintsUsed = {
+      ...this.hintsUsed,
+      [color]: this.hintsUsed[color] + 1,
+    };
+    this.notifyListeners();
+  }
+
+  /**
    * Returns a complete, immutable snapshot of the current session state.
    */
   public getState(): GameSessionState {
@@ -308,6 +325,7 @@ export class GameSessionController implements IGameSessionController {
         moveHistory,
         capturedPieces,
         startedAt: this.startedAt,
+        hintsUsed: this.hintsUsed,
         isGameOver: status.isOver,
         isCheck: status.isCheck,
         isCheckmate: status.state === "checkmate",
@@ -424,6 +442,7 @@ export class GameSessionController implements IGameSessionController {
     }
     this.pgnTree = null;
     this.startedAt = Date.now();
+    this.hintsUsed = NO_HINTS_USED;
     this.notifyListeners();
   }
 
@@ -519,6 +538,9 @@ export class GameSessionController implements IGameSessionController {
       };
     }
     this.startedAt = snapshot.startedAt;
+    this.hintsUsed = snapshot.hintsUsed
+      ? { w: snapshot.hintsUsed.w, b: snapshot.hintsUsed.b }
+      : NO_HINTS_USED;
     this.pgnTree =
       snapshot.pgnAnnotations !== undefined
         ? restoredPgnTree(snapshot.pgnAnnotations, this.chessGame.getHistory())
@@ -548,6 +570,9 @@ export class GameSessionController implements IGameSessionController {
       userOrientation,
       startedAt: this.startedAt,
       updatedAt: Date.now(),
+      ...(this.hintsUsed.w > 0 || this.hintsUsed.b > 0
+        ? { hintsUsed: { ...this.hintsUsed } }
+        : {}),
       ...this.savedPgnAnnotations(state.moveHistory),
       ...(this.variant === "chess960"
         ? {
@@ -648,6 +673,7 @@ export class GameSessionController implements IGameSessionController {
       // The previous game's move tree does not belong to the new position.
       this.pgnTree = null;
       this.startedAt = Date.now();
+      this.hintsUsed = NO_HINTS_USED;
       this.notifyListeners();
     }
     return result;
@@ -850,6 +876,7 @@ export class GameSessionController implements IGameSessionController {
     this.pgnTree = annotatedPgnTree(pgn, this.chessGame.getHistory());
     this.id = `session_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     this.startedAt = Date.now();
+    this.hintsUsed = NO_HINTS_USED;
     this.notifyListeners();
 
     return ok(preview);

@@ -136,6 +136,20 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
     [updateSettings]
   );
 
+  const setHints = useCallback(
+    (hints: boolean) => {
+      updateSettings({ hints });
+    },
+    [updateSettings]
+  );
+
+  const setExplainHints = useCallback(
+    (explainHints: boolean) => {
+      updateSettings({ explainHints });
+    },
+    [updateSettings]
+  );
+
   const setEngineLines = useCallback(
     (engineLines: number) => {
       updateSettings({ engineLines });
@@ -193,6 +207,8 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       setShowLastMove,
       setShowEvalBar,
       setEngineLines,
+      setHints,
+      setExplainHints,
       setSoundEnabled,
       setAutoQueen,
       setEngineDifficulty,
@@ -213,6 +229,8 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       setShowLastMove,
       setShowEvalBar,
       setEngineLines,
+      setHints,
+      setExplainHints,
       setSoundEnabled,
       setAutoQueen,
       setEngineDifficulty,

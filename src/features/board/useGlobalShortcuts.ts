@@ -3,6 +3,8 @@ import { useEffect } from "react";
 export interface GlobalShortcutsHandlers {
   readonly onNewGame?: () => void;
   readonly onUndo?: () => void;
+  /** 'h' / 'H': show or hide a hint (P13-S38). */
+  readonly onHint?: (() => void) | undefined;
   readonly onFlipBoard?: () => void;
   readonly onOpenSettings?: () => void;
   readonly onExportPgn?: () => void;
@@ -32,6 +34,7 @@ export function useGlobalShortcuts({
   enabled = true,
   onNewGame,
   onUndo,
+  onHint,
   onFlipBoard,
   onOpenSettings,
   onExportPgn,
@@ -100,6 +103,15 @@ export function useGlobalShortcuts({
         return;
       }
 
+      // 'h' / 'H': Hint (P13-S38)
+      if (!isCtrlOrMeta && !e.altKey && (e.key === "h" || e.key === "H")) {
+        if (onHint) {
+          e.preventDefault();
+          onHint();
+        }
+        return;
+      }
+
       // Ctrl/Cmd + F or 'f' / 'F': Flip Board
       if (
         (isCtrlOrMeta && !e.shiftKey && (e.key === "f" || e.key === "F")) ||
@@ -148,6 +160,7 @@ export function useGlobalShortcuts({
     enabled,
     onNewGame,
     onUndo,
+    onHint,
     onFlipBoard,
     onOpenSettings,
     onExportPgn,

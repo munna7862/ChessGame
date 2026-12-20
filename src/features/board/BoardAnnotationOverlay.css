@@ -40,7 +40,22 @@
   stroke: #0e7490;
 }
 
+/* The engine's hint: outlined and dashed, unlike the four filled annotation
+   colours, so it cannot be taken for the user's own arrow (P13-S38). */
+.board-hint-arrow {
+  fill: rgba(255, 255, 255, 0.28);
+  stroke: #a855f7;
+  stroke-width: 0.06;
+  stroke-dasharray: 0.16 0.09;
+  stroke-linejoin: round;
+}
+
 @media (forced-colors: active) {
+  .board-hint-arrow {
+    fill: none;
+    stroke: LinkText;
+  }
+
   .board-annotation-highlight {
     fill: none;
     stroke: Highlight;
