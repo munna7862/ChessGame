@@ -45,5 +45,5 @@ Version fields only. No capability, CSP, Tauri permission, dependency or workflo
 - [x] Security: no native or permission change
 - [x] PO review of the changelog and release notes
 - [x] Conventional commits on the branch
-- [ ] CI green on the final head; owner merge
-- [ ] Owner pushes tag `v1.3.0`; the release workflow publishes v1.3.0
+- [x] CI green on the final head (`474ff79`); merged by the owner as `549d358` on 2026-12-20
+- [x] Owner pushed tag `v1.3.0`; the release workflow passed and published v1.3.0 on 2026-12-20 with the setup `.exe`, the `.msi` and `checksums.txt` (checksums verified, MSI product version 1.3.0, release text identical to the notes)
