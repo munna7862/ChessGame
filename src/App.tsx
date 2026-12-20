@@ -1348,6 +1348,8 @@ const AppContent: React.FC<AppContentProps> = ({
         timeControl: sessionState.timeControl,
         whiteDifficulty: sessionState.players.w.difficulty,
         blackDifficulty: sessionState.players.b.difficulty,
+        whiteElo: sessionState.players.w.elo,
+        blackElo: sessionState.players.b.elo,
       });
       setIsNewGameModalOpen(true);
     },

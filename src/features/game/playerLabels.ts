@@ -31,3 +31,16 @@ export function formatPlyCount(plies: number): string {
     moves === 1 ? "move" : "moves"
   })`;
 }
+
+/**
+ * ", Elo 1800" for an engine player at an Elo, so dialogs can show the
+ * strength after the name without changing the name (P13-S37); "" otherwise.
+ */
+export function eloSuffix(player: {
+  readonly type: "human" | "engine";
+  readonly elo?: number | undefined;
+}): string {
+  return player.type === "engine" && player.elo !== undefined
+    ? `, Elo ${player.elo}`
+    : "";
+}

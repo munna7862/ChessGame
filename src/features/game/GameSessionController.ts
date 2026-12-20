@@ -493,6 +493,9 @@ export class GameSessionController implements IGameSessionController {
         type: snapshot.players.w.type,
         rating: snapshot.players.w.rating,
         difficulty: snapshot.players.w.difficulty,
+        ...(snapshot.players.w.elo !== undefined
+          ? { elo: snapshot.players.w.elo }
+          : {}),
       },
       b: {
         id: snapshot.players.b.id,
@@ -501,6 +504,9 @@ export class GameSessionController implements IGameSessionController {
         type: snapshot.players.b.type,
         rating: snapshot.players.b.rating,
         difficulty: snapshot.players.b.difficulty,
+        ...(snapshot.players.b.elo !== undefined
+          ? { elo: snapshot.players.b.elo }
+          : {}),
       },
     };
     if (snapshot.clock?.timeControl) {

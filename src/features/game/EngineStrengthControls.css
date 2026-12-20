@@ -1,0 +1,110 @@
+/* Strength choice for a computer opponent: Level or Elo (P13-S37). */
+.engine-strength {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.engine-strength__kind {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  padding: 0.1875rem;
+  border: 1px solid var(--border-default, #334155);
+  border-radius: 8px;
+  background: var(--surface-sunken, #0f172a);
+  align-self: flex-start;
+}
+
+.engine-strength__kind-btn {
+  border: 0;
+  border-radius: 6px;
+  padding: 0.25rem 0.875rem;
+  background: transparent;
+  color: var(--text-secondary, #94a3b8);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.engine-strength__kind-btn:hover {
+  color: var(--text-primary, #f8fafc);
+}
+
+.engine-strength__kind-btn--active {
+  background: var(--accent-primary, #38bdf8);
+  color: #0f172a;
+}
+
+.engine-strength__kind-btn:focus-visible,
+.engine-strength__pick:focus-visible {
+  outline: 2px solid var(--accent-primary, #38bdf8);
+  outline-offset: 2px;
+}
+
+.engine-strength__elo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.engine-strength__elo-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.engine-strength__range {
+  flex: 1 1 auto;
+  min-width: 0;
+  accent-color: var(--accent-primary, #38bdf8);
+}
+
+.engine-strength__number {
+  flex: 0 0 5.25rem;
+  width: 5.25rem;
+}
+
+.engine-strength__picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.engine-strength__pick {
+  border: 1px solid var(--border-default, #334155);
+  border-radius: 999px;
+  padding: 0.125rem 0.5rem;
+  background: var(--surface-sunken, #0f172a);
+  color: var(--text-secondary, #94a3b8);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.engine-strength__pick:hover {
+  color: var(--text-primary, #f8fafc);
+}
+
+.engine-strength__pick--active {
+  border-color: var(--accent-primary, #38bdf8);
+  color: var(--accent-primary, #38bdf8);
+}
+
+.engine-strength__note {
+  margin: 0;
+  font-size: 0.7188rem;
+  color: #64748b;
+  line-height: 1.35;
+}
+
+.engine-strength--compact .engine-strength__kind-btn {
+  padding: 0.25rem 0.625rem;
+}
+
+.engine-strength--compact .engine-strength__number {
+  flex-basis: 4.75rem;
+  width: 4.75rem;
+}

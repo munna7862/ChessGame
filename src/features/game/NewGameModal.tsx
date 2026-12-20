@@ -11,10 +11,16 @@ import type { TimeControl } from "../../domain/clock/types";
 import { TIME_CONTROL_PRESETS } from "../../domain/clock/timeControl";
 import { TimeControlSelector } from "../clock/TimeControlSelector";
 import {
-  useEngineDifficulty,
   DIFFICULTY_PRESETS,
+  DEFAULT_ENGINE_ELO,
+  ENGINE_ELO_MAX,
+  ENGINE_ELO_MIN,
+  clampUiElo,
+  getEngineDifficultyConfig,
+  useEngineStrength,
   type EngineDifficultyLevel,
 } from "../engine";
+import { EngineStrengthControls } from "./EngineStrengthControls";
 import type {
   GameMode,
   GameVariant,
@@ -60,48 +66,87 @@ function toDifficultyLevel(value: number | undefined): EngineDifficultyLevel {
     : (DEFAULT_ENGINE_VS_ENGINE_DIFFICULTY as EngineDifficultyLevel);
 }
 
+/** One side's strength in Computer vs Computer: a level or an Elo. */
+interface SideStrength {
+  readonly kind: "level" | "elo";
+  readonly level: EngineDifficultyLevel;
+  readonly elo: number;
+}
+
+function initialSideStrength(
+  difficulty: number | undefined,
+  elo: number | undefined
+): SideStrength {
+  const validElo =
+    elo !== undefined &&
+    Number.isInteger(elo) &&
+    elo >= ENGINE_ELO_MIN &&
+    elo <= ENGINE_ELO_MAX;
+  return {
+    kind: validElo ? "elo" : "level",
+    level: toDifficultyLevel(difficulty),
+    elo: validElo ? clampUiElo(elo) : DEFAULT_ENGINE_ELO,
+  };
+}
+
 interface SideDifficultySelectProps {
   readonly side: "white" | "black";
-  readonly value: EngineDifficultyLevel;
-  readonly onChange: (level: EngineDifficultyLevel) => void;
+  readonly strength: SideStrength;
+  readonly onChange: (strength: SideStrength) => void;
 }
 
 const SideDifficultySelect: React.FC<SideDifficultySelectProps> = ({
   side,
-  value,
+  strength,
   onChange,
 }) => {
   const id = `${side}-engine-difficulty-select`;
+  const value = strength.level;
   const preset = DIFFICULTY_PRESETS.find((p) => p.level === value);
   return (
     <div className="side-difficulty">
-      <label htmlFor={id} className="form-label">
+      <label
+        htmlFor={strength.kind === "elo" ? `${side}-elo-number` : id}
+        className="form-label"
+      >
         {side === "white" ? "White Computer" : "Black Computer"}
       </label>
-      <select
-        id={id}
-        className="form-input form-select"
-        data-testid={`select-${side}-difficulty`}
-        value={value}
-        onChange={(e) =>
-          onChange(Number(e.target.value) as EngineDifficultyLevel)
-        }
+      <EngineStrengthControls
+        idPrefix={side}
+        kind={strength.kind}
+        elo={strength.elo}
+        compact
+        onKindChange={(kind) => onChange({ ...strength, kind })}
+        onEloChange={(elo) => onChange({ ...strength, kind: "elo", elo })}
       >
-        {DIFFICULTY_PRESETS.map((p) => (
-          <option key={p.level} value={p.level}>
-            Level {p.level} – {p.label}
-          </option>
-        ))}
-      </select>
-      {preset && (
-        <span
-          className="difficulty-stats"
-          data-testid={`${side}-difficulty-stats`}
+        <select
+          id={id}
+          className="form-input form-select"
+          data-testid={`select-${side}-difficulty`}
+          value={value}
+          onChange={(e) =>
+            onChange({
+              ...strength,
+              level: Number(e.target.value) as EngineDifficultyLevel,
+            })
+          }
         >
-          Skill {preset.skillLevel}/20 · Depth {preset.depth} · Max{" "}
-          {preset.movetimeMs}ms
-        </span>
-      )}
+          {DIFFICULTY_PRESETS.map((p) => (
+            <option key={p.level} value={p.level}>
+              Level {p.level} – {p.label}
+            </option>
+          ))}
+        </select>
+        {preset && (
+          <span
+            className="difficulty-stats"
+            data-testid={`${side}-difficulty-stats`}
+          >
+            Skill {preset.skillLevel}/20 · Depth {preset.depth} · Max{" "}
+            {preset.movetimeMs}ms
+          </span>
+        )}
+      </EngineStrengthControls>
     </div>
   );
 };
@@ -120,14 +165,20 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
   const [mode, setMode] = useState<GameMode>(
     initialValues?.mode ?? "human_vs_human"
   );
-  const { difficulty, preset, setDifficulty } = useEngineDifficulty(
-    (initialValues?.difficulty as EngineDifficultyLevel) || undefined
+  // The one stored default strength, shared with Settings › Engine (P13-S37).
+  const {
+    value: defaultStrength,
+    setKind: setStrengthKind,
+    setLevel: setDifficulty,
+    setElo: setEngineElo,
+  } = useEngineStrength();
+  const difficulty = defaultStrength.level;
+  const preset = getEngineDifficultyConfig(difficulty);
+  const [whiteStrength, setWhiteStrength] = useState<SideStrength>(() =>
+    initialSideStrength(initialValues?.whiteDifficulty, initialValues?.whiteElo)
   );
-  const [whiteDifficulty, setWhiteDifficulty] = useState<EngineDifficultyLevel>(
-    toDifficultyLevel(initialValues?.whiteDifficulty)
-  );
-  const [blackDifficulty, setBlackDifficulty] = useState<EngineDifficultyLevel>(
-    toDifficultyLevel(initialValues?.blackDifficulty)
+  const [blackStrength, setBlackStrength] = useState<SideStrength>(() =>
+    initialSideStrength(initialValues?.blackDifficulty, initialValues?.blackElo)
   );
   const [timeControl, setTimeControl] = useState<TimeControl>(
     initialValues?.timeControl ??
@@ -240,9 +291,24 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
       player1Name: player1Name.slice(0, 32),
       player2Name: player2Name.slice(0, 32),
       player1Color: isEngineVsEngine ? "w" : player1Color,
-      difficulty: mode === "human_vs_engine" ? difficulty : undefined,
-      whiteDifficulty: isEngineVsEngine ? whiteDifficulty : undefined,
-      blackDifficulty: isEngineVsEngine ? blackDifficulty : undefined,
+      difficulty:
+        mode === "human_vs_engine" && defaultStrength.kind === "level"
+          ? difficulty
+          : undefined,
+      elo:
+        mode === "human_vs_engine" && defaultStrength.kind === "elo"
+          ? defaultStrength.elo
+          : undefined,
+      whiteDifficulty: isEngineVsEngine ? whiteStrength.level : undefined,
+      blackDifficulty: isEngineVsEngine ? blackStrength.level : undefined,
+      whiteElo:
+        isEngineVsEngine && whiteStrength.kind === "elo"
+          ? whiteStrength.elo
+          : undefined,
+      blackElo:
+        isEngineVsEngine && blackStrength.kind === "elo"
+          ? blackStrength.elo
+          : undefined,
       initialFen:
         variant === "standard" && showCustomFen && customFen.trim()
           ? customFen.trim()
@@ -467,60 +533,72 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
                 data-testid="difficulty-selection-group"
               >
                 <label
-                  htmlFor="engine-difficulty-select"
+                  htmlFor={
+                    defaultStrength.kind === "elo"
+                      ? "engine-elo-number"
+                      : "engine-difficulty-select"
+                  }
                   className="form-label"
                 >
                   Computer Difficulty
                 </label>
-                <select
-                  id="engine-difficulty-select"
-                  className="form-input form-select"
-                  data-testid="select-engine-difficulty"
-                  value={difficulty}
-                  onChange={(e) =>
-                    setDifficulty(
-                      Number(e.target.value) as EngineDifficultyLevel
-                    )
-                  }
+                <EngineStrengthControls
+                  idPrefix="engine"
+                  kind={defaultStrength.kind}
+                  elo={defaultStrength.elo}
+                  onKindChange={setStrengthKind}
+                  onEloChange={setEngineElo}
                 >
-                  {DIFFICULTY_PRESETS.map((p) => (
-                    <option key={p.level} value={p.level}>
-                      Level {p.level} – {p.label} (Depth {p.depth}, Max{" "}
-                      {p.movetimeMs}ms)
-                    </option>
-                  ))}
-                </select>
-
-                <div
-                  className="difficulty-info-card"
-                  data-testid="difficulty-info-card"
-                >
-                  <div className="difficulty-info-header">
-                    <span
-                      className="difficulty-badge"
-                      data-testid="difficulty-badge"
-                    >
-                      Level {preset.level}: {preset.label}
-                    </span>
-                    <span
-                      className="difficulty-stats"
-                      data-testid="difficulty-stats"
-                    >
-                      Skill {preset.skillLevel}/20 · Depth {preset.depth} · Max{" "}
-                      {preset.movetimeMs}ms
-                    </span>
-                  </div>
-                  <p
-                    className="difficulty-desc"
-                    data-testid="difficulty-description"
+                  <select
+                    id="engine-difficulty-select"
+                    className="form-input form-select"
+                    data-testid="select-engine-difficulty"
+                    value={difficulty}
+                    onChange={(e) =>
+                      setDifficulty(
+                        Number(e.target.value) as EngineDifficultyLevel
+                      )
+                    }
                   >
-                    {preset.description}
-                  </p>
-                  <p className="difficulty-disclaimer">
-                    Calculation depth and search time are strictly bounded for
-                    responsive desktop play.
-                  </p>
-                </div>
+                    {DIFFICULTY_PRESETS.map((p) => (
+                      <option key={p.level} value={p.level}>
+                        Level {p.level} – {p.label} (Depth {p.depth}, Max{" "}
+                        {p.movetimeMs}ms)
+                      </option>
+                    ))}
+                  </select>
+
+                  <div
+                    className="difficulty-info-card"
+                    data-testid="difficulty-info-card"
+                  >
+                    <div className="difficulty-info-header">
+                      <span
+                        className="difficulty-badge"
+                        data-testid="difficulty-badge"
+                      >
+                        Level {preset.level}: {preset.label}
+                      </span>
+                      <span
+                        className="difficulty-stats"
+                        data-testid="difficulty-stats"
+                      >
+                        Skill {preset.skillLevel}/20 · Depth {preset.depth} ·
+                        Max {preset.movetimeMs}ms
+                      </span>
+                    </div>
+                    <p
+                      className="difficulty-desc"
+                      data-testid="difficulty-description"
+                    >
+                      {preset.description}
+                    </p>
+                    <p className="difficulty-disclaimer">
+                      Calculation depth and search time are strictly bounded for
+                      responsive desktop play.
+                    </p>
+                  </div>
+                </EngineStrengthControls>
               </div>
             )}
 
@@ -531,13 +609,13 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
               >
                 <SideDifficultySelect
                   side="white"
-                  value={whiteDifficulty}
-                  onChange={setWhiteDifficulty}
+                  strength={whiteStrength}
+                  onChange={setWhiteStrength}
                 />
                 <SideDifficultySelect
                   side="black"
-                  value={blackDifficulty}
-                  onChange={setBlackDifficulty}
+                  strength={blackStrength}
+                  onChange={setBlackStrength}
                 />
               </div>
             )}

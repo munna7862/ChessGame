@@ -13,7 +13,7 @@ ChessForge is an offline chess app for Windows, built with Tauri v2, React 19, T
 
 - Full chess rules through `chess.js`: castling, en passant, promotion, check, checkmate, stalemate, threefold repetition, fifty-move rule and insufficient material.
 - Human vs human on one screen, human vs Stockfish as White or Black, or Stockfish vs Stockfish with pause and move speed.
-- Eight engine difficulty levels, mapped to Stockfish skill levels. The engine runs in a Web Worker over UCI and never decides move legality; the domain layer does.
+- Eight engine difficulty levels, mapped to Stockfish skill levels, or an opponent chosen by Elo (1350 to 3150 on Stockfish's engine rating scale). The engine runs in a Web Worker over UCI and never decides move legality; the domain layer does.
 - Chess clocks with increment and low-time warnings.
 - PGN import and export, FEN copy and paste, move history navigation, captured pieces.
 - Local persistence with Zod-validated saves and recovery of an interrupted game.
@@ -28,7 +28,7 @@ The puzzles are a selection from the [Lichess puzzle database](https://database.
 
 - Tauri v2 (Rust shell, least-privilege capabilities), Microsoft Edge WebView2
 - React 19, TypeScript, Vite
-- `chess.js` 1.4, `stockfish.js` 10 (WASM), Zod
+- `chess.js` 1.4, Stockfish 19 Lite (single-threaded WebAssembly, vendored; see `docs/engine/stockfish_vendor.md`), Zod
 - Vitest, Testing Library, fast-check (property tests), Playwright
 - ESLint, Prettier, `cargo test`, `cargo clippy`, GitHub Actions
 
