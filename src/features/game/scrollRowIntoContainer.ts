@@ -11,7 +11,7 @@
 export function scrollRowIntoContainer(
   container: HTMLElement,
   row: HTMLElement,
-  behavior: ScrollBehavior,
+  behavior: ScrollBehavior
 ): void {
   const containerRect = container.getBoundingClientRect();
   const rowRect = row.getBoundingClientRect();

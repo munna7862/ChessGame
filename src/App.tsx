@@ -709,9 +709,7 @@ const AppContent: React.FC<AppContentProps> = ({
       // the next engine move would otherwise return the board to the live
       // position (P13-S35). Resume goes back to the live position.
       const pausesPlayback =
-        isEngineVsEngine &&
-        !isEnginePlaybackPaused &&
-        !sessionState.isGameOver;
+        isEngineVsEngine && !isEnginePlaybackPaused && !sessionState.isGameOver;
       if (pausesPlayback) {
         setIsEnginePlaybackPaused(true);
         pauseClock();

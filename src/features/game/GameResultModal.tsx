@@ -162,9 +162,7 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
         </div>
 
         <div className="game-result-stats" data-testid="game-result-stats">
-          <span className="stat-item">
-            {formatPlyCount(moveCount)}
-          </span>
+          <span className="stat-item">{formatPlyCount(moveCount)}</span>
         </div>
 
         <div className="game-result-actions" data-testid="game-result-actions">

@@ -39,6 +39,7 @@ const CHECKMATE: GameStatus = {
   winner: "w",
   isCheck: true,
   inDraw: false,
+  drawReason: null,
   description: "Checkmate",
 };
 

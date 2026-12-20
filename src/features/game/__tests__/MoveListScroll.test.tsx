@@ -120,15 +120,16 @@ describe("P13-S35 move list scroll (TC-P13S35-01, -02)", () => {
         /* the page must not scroll */
       });
       // The scroll area shows 100-300 px; row 1 is above it and row 2 below.
-      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-        function (this: HTMLElement) {
-          const id = this.getAttribute("data-testid");
-          if (id === "move-history-scroll-area") return box(100, 300);
-          if (id === "move-row-1") return box(80, 110);
-          if (id === "move-row-2") return box(310, 340);
-          return box(0, 0);
-        }
-      );
+      vi.spyOn(
+        HTMLElement.prototype,
+        "getBoundingClientRect"
+      ).mockImplementation(function (this: HTMLElement) {
+        const id = this.getAttribute("data-testid");
+        if (id === "move-history-scroll-area") return box(100, 300);
+        if (id === "move-row-1") return box(80, 110);
+        if (id === "move-row-2") return box(310, 340);
+        return box(0, 0);
+      });
     });
 
     afterEach(() => {
