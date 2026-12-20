@@ -2,60 +2,50 @@
 
 ## Active Sprint
 
-**Phase 13 · Sprint 37: Stockfish 19 and Elo Opponents**  
-Branch: `claude/p13-s37-stockfish-elo`, PR #114 (https://github.com/munna7862/ChessGame/pull/114). Follows the Sprint 37 to 39 plans, merged as #113 (`fbce96c`) on 2026-12-20. Plan: `planning/sprints/P13-S37-stockfish-19-and-elo-opponents.md`. Owner decisions: the plan's recommendations (owner's request on 2026-12-20 to build Sprints 37 to 39 in order).
+**Phase 13 · Sprint 39: Game Library**  
+Branch: `claude/p13-s39-game-library`, PR #116 (https://github.com/munna7862/ChessGame/pull/116). Plan: `planning/sprints/P13-S39-game-library.md`. Owner decisions: the plan's recommendations (owner's request on 2026-12-20 to build Sprints 37 to 39 in order). Sprint 37 merged as #114 (`4dc2904`) and Sprint 38 as #115 (`c96697e`) on 2026-12-20; their review logs are in their PR records (`docs/pull_requests/pr_P13_S37_stockfish_19_elo.md`, `pr_P13_S38_move_hints.md`).
 
 ---
 
 ## Sprint Tasks Breakdown
 
-- [x] **DO-1339**: [DevOps Engineer] Plan PR #113: review pass 3 and Kira's two S39 cases fixed, CI green on `6799f24`, merged as `fbce96c`.
-- [x] **SM-1347**: [Scrum Master] Claim 41 in #69 for Sprints 37 to 39.
-- [x] **DEV-1349**: [Dev Architect / Senior SDE] Part A: Stockfish 19 Lite vendored with `scripts/vendor_stockfish.mjs` and `docs/engine/stockfish_vendor.md`; `stockfish.js` dependency removed; worker path; `info string` ignored; `bestmove (none)` accepted by the response schema; strength per search (`UCI_LimitStrength`, `UCI_Elo`) with the `eloPickDepth` depth limit.
-- [x] **DEV-1350**: [Dev Architect / Senior SDE] Part B: Level/Elo in New Game (both modes) and Settings › Engine with one stored default (`chessforge:engine_strength_v1`, seeded from `chessforge:engine_difficulty_v1`); `elo` on players and saves; rating chip, result and resume dialogs.
-- [x] **SDET-1375**: [SDET Architect] Tier 1 to 4 tests for TC-P13S37-01 to -13 (`stockfish19Engine.test.ts`, `eloOpponents.test.tsx`, `stockfishVendor.test.ts`); E2E `elo-opponents.spec.ts`; three new reference screenshots (run of `visual-baselines.yml` on the branch).
-- [x] **CDA-1334**: [Chess Domain Architect] CHK-01 Elo ordering passed (2000 vs 1500: 87.5% ±9.0; 2500 vs 2000: 88.8% ±8.1; 40 games each).
-- [x] **CDA-1335**: [Chess Domain Architect] CHK-02 drills, CHK-03 memory, CHK-04 levels; results in the PR record.
-- [x] **SEC-1337**: [Security Officer] No capability, CSP, header or permission change; `'wasm-unsafe-eval'` used for the first time; vendored files checksummed.
-- [/] **SM-1348**: [Scrum Master] Kira's review on #114 and two own review rounds.
-- [x] **PO-1338**: [Product Owner] CHK-05: run here at the owner's request (2026-12-20) in place of the Windows install: a game against Elo 1600 and Level 1 against Elo 1500 in CI's browser (TC-P13S37-E2E-04, -05), levels retuned (CDA-1336), memory noted. Results in the PR record.
-- [x] **CDA-1336**: [Chess Domain Architect] Levels 1 to 3 retuned to play like v1.1.0 (owner's request to lower them if too strong): Level 1 Skill 0 with 6% random moves (50% against the old Level 1), Level 2 Skill 0 (57.5% against the old Level 2), Level 3 Skill 2 (47.5% against the old Level 3); 20 games each. TC-P13S37-15.
-- [ ] **DO-1340**: [DevOps Engineer] CI green on the final head; merge.
+- [x] **SM-1357**: [Scrum Master] Claim 41 in #69 covers Sprints 37 to 39.
+- [x] **DEV-1358**: [Dev Architect / Senior SDE] `src/domain/library` (schema, store with limits and starred games kept, filters, storage that never overwrites a damaged library); `useGameLibrary` (lazy load); auto-save when a game ends (not imported, puzzles, drills; Computer vs Computer only when on); Library dialog with filters, paging, star, delete, open with banner, export.
+- [x] **DEV-1359**: [Dev Architect / Senior SDE] Settings › Gameplay switches, Library dock button and Ctrl+L, Shortcuts entry, six-column dock block.
+- [x] **SDET-1360**: [SDET Architect] TC-P13S39-01 to -14, paging tests, E2E `game-library.spec.ts` (E2E-01 to -03), reference screenshots.
+- [x] **SM-1361**: [Scrum Master] Three own review rounds (the third after main took Sprints 37 and 38, at the owner's request) and Kira's review; all findings fixed (log below). Kira confirmed her finding fixed on `d051292`.
+- [/] **DO-1362**: [DevOps Engineer] CI green on the final head; merge.
 
 ---
 
 ## Sprint Review Comments & Refinement Loop
 
-**Own review round 1 (Claude, 2026-12-20, `9f2655f`)**
+**Own review round 1 (Claude, 2026-12-20, `08b09b0`)**
 
-- [SDE] -> [SDE]: NON-BLOCKING - Found while building: the worker response schema allowed a 4 or 5 character `bestmove`, so `bestmove (none)` was dropped and a search of a mated or stalemated side never resolved. **Fixed** in this sprint (TC-P13S37-04 resolves both).
-- [CDA] -> [PO]: SUGGESTION - `formatGo` sends `go movetime N` alone when a level also has a depth, so the levels' "depth bound" was never applied (CHK-04 shows Level 1 reaching depth 13 in 300 ms). Kept as it is: the plan keeps the levels' behaviour, and a level's skill still fixes its move at depth `1 + skill`. Elo searches send both.
-- [SEC] -> [PO]: NON-BLOCKING - The Stockfish 19 Lite `.wasm` declares a 128 MB initial memory (2,048 pages, max 2 GB). Pages are touched as used: in Node.js the engine process grew from 41 MB (empty) to 116 MB after `uci` and 140 MB after 20 searches, against 94 to 102 MB for stockfish.js 10 in the same harness. The 150 MB budget is for the whole app, so the owner's Windows check (CHK-05) should also note the app's memory in Task Manager. Chromium's own figure could not be taken here, because Playwright's browser could not be downloaded in the build environment.
-- [SDET] -> [SDET]: SUGGESTION - In Node.js the vendored `.js` must run as CommonJS: inside this repository `"type": "module"` makes Node treat it as ESM, so offline scripts copy or symlink the files elsewhere first. Noted for `docs/engine/stockfish_vendor.md` users.
+- [UX] -> [SDE]: BLOCKING - The shared `.modal-dialog` width (480px) won over `.library-modal`, so the table scrolled sideways and hid Open, PGN and Delete (seen on the new 1200×800 screenshot). **Fixed**: two-class selector, a sticky actions column, and the flex row moved inside the cell so the `td` stays a table cell. E2E-03 now checks that the actions are in view and the dialog is wider than 900px from 1200px.
+- [SDET] -> [SDET]: NON-BLOCKING - E2E-02 read the row count straight after the click; React 19 commits that update in a microtask, so the count could be 0 (CI on `5a05455`). **Fixed**: the timer runs from the click until the 500 rows are in the page.
+- [UX] -> [SDE]: SUGGESTION - "the 1 oldest unstarred game was removed" read oddly. **Fixed**: one game reads "the oldest unstarred game was removed".
 
-**Own review round 2 (Claude, 2026-12-20, `24d1255`)**
+**Own review round 2 (Claude, 2026-12-20, `c0875d0`)**
 
-- [SDE] -> [SDE]: NON-BLOCKING - At Elo 1350 and 1400 the engine picks its move at depth 1 and answers in a few milliseconds, while Level 1 takes its 300 ms. In an untimed game against the computer the reply now waits until 300 ms have passed since the search started (`ELO_MIN_REPLY_MS`). Timed games and Computer vs Computer (which has its own playback delay) are unchanged. **Fixed**, with tests.
-- [SDET] -> [SDET]: NON-BLOCKING - TC-P13S37-13 tested only `engineStrengthOf`. Added hook-level tests: an Elo player with no level sends `elo` and no `skillLevel` (depth 4, 2 s at Elo 1800), and the reply wait applies only to untimed games. **Fixed**.
-- [UX] -> [SDE]: NON-BLOCKING - The Level/Elo choice is a `radiogroup` but did not move with the arrow keys and was two tab stops. It now follows the WAI-ARIA radio pattern (one tab stop, arrow keys change and focus the choice). **Fixed**, with a test.
-- [SDET] -> [SDE]: BLOCKING - CI's E2E run on `24d1255` failed TC-P13S37-E2E-01 (the HvE case): with the evaluation bar on, starting a New Game left the bar "analysing" for good. Cause, older than this sprint: `cancelThinking` (called by New Game, Load FEN, Undo, Resign and others) cancelled whatever search the shared engine was running, including the evaluation bar's; when the new game starts from the same position, the bar's effect does not run again, so its search never finishes. Stockfish 19 makes the window more likely to be hit, not the cause. `cancelThinking` now cancels only the opponent's own search. **Fixed**, with a test that fails without the fix.
-- [CDA] -> [CDA]: NONE - Checked that every other search states its own strength: the evaluation bar and game analysis send Skill 20, and an Elo search after a level search uses `UCI_Elo` (Stockfish ignores `Skill Level` while `UCI_LimitStrength` is on).
+- [A11Y] -> [SDE]: NON-BLOCKING - The star button changed its name to "Unstar" while `aria-pressed` was true, so a screen reader heard "Unstar, pressed". **Fixed**: the name stays "Star this game" and `aria-pressed` gives the state.
+- [SDE] -> [SDE]: BLOCKING - With E2E-02 now timing the real render (CI on `c0875d0`), 500 rows took about 245 ms against the plan's 100 ms. **Fixed**: the list draws 50 rows and a "Show more games (N left)" button adds 50 at a time; new filters start from the first page, and Export shown still covers every match. E2E-02 times the first page and clicks through to all 500 rows; `libraryModalPaging.test.tsx` covers the paging.
+- [UX] -> [PO]: NOTE - At 1200px the Mode column sits partly under the sticky actions; the table scrolls sideways to show it. Kept.
 
-**Kira's review (2026-12-20, `f637698`)**
+**Kira's review (2026-12-20, `c0875d0`)**
 
-- [Kira] -> [SDE]: BLOCKING - Start from FEN in Human vs Computer used the stored default strength, not the current computer's, so an Elo 1800 opponent could come back as the default level. **Fixed**: the dialog is seeded from the engine player and keeps changes to that game; TC-P13S37-14 fails without the fix.
-- [Kira] -> [SDET]: NON-BLOCKING - TC-P13S37-E2E-04 could pass after four replies. **Fixed**: it passes only with twelve replies or a finished game, and records the count.
-- [Kira] -> [PO]: NOTE - The browser run does not replace an installed Windows check. The owner asked on 2026-12-20 for the check to be run locally instead of with the Windows installer; the Windows build itself is covered by CI's Tauri compilation.
+- [Kira] -> [SDE]: BLOCKING - Opening a library game replaced a game with no move yet without asking (a new game against the computer, a FEN start, a paused Computer vs Computer game at its start). **Fixed**: only the untouched board (two players, standard start, no move, no clock) opens without the question; TC-P13S39-13 gains the zero-move cases and fails without the fix.
 
-**CHK-05, run here (2026-12-20)**
+**Own review round 3 (Claude, 2026-12-20, after main took Sprints 37 and 38, at the owner's request)**
 
-- [CDA] -> [PO]: BLOCKING - Levels 1 to 3 were far stronger than in v1.1.0 (Level 3 won 16 of 16 against the old Level 3), too strong for a beginner. **Fixed**: retuned from 20-game matches against the old levels (CDA-1336); Level 1 adds 6% random legal moves, since Stockfish 19 has nothing below Skill 0. Elo opponents and Levels 4 to 8 are unchanged.
-- [SDET] -> [PO]: NOTE - No browser could be installed here, so the play check runs in CI's Playwright Chromium against the built app (TC-P13S37-E2E-04, -05). Task Manager memory on Windows was not available; Chromium's processes grew by 237 MB with the engine.
+- [SDE] -> [SDE]: NONE - Main merged in (`c96697e`); the conflicts came from the squash merges of #114 and #115 and were resolved to this branch's side, whose content already held both (the merged tree equals `main` plus Sprint 39). The diff against `main` is Sprint 39 only.
+- [UX] -> [SDE]: NON-BLOCKING - With paging, "Export shown as PGN" (the plan's label) could read as the drawn rows only. **Fixed**: its tooltip says it exports all the games that match the filters, including any not drawn yet; tested.
+- [SDE] -> [SDE]: NONE - Checked: a game ended once is saved once (Undo is off after the end), imported or reopened games are never saved, a Load FEN game gets its own id, Ctrl+L is ignored while typing and while a dialog is open, the confirmation wording fits a zero-move game, and `addGame` never removes a starred game or the game being saved.
 
 ---
 
 ## Persona Handoff Status
 
-- **Current Persona:** Scrum Master
-- **Handoff Target:** Kira's look at the level change, then merge
+- **Current Persona:** DevOps Engineer
+- **Handoff Target:** Merge after CI; Phase 13 Sprints 37 to 39 then complete
 - **Sprint Status:** **IN REVIEW**

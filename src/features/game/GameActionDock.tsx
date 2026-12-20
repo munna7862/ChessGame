@@ -9,6 +9,7 @@ import {
   FenIcon,
   FlipBoardIcon,
   ImportPgnIcon,
+  LibraryIcon,
   LightbulbIcon,
   MotionIcon,
   NewGameIcon,
@@ -60,6 +61,8 @@ export interface GameActionDockProps {
   readonly onOpenEndgameTraining?: (() => void) | undefined;
   /** Opens puzzles; the button is shown only when provided. */
   readonly onOpenPuzzles?: (() => void) | undefined;
+  /** Opens the game library (P13-S39); shown only when provided. */
+  readonly onOpenLibrary?: (() => void) | undefined;
   /**
    * Endgame drill: Offer Draw is hidden, so a drill cannot be ended by
    * agreeing a draw with yourself.
@@ -108,6 +111,7 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
   onOpenTraining,
   onOpenEndgameTraining,
   onOpenPuzzles,
+  onOpenLibrary,
   hidePlayerActions = false,
   hideDrawOffer = false,
   hint,
@@ -305,8 +309,13 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
         {(onToggleBlindfold ||
           onOpenTraining ||
           onOpenEndgameTraining ||
-          onOpenPuzzles) && (
-          <div className="game-action-dock__util-pair">
+          onOpenPuzzles ||
+          onOpenLibrary) && (
+          <div
+            className={`game-action-dock__util-pair${
+              onOpenLibrary ? " game-action-dock__util-pair--three" : ""
+            }`}
+          >
             {onToggleBlindfold && (
               <button
                 type="button"
@@ -320,11 +329,37 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
                 <span>Blindfold: {blindfold ? "On" : "Off"}</span>
               </button>
             )}
+            {onOpenPuzzles && (
+              <button
+                type="button"
+                className="btn-control game-action-dock__util-btn"
+                data-testid="btn-open-puzzles"
+                onClick={onOpenPuzzles}
+                title="Solve tactics puzzles"
+              >
+                <BoltIcon size={13} />
+                <span>Puzzles</span>
+              </button>
+            )}
+            {onOpenLibrary && (
+              <button
+                type="button"
+                className="btn-control game-action-dock__util-btn"
+                data-testid="btn-open-library"
+                onClick={onOpenLibrary}
+                aria-keyshortcuts="Control+L"
+                title="Your finished games (Ctrl+L)"
+              >
+                <LibraryIcon size={13} />
+                <span>Library</span>
+              </button>
+            )}
             {onOpenTraining && (
               <button
                 type="button"
                 className="btn-control game-action-dock__util-btn"
                 data-testid="btn-open-training"
+                data-wide="true"
                 onClick={onOpenTraining}
                 title="Practise finding squares by their coordinates"
               >
@@ -337,23 +372,12 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
                 type="button"
                 className="btn-control game-action-dock__util-btn"
                 data-testid="btn-open-endgame-training"
+                data-wide="true"
                 onClick={onOpenEndgameTraining}
                 title="Practise classic endgames against the engine"
               >
                 <ChessPawnIcon size={13} />
                 <span>Endgame Training</span>
-              </button>
-            )}
-            {onOpenPuzzles && (
-              <button
-                type="button"
-                className="btn-control game-action-dock__util-btn"
-                data-testid="btn-open-puzzles"
-                onClick={onOpenPuzzles}
-                title="Solve tactics puzzles"
-              >
-                <BoltIcon size={13} />
-                <span>Puzzles</span>
               </button>
             )}
           </div>

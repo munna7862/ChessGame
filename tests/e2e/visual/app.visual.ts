@@ -9,6 +9,7 @@ import {
   savedGameState,
   seedSavedGame,
 } from "../helpers/layoutFixtures";
+import { seedLibrary, seededLibrary } from "../helpers/libraryFixtures";
 
 /**
  * Phase 13 · Sprint 35: screenshot comparison tests (layer B).
@@ -207,6 +208,23 @@ test.describe("Screenshots at the main window size (TC-P13S35-VIS-01)", () => {
     await finishAnimations(page);
     await page.mouse.move(0, 0);
     await expect(page).toHaveScreenshot("hint-card-1200x800.png");
+  });
+
+  test("Library dialog, empty (P13-S39)", async ({ page }) => {
+    await openStart(page);
+    await page.getByTestId("btn-open-library").click();
+    await expect(page.getByTestId("library-empty")).toBeVisible();
+    await settle(page);
+    await expect(page).toHaveScreenshot("library-empty-1200x800.png");
+  });
+
+  test("Library dialog with games (P13-S39)", async ({ page }) => {
+    await seedLibrary(page, seededLibrary(24));
+    await openStart(page);
+    await page.getByTestId("btn-open-library").click();
+    await expect(page.getByTestId("library-count")).toHaveText("24 games");
+    await settle(page);
+    await expect(page).toHaveScreenshot("library-games-1200x800.png");
   });
 
   test("Puzzles dialog", async ({ page }) => {

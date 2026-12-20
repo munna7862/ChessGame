@@ -245,6 +245,11 @@ export class GameSessionController implements IGameSessionController {
   private startedAt: number;
   /** Hints shown in this game, per side (P13-S38). */
   private hintsUsed: HintsUsed = NO_HINTS_USED;
+  /**
+   * The game came from an imported PGN (or was reopened from the library):
+   * it is not added to the game library when it ends (P13-S39).
+   */
+  private imported = false;
   private cachedState: GameSessionState | null = null;
   private readonly listeners: Set<(state: GameSessionState) => void> =
     new Set();
@@ -326,6 +331,7 @@ export class GameSessionController implements IGameSessionController {
         capturedPieces,
         startedAt: this.startedAt,
         hintsUsed: this.hintsUsed,
+        imported: this.imported,
         isGameOver: status.isOver,
         isCheck: status.isCheck,
         isCheckmate: status.state === "checkmate",
@@ -443,6 +449,7 @@ export class GameSessionController implements IGameSessionController {
     this.pgnTree = null;
     this.startedAt = Date.now();
     this.hintsUsed = NO_HINTS_USED;
+    this.imported = false;
     this.notifyListeners();
   }
 
@@ -541,6 +548,7 @@ export class GameSessionController implements IGameSessionController {
     this.hintsUsed = snapshot.hintsUsed
       ? { w: snapshot.hintsUsed.w, b: snapshot.hintsUsed.b }
       : NO_HINTS_USED;
+    this.imported = snapshot.imported === true;
     this.pgnTree =
       snapshot.pgnAnnotations !== undefined
         ? restoredPgnTree(snapshot.pgnAnnotations, this.chessGame.getHistory())
@@ -573,6 +581,7 @@ export class GameSessionController implements IGameSessionController {
       ...(this.hintsUsed.w > 0 || this.hintsUsed.b > 0
         ? { hintsUsed: { ...this.hintsUsed } }
         : {}),
+      ...(this.imported ? { imported: true } : {}),
       ...this.savedPgnAnnotations(state.moveHistory),
       ...(this.variant === "chess960"
         ? {
@@ -672,8 +681,12 @@ export class GameSessionController implements IGameSessionController {
     if (result.success) {
       // The previous game's move tree does not belong to the new position.
       this.pgnTree = null;
+      // A game from a loaded position is a new game: its own id, so the
+      // library never mistakes it for the game before (P13-S39).
+      this.id = generateSessionId();
       this.startedAt = Date.now();
       this.hintsUsed = NO_HINTS_USED;
+      this.imported = false;
       this.notifyListeners();
     }
     return result;
@@ -877,6 +890,7 @@ export class GameSessionController implements IGameSessionController {
     this.id = `session_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     this.startedAt = Date.now();
     this.hintsUsed = NO_HINTS_USED;
+    this.imported = true;
     this.notifyListeners();
 
     return ok(preview);

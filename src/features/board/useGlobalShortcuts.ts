@@ -10,6 +10,8 @@ export interface GlobalShortcutsHandlers {
   readonly onExportPgn?: () => void;
   readonly onImportPgn?: () => void;
   readonly onOpenFen?: () => void;
+  /** Ctrl/Cmd + L: the game library (P13-S39). */
+  readonly onOpenLibrary?: (() => void) | undefined;
   readonly onOpenShortcuts?: () => void;
   readonly onEscape?: () => void;
 }
@@ -40,6 +42,7 @@ export function useGlobalShortcuts({
   onExportPgn,
   onImportPgn,
   onOpenFen,
+  onOpenLibrary,
   onOpenShortcuts,
   onEscape,
 }: UseGlobalShortcutsOptions): void {
@@ -124,6 +127,15 @@ export function useGlobalShortcuts({
         return;
       }
 
+      // Ctrl/Cmd + L: Game library (P13-S39)
+      if (isCtrlOrMeta && !e.shiftKey && (e.key === "l" || e.key === "L")) {
+        if (onOpenLibrary) {
+          e.preventDefault();
+          onOpenLibrary();
+        }
+        return;
+      }
+
       // Ctrl/Cmd + , : Settings
       if (isCtrlOrMeta && e.key === ",") {
         if (onOpenSettings) {
@@ -166,6 +178,7 @@ export function useGlobalShortcuts({
     onExportPgn,
     onImportPgn,
     onOpenFen,
+    onOpenLibrary,
     onOpenShortcuts,
     onEscape,
   ]);

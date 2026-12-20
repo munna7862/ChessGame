@@ -19,6 +19,15 @@ import { PersistenceService } from "./domain/persistence/PersistenceService";
 import { Header } from "./components/Header";
 import { AboutModal } from "./components/AboutModal";
 import { ConfirmationModal } from "./components/ConfirmationModal";
+import {
+  LibraryModal,
+  buildLibraryEntry,
+  useGameLibrary,
+  type SaveGameReport,
+} from "./features/library";
+import type { LibraryEntry } from "./domain/library";
+import { localDay } from "./domain/library";
+import { PgnFileService } from "./domain/persistence/PgnFileService";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ToastProvider } from "./components/Toast";
 import { useToast } from "./components/toastContext";
@@ -50,6 +59,7 @@ import { useClock } from "./features/clock";
 import {
   useGameSession,
   useGameRecovery,
+  STARTING_FEN,
   PlayerPanel,
   NewGameModal,
   MoveHistoryPanel,
@@ -154,6 +164,55 @@ interface DrillRun {
   readonly sessionId: string;
 }
 
+/**
+ * What to tell the user after a finished game was offered to the library
+ * (P13-S39); null when it was simply saved.
+ */
+function librarySaveMessage(report: SaveGameReport): {
+  readonly text: string;
+  readonly variant: "info" | "warning";
+} | null {
+  const keep = "Export PGN still saves this game while it is on the board.";
+  switch (report.kind) {
+    case "added":
+    case "replaced":
+      return report.removed > 0
+        ? {
+            text:
+              report.removed === 1
+                ? "Game saved to your library. To make room, the oldest unstarred game was removed."
+                : `Game saved to your library. To make room, the ${report.removed} oldest unstarred games were removed.`,
+            variant: "info",
+          }
+        : null;
+    case "too_large":
+      return {
+        text: `This game is too long to keep in the library. ${keep}`,
+        variant: "warning",
+      };
+    case "no_room":
+      return {
+        text: `The library is full of starred games, so this game was not saved and nothing was removed. ${keep}`,
+        variant: "warning",
+      };
+    case "write_failed":
+      return {
+        text: `The game could not be saved to the library (${report.reason === "quota" ? "storage is full" : "storage error"}). ${keep}`,
+        variant: "warning",
+      };
+    case "damaged":
+      return {
+        text: `The library could not be read, so this game was not saved. Open the Library to see your options. ${keep}`,
+        variant: "warning",
+      };
+    case "unavailable":
+      return {
+        text: `The library is not available on this computer. ${keep}`,
+        variant: "warning",
+      };
+  }
+}
+
 const AppContent: React.FC<AppContentProps> = ({
   timeProvider,
   activePersistenceService,
@@ -204,6 +263,15 @@ const AppContent: React.FC<AppContentProps> = ({
   const [solvedDrillIds, setSolvedDrillIds] = useState<readonly string[]>([]);
   const [drillRun, setDrillRun] = useState<DrillRun | null>(null);
   const [isPuzzlesOpen, setIsPuzzlesOpen] = useState<boolean>(false);
+  // Game library (P13-S39).
+  const [isLibraryOpen, setIsLibraryOpen] = useState<boolean>(false);
+  const [pendingLibraryGame, setPendingLibraryGame] =
+    useState<LibraryEntry | null>(null);
+  const [libraryView, setLibraryView] = useState<{
+    readonly sessionId: string;
+    readonly label: string;
+  } | null>(null);
+  const [pgnFileService] = useState(() => new PgnFileService());
   const [puzzleList, setPuzzleList] = useState<readonly Puzzle[] | null>(
     injectedPuzzles ?? null
   );
@@ -750,6 +818,60 @@ const AppContent: React.FC<AppContentProps> = ({
     activePlyIndex: reviewPlyIndex ?? undefined,
     positionFens: sideLineFens,
   });
+
+  // Game library (P13-S39): a game played here is saved once when it ends,
+  // from the live session. Imported or reopened games, puzzles and drills
+  // are not saved; Computer vs Computer only when the setting says so.
+  const liveOpening = useOpeningClassification({
+    moveHistory: sessionState.moveHistory,
+  });
+  const gameLibrary = useGameLibrary();
+  const libraryHandledIdsRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!sessionState.isGameOver) return;
+    if (libraryHandledIdsRef.current.has(sessionState.id)) return;
+    // Decided once, when the game ends: a setting changed afterwards does
+    // not save a game that was not saved then.
+    libraryHandledIdsRef.current.add(sessionState.id);
+    if (
+      !settings.saveToLibrary ||
+      sessionState.imported ||
+      isPuzzleActive ||
+      activeDrill !== null ||
+      (sessionState.mode === "engine_vs_engine" && !settings.libraryIncludeCvC)
+    ) {
+      return;
+    }
+    // A position loaded already finished is not a game played here.
+    const ending = sessionState.status.state;
+    const played =
+      sessionState.moveHistory.length > 0 ||
+      ending === "resigned" ||
+      ending === "draw_agreement" ||
+      ending === "timeout";
+    if (!played) return;
+    const entry = buildLibraryEntry(sessionState, {
+      pgn: exportPgn(),
+      eco: liveOpening.opening?.eco,
+      opening: liveOpening.opening?.name,
+      now: Date.now(),
+    });
+    if (!entry) return;
+    const message = librarySaveMessage(gameLibrary.saveFinishedGame(entry));
+    if (message !== null) {
+      showToast(message.text, { variant: message.variant, durationMs: 6000 });
+    }
+  }, [
+    sessionState,
+    settings.saveToLibrary,
+    settings.libraryIncludeCvC,
+    isPuzzleActive,
+    activeDrill,
+    exportPgn,
+    liveOpening.opening,
+    gameLibrary,
+    showToast,
+  ]);
 
   const bookMoves = useBookMoves({
     fen: reviewSnapshot
@@ -1575,9 +1697,16 @@ const AppContent: React.FC<AppContentProps> = ({
   };
 
   const handleImportPgn = useCallback(
-    (pgn: string, options?: { updatePlayerNames?: boolean }) => {
+    (
+      pgn: string,
+      options?: { updatePlayerNames?: boolean; fromLibrary?: boolean }
+    ): boolean => {
       void cancelThinking();
-      const res = importPgnGame(pgn, options);
+      const res = importPgnGame(pgn, {
+        ...(options?.updatePlayerNames !== undefined
+          ? { updatePlayerNames: options.updatePlayerNames }
+          : {}),
+      });
       if (res.success) {
         setDrillRun(null);
         endPuzzle();
@@ -1592,11 +1721,20 @@ const AppContent: React.FC<AppContentProps> = ({
         setIsDrawOfferModalOpen(false);
         setIsResignModalOpen(false);
         setHasDismissedResultModal(false);
-        setAnnouncement(
-          `Game imported: ${res.data.whiteName} vs ${res.data.blackName} (${res.data.moveCount} plies).`
-        );
-        showToast("PGN game imported");
+        setLibraryView(null);
+        if (options?.fromLibrary) {
+          setAnnouncement(
+            `Game opened from your library: ${res.data.whiteName} vs ${res.data.blackName} (${res.data.moveCount} plies).`
+          );
+          showToast("Game opened from your library");
+        } else {
+          setAnnouncement(
+            `Game imported: ${res.data.whiteName} vs ${res.data.blackName} (${res.data.moveCount} plies).`
+          );
+          showToast("PGN game imported");
+        }
       }
+      return res.success;
     },
     [
       showToast,
@@ -1611,6 +1749,115 @@ const AppContent: React.FC<AppContentProps> = ({
       setAnnouncement,
     ]
   );
+
+  // Game library (P13-S39).
+  const openLibrary = useCallback(() => {
+    gameLibrary.load();
+    setIsLibraryOpen(true);
+  }, [gameLibrary]);
+  const closeLibrary = useCallback(() => setIsLibraryOpen(false), []);
+  // A game, a puzzle or a drill in progress is asked about before a library
+  // game replaces it (and its recovery save). Only the untouched board is
+  // not: two players at the standard start with no move and no clock. A game
+  // against the computer, a clock, a FEN or Chess960 start, or a paused
+  // Computer vs Computer game counts even before its first move (Kira's
+  // review of #116).
+  const isUntouchedBoard =
+    sessionState.moveHistory.length === 0 &&
+    sessionState.mode === "human_vs_human" &&
+    (sessionState.timeControl === undefined ||
+      sessionState.timeControl.type === "none") &&
+    exportFen() === STARTING_FEN;
+  const isGameInProgress =
+    (!sessionState.isGameOver && !isUntouchedBoard) ||
+    isPuzzleActive ||
+    activeDrill !== null;
+  const openLibraryGame = (entry: LibraryEntry) => {
+    setPendingLibraryGame(null);
+    setIsLibraryOpen(false);
+    if (handleImportPgn(entry.pgn, { fromLibrary: true })) {
+      setLibraryView({
+        sessionId: sessionController.getState().id,
+        label: `${entry.players.w.name} vs ${entry.players.b.name}, ${new Date(
+          entry.endedAt
+        ).toLocaleDateString(undefined, {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+        })}`,
+      });
+    } else {
+      showToast("This game could not be opened", { variant: "warning" });
+    }
+  };
+  const requestOpenLibraryGame = (entry: LibraryEntry) => {
+    if (isGameInProgress) {
+      setPendingLibraryGame(entry);
+    } else {
+      openLibraryGame(entry);
+    }
+  };
+  const handleLibraryStar = (entry: LibraryEntry, starred: boolean) => {
+    if (!gameLibrary.star(entry.id, starred)) {
+      showToast("The library could not be changed (storage error)", {
+        variant: "warning",
+      });
+    }
+  };
+  const handleLibraryDelete = (entry: LibraryEntry) => {
+    if (gameLibrary.remove(entry.id)) {
+      showToast("Game deleted from your library");
+    } else {
+      showToast("The game could not be deleted (storage error)", {
+        variant: "warning",
+      });
+    }
+  };
+  const handleLibraryExportGame = (entry: LibraryEntry) => {
+    pgnFileService.downloadPgnFile(
+      pgnFileService.generateDefaultFilename(
+        entry.players.w.name,
+        entry.players.b.name,
+        new Date(entry.endedAt)
+      ),
+      entry.pgn
+    );
+  };
+  const handleLibraryExportShown = (entries: readonly LibraryEntry[]) => {
+    pgnFileService.downloadPgnFile(
+      `chessforge-library-${localDay(Date.now())}.pgn`,
+      entries.map((e) => e.pgn.trim()).join("\n\n") + "\n"
+    );
+  };
+  const handleLibraryExportRaw = (raw: string) => {
+    pgnFileService.downloadTextFile(
+      `chessforge-library-unreadable-${localDay(Date.now())}.json`,
+      raw
+    );
+  };
+  const handleLibraryStartNew = () => {
+    if (!gameLibrary.startNew()) {
+      showToast("A new library could not be started (storage error)", {
+        variant: "warning",
+      });
+    }
+  };
+  // Close on the banner: the reopened game leaves the board for a new game.
+  const closeLibraryGame = () => {
+    setLibraryView(null);
+    handleStartNewGame(
+      resolveNewGameSession({
+        mode: "human_vs_human",
+        player1Name: "White",
+        player2Name: "Black",
+        player1Color: "w",
+      })
+    );
+  };
+  const libraryBanner =
+    libraryView !== null && libraryView.sessionId === sessionState.id
+      ? libraryView
+      : null;
 
   const sideToMoveLabel =
     position.turn === "w" ? "White to move" : "Black to move";
@@ -1681,7 +1928,9 @@ const AppContent: React.FC<AppContentProps> = ({
     isAboutModalOpen ||
     isTrainerOpen ||
     isEndgameTrainerOpen ||
-    isPuzzlesOpen;
+    isPuzzlesOpen ||
+    isLibraryOpen ||
+    pendingLibraryGame !== null;
 
   const hasCriticalStatus =
     (gameStatus.isCheck &&
@@ -1701,6 +1950,7 @@ const AppContent: React.FC<AppContentProps> = ({
     onExportPgn: () => setIsExportModalOpen(true),
     onImportPgn: () => setIsImportModalOpen(true),
     onOpenFen: () => setIsFenModalOpen(true),
+    onOpenLibrary: openLibrary,
     onOpenShortcuts: () => setIsShortcutsModalOpen(true),
     onEscape: () => {
       if (pendingPromotion) {
@@ -2134,6 +2384,25 @@ const AppContent: React.FC<AppContentProps> = ({
               onSpeedChange={setEnginePlaybackSpeed}
             />
           )}
+          {libraryBanner && (
+            <div
+              className="library-banner"
+              role="status"
+              data-testid="library-banner"
+            >
+              <span>From your library: {libraryBanner.label}</span>
+              <button
+                type="button"
+                className="btn-control"
+                data-testid="btn-close-library-banner"
+                onClick={closeLibraryGame}
+                title="Close this game and start a new two-player game"
+              >
+                Close
+              </button>
+            </div>
+          )}
+
           <GameActionDock
             orientation={orientation}
             isGameOver={sessionState.isGameOver}
@@ -2167,6 +2436,7 @@ const AppContent: React.FC<AppContentProps> = ({
             onOpenTraining={() => setIsTrainerOpen(true)}
             onOpenEndgameTraining={handleOpenEndgameTrainer}
             onOpenPuzzles={handleOpenPuzzles}
+            onOpenLibrary={openLibrary}
             hidePlayerActions={isEngineVsEngine || isPuzzleActive}
             hideDrawOffer={isDrillInProgress}
             hint={
@@ -2269,6 +2539,35 @@ const AppContent: React.FC<AppContentProps> = ({
             }}
           />
         )}
+
+        <LibraryModal
+          isOpen={isLibraryOpen}
+          state={gameLibrary.state}
+          onClose={closeLibrary}
+          onOpenGame={requestOpenLibraryGame}
+          onStar={handleLibraryStar}
+          onDelete={handleLibraryDelete}
+          onExportGame={handleLibraryExportGame}
+          onExportShown={handleLibraryExportShown}
+          onExportRaw={handleLibraryExportRaw}
+          onStartNew={handleLibraryStartNew}
+        />
+
+        <ConfirmationModal
+          isOpen={pendingLibraryGame !== null}
+          title="Open this game from your library?"
+          message="The game on the board is still in progress. Opening a library game replaces it, and it will no longer be offered when the app restarts."
+          confirmLabel="Open game"
+          cancelLabel="Keep playing"
+          variant="warning"
+          dialogTestId="library-open-confirm-modal"
+          confirmTestId="btn-confirm-library-open"
+          cancelTestId="btn-cancel-library-open"
+          onConfirm={() => {
+            if (pendingLibraryGame) openLibraryGame(pendingLibraryGame);
+          }}
+          onCancel={() => setPendingLibraryGame(null)}
+        />
 
         <ConfirmationModal
           isOpen={isDeleteSideLineOpen && activeSideLine !== null}

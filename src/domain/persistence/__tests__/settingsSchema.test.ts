@@ -44,6 +44,8 @@ describe("Phase 08 · Sprint 05: Settings Schema & Validation (TC-SET-01 to TC-S
       engineLines: 3,
       hints: false,
       explainHints: true,
+      saveToLibrary: false,
+      libraryIncludeCvC: true,
       soundEnabled: false,
       autoQueen: true,
       engineDifficulty: 7,

@@ -318,6 +318,11 @@ export interface GameSessionState {
   readonly startedAt: number;
   /** Hints shown in this game, per side; Undo does not reduce it (P13-S38). */
   readonly hintsUsed: HintsUsed;
+  /**
+   * From an imported PGN or reopened from the library; such a game is not
+   * added to the game library (P13-S39).
+   */
+  readonly imported: boolean;
   readonly isGameOver: boolean;
   readonly isCheck: boolean;
   readonly isCheckmate: boolean;

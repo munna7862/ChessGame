@@ -150,6 +150,20 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
     [updateSettings]
   );
 
+  const setSaveToLibrary = useCallback(
+    (saveToLibrary: boolean) => {
+      updateSettings({ saveToLibrary });
+    },
+    [updateSettings]
+  );
+
+  const setLibraryIncludeCvC = useCallback(
+    (libraryIncludeCvC: boolean) => {
+      updateSettings({ libraryIncludeCvC });
+    },
+    [updateSettings]
+  );
+
   const setEngineLines = useCallback(
     (engineLines: number) => {
       updateSettings({ engineLines });
@@ -209,6 +223,8 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       setEngineLines,
       setHints,
       setExplainHints,
+      setSaveToLibrary,
+      setLibraryIncludeCvC,
       setSoundEnabled,
       setAutoQueen,
       setEngineDifficulty,
@@ -231,6 +247,8 @@ export const SettingsProvider: React.FC<SettingsProviderProps> = ({
       setEngineLines,
       setHints,
       setExplainHints,
+      setSaveToLibrary,
+      setLibraryIncludeCvC,
       setSoundEnabled,
       setAutoQueen,
       setEngineDifficulty,
