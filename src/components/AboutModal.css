@@ -82,8 +82,13 @@
 }
 
 .licences {
-  color: var(--text-muted, #64748b);
+  color: var(--text-secondary, #94a3b8);
   font-size: 0.8rem;
+}
+
+.licences .about-modal__credit {
+  margin-bottom: 0.5rem;
+  color: inherit;
 }
 
 .licences__address {
@@ -98,6 +103,7 @@
 }
 
 .licences__text {
+  text-align: left;
   max-height: 40vh;
   margin: 0;
   padding: 0.75rem;

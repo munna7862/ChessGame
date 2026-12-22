@@ -1,7 +1,7 @@
 # ChessForge Release Automation and Checksums Guide
 
 **Document Version:** 1.0.0  
-**Target Platform:** Windows 10 / Windows 11 (x64)  
+**Target Platform:** Windows 10 / Windows 11 (x64); Android 8 or newer since v1.5.0  
 **Classification:** DevOps & Distribution Architecture
 
 ---
@@ -29,6 +29,11 @@ graph TD
         UploadBundle["Upload Artifacts Bundle<br/>(actions/upload-artifact@v4)"]
     end
 
+    subgraph Android ["Beside Stages 1 and 2: Android (Ubuntu)"]
+        AndroidBuild["Build and sign the APK<br/>with the owner's key"]
+        AndroidCheck["Check the APK<br/>(scripts/android/check_apk.sh)"]
+    end
+
     subgraph Publishing ["Stage 3: GitHub Release (Ubuntu)"]
         DownloadBundle["Download Release Bundle"]
         ExtractNotes["Extract Version Release Notes<br/>(scripts/extract_release_notes.mjs)"]
@@ -45,6 +50,11 @@ graph TD
     TauriBuild --> CodeSign
     CodeSign --> ChecksumGen
     ChecksumGen --> UploadBundle
+
+    TagPush --> AndroidBuild
+    ManualDispatch --> AndroidBuild
+    AndroidBuild --> AndroidCheck
+    AndroidCheck --> DownloadBundle
 
     UploadBundle --> DownloadBundle
     DownloadBundle --> ExtractNotes
@@ -174,5 +184,6 @@ The extracted markdown becomes the official description body of the published Gi
 
 1. **Least-Privilege Token Permissions:** The release workflow default is `permissions: { contents: read }`. The elevated `contents: write` scope is granted strictly and exclusively to the `publish-github-release` job.
 2. **Secret Isolation:** Code signing certificates (`WINDOWS_CERTIFICATE_BASE64` and `WINDOWS_CERTIFICATE_PASSWORD`) are passed only to the packaging runner, decoded in runner temp memory, and wiped in a `finally` block immediately after signing.
-3. **Immutability of Checksums:** Checksums are computed directly on the final signed binaries inside the Windows runner before upload.
-4. **Gated Failure Prevention:** Any test failure, lint defect, compilation error, or Playwright smoke test failure immediately terminates the pipeline, preventing artifact compilation or publication.
+3. **Android Signing Key:** The owner's key (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`) reaches only the `build-android-release` job. It is on that runner's disk for the one step that signs and is deleted when the step ends, also when it fails. The signed APK must carry the certificate in `android/release-certificate.sha256`. How the key is made and kept: [Android packaging guide, section 5](android_packaging_guide.md#5-releasing).
+4. **Immutability of Checksums:** Checksums are computed directly on the final binaries inside the Windows runner. The publish job verifies them after the download and then writes the list again with the APK in it.
+5. **Gated Failure Prevention:** Any test failure, lint defect, compilation error, or Playwright smoke test failure immediately terminates the pipeline, preventing artifact compilation or publication.

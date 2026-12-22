@@ -88,6 +88,17 @@ test.describe("ChessForge Desktop Webview Launch Smoke Tests", () => {
     await expect(page.getByTestId("feature-domain")).toBeVisible();
     await expect(page.getByTestId("feature-stockfish")).toBeVisible();
 
+    // TC-P14S06-E2E-01: the licences are files of the app.
+    await page.getByTestId("btn-gpl").click();
+    await expect(page.getByTestId("gpl-text")).toContainText(
+      "END OF TERMS AND CONDITIONS"
+    );
+    await page.getByTestId("btn-third-party").click();
+    await expect(page.getByTestId("third-party-text")).toContainText(
+      "react (MIT)"
+    );
+    await expect(page.getByTestId("btn-done-about")).toBeInViewport();
+
     await page.getByTestId("btn-close-about").click();
     await expect(page.getByTestId("about-modal")).not.toBeVisible();
   });

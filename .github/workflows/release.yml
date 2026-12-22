@@ -243,7 +243,8 @@ jobs:
       - name: Upload the APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: chessforge-android-release
+          # With the test key it must not be mistaken for a release.
+          name: ${{ env.SIGNED_BY == 'owner' && 'chessforge-android-release' || 'release-shape-do-not-install' }}
           path: apk/*.apk
           if-no-files-found: error
           retention-days: 14

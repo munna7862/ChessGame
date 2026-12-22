@@ -1,7 +1,7 @@
 ChessForge contains the programs below, each under its own licence.
 
 The Windows app also contains Tauri and other Rust crates (MIT or Apache-2.0),
-and the Android app contains AndroidX and Apache Cordova (Apache-2.0).
+and the Android app contains AndroidX and the Kotlin library (Apache-2.0).
 The Apache License is at https://www.apache.org/licenses/LICENSE-2.0
 The puzzles are from the Lichess puzzle database, released under CC0.
 
