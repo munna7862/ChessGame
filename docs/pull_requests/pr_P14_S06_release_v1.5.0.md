@@ -32,6 +32,13 @@ Merging publishes nothing. The tag does, and it is the owner's.
 - [Reviewer] -> [SEC]: NON-BLOCKING - Any branch could have read the signing key. **Fixed**: it is a secret of a GitHub environment for `main` and `v*` tags only.
 - [Reviewer] -> [All]: SUGGESTIONS - Taken: no cancelled release, clipboard history, how to paste, the command outside the table, the whole certificate compared, the release date set with the key, `Cargo.lock` committed, the package's description, the openings named. The Windows installer's description stays, since it is for Windows only.
 
+## Verification
+
+- **CI on the pull request's last commit** is the record for lint, types, tests, screenshots, the Windows build, the APK checks and the emulators. It merges only when all are green.
+- **The key script** (TC-P14S06-KEY-01 and -02, run 51008657752, throwaway key): in Windows PowerShell it made a key, run again kept it and wrote the same text file, and refused a wrong password, a short one, one with a space and one with "ä"; a folder with a space and a relative one work. PowerShell 7 made a key too. An APK signed with it passes the check, and is refused as the test key's and for a shortened fingerprint.
+- **The release without publishing** (TC-P14S06-DRY-01): its result is in the pull request's description.
+- **Not done yet:** the owner's key, the phone checks and the tag.
+
 ## Owner's Steps Before the Tag
 
 In the [Android packaging guide, section 5](../release/android_packaging_guide.md#5-releasing).
