@@ -68,12 +68,19 @@ describe("Phone layout (P14-S02)", () => {
     expect(bar.getByTestId("btn-reset-game")).toHaveTextContent("New Game");
     expect(bar.getByTestId("btn-undo-move")).toBeDisabled();
     expect(bar.getByTestId("btn-hint")).toBeInTheDocument();
+    // Messages stay clear of the buttons at the bottom.
+    expect(screen.getByTestId("toast-container")).toHaveClass(
+      "toast-container--top"
+    );
 
     playMove("e2", "e4");
     setPhoneSized(false);
     expect(screen.getByTestId("app-header")).toBeInTheDocument();
     expect(screen.getByTestId("game-action-dock")).toBeInTheDocument();
     expect(screen.queryByTestId("move-strip")).not.toBeInTheDocument();
+    expect(screen.getByTestId("toast-container")).not.toHaveClass(
+      "toast-container--top"
+    );
     // The game is the same one.
     expect(screen.getByTestId("move-cell-0")).toHaveTextContent("e4");
   });

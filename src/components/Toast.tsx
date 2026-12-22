@@ -13,6 +13,7 @@ import {
   type ToastItem,
   type ToastOptions,
 } from "./toastContext";
+import { usePhoneLayout } from "../hooks/usePhoneLayout";
 import "./Toast.css";
 
 interface ToastMessageProps {
@@ -47,6 +48,8 @@ const ToastMessage: React.FC<ToastMessageProps> = ({ toast, onDismiss }) => {
 };
 
 export interface ToastContainerProps {
+  /** At the top: on a phone the buttons are at the bottom. */
+  readonly atTop?: boolean | undefined;
   readonly toasts: readonly ToastItem[];
   readonly onDismiss: (id: number) => void;
   readonly reducedMotion?: boolean | undefined;
@@ -60,11 +63,12 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({
   toasts,
   onDismiss,
   reducedMotion = false,
+  atTop = false,
 }) => (
   <div
     className={`toast-container ${
       reducedMotion ? "toast-container--reduced-motion" : ""
-    }`}
+    }${atTop ? " toast-container--top" : ""}`}
     data-testid="toast-container"
     role="status"
     aria-live="polite"
@@ -87,6 +91,7 @@ export const ToastProvider: React.FC<ToastProviderProps> = ({
 }) => {
   const [toasts, setToasts] = useState<readonly ToastItem[]>([]);
   const nextIdRef = useRef<number>(1);
+  const isPhone = usePhoneLayout();
 
   const dismissToast = useCallback((id: number) => {
     setToasts((prev) => prev.filter((toast) => toast.id !== id));
@@ -121,6 +126,7 @@ export const ToastProvider: React.FC<ToastProviderProps> = ({
         toasts={toasts}
         onDismiss={dismissToast}
         reducedMotion={reducedMotion}
+        atTop={isPhone}
       />
     </ToastContext.Provider>
   );
