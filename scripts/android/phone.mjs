@@ -207,6 +207,37 @@ export class Phone {
     return node;
   }
 
+  /**
+   * Fails unless every element is on the screen, at least so many dp each way,
+   * and none lies over another.
+   */
+  async fits(name, patterns, leastDp) {
+    const density = Number(
+      shell("wm density").match(/\d+/g)?.at(-1) ?? Number.NaN
+    );
+    const boxes = [];
+    for (const pattern of patterns) boxes.push(await this.see(pattern));
+    this.screenshot(name);
+    const least = (leastDp * density) / 160;
+    const trouble = boxes.flatMap((a, i) => [
+      ...(a.right - a.left < least || a.bottom - a.top < least
+        ? [`${a.label} is small or cut off`]
+        : []),
+      ...boxes
+        .slice(i + 1)
+        .filter(
+          (b) =>
+            a.left < b.right &&
+            b.left < a.right &&
+            a.top < b.bottom &&
+            b.top < a.bottom
+        )
+        .map((b) => `${a.label} and ${b.label} overlap`),
+    ]);
+    if (trouble.length > 0) throw new Error(`${name}: ${trouble.join("; ")}`);
+    console.info(`${name}: ${boxes.length} parts fit`);
+  }
+
   screenshot(name) {
     this.shots += 1;
     const file = join(
