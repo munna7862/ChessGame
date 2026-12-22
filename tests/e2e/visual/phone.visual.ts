@@ -5,6 +5,7 @@ import {
   savedGameState,
   seedSavedGame,
 } from "../helpers/layoutFixtures";
+import { seedLibrary, seededLibrary } from "../helpers/libraryFixtures";
 
 /**
  * Phase 14 · Sprint 02: the phone's play screen, compared as in
@@ -85,4 +86,68 @@ test("TC-P14S02-VIS: a puzzle on a short screen", async ({ page }) => {
     "user"
   );
   await expectScreen(page, "puzzle");
+});
+
+/** Opens a dialog from the More menu and waits until it has slid in. */
+async function openDialog(
+  page: Page,
+  button: string,
+  dialog: string
+): Promise<void> {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/");
+  if (button === "btn-reset-game") {
+    await page.getByTestId(button).tap();
+  } else {
+    await page.getByTestId("btn-open-phone-menu").tap();
+    await page.getByTestId(button).tap();
+  }
+  await expect(page.getByTestId(dialog)).toBeVisible();
+}
+
+for (const [name, button, dialog] of [
+  ["new-game", "btn-reset-game", "new-game-modal"],
+  ["settings", "btn-open-settings", "settings-modal"],
+  ["puzzles", "btn-open-puzzles", "puzzles-modal"],
+  ["endgames", "btn-open-endgame-training", "endgame-trainer-modal"],
+  ["coordinates", "btn-open-training", "coordinate-trainer-modal"],
+  ["export", "btn-export-pgn", "pgn-export-modal"],
+  ["import", "btn-import-pgn", "pgn-import-modal"],
+  ["fen", "btn-fen-workflow", "fen-modal"],
+  ["resign", "btn-resign-game", "resign-confirm-modal"],
+] as const) {
+  test(`TC-P14S03-VIS: ${name} dialog`, async ({ page }) => {
+    await openDialog(page, button, dialog);
+    await expectScreen(page, name);
+  });
+}
+
+test("TC-P14S03-VIS: Settings, Gameplay", async ({ page }) => {
+  await openDialog(page, "btn-open-settings", "settings-modal");
+  await page.getByTestId("tab-gameplay").tap();
+  await expectScreen(page, "settings-gameplay");
+});
+
+test("TC-P14S03-VIS: library with games", async ({ page }) => {
+  await seedLibrary(page, seededLibrary(24));
+  await openDialog(page, "btn-open-library", "library-modal");
+  await expect(page.getByTestId("library-count")).toHaveText("24 games");
+  await expectScreen(page, "library");
+});
+
+test("TC-P14S03-VIS: a game to resume", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await seedSavedGame(
+    page,
+    savedGameState({
+      id: "phone-resume",
+      mode: "human_vs_human",
+      moves: S1_MOVES,
+      white: { name: "White", type: "human" },
+      black: { name: "Black", type: "human" },
+    })
+  );
+  await page.goto("/");
+  await expect(page.getByTestId("game-recovery-modal")).toBeVisible();
+  await expectScreen(page, "resume");
 });

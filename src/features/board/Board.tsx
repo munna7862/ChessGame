@@ -25,6 +25,8 @@ import { Piece as PieceComponent } from "./Piece";
 import { PromotionDialog } from "./PromotionDialog";
 import { BoardAnnotationOverlay } from "./BoardAnnotationOverlay";
 import { useBoardAnnotations } from "./useBoardAnnotations";
+import { useTouchMarks } from "./useTouchMarks";
+import { withMark } from "./annotations";
 import type {
   BoardProps,
   BoardSquareData,
@@ -34,6 +36,10 @@ import type {
 import "./Board.css";
 
 const DRAG_THRESHOLD_PX = 4;
+
+/** A finger, or a pen without its side button, which acts as the right one. */
+const isTouch = (e: React.PointerEvent) =>
+  e.pointerType === "touch" || (e.pointerType === "pen" && e.button !== 2);
 
 interface DragCandidate {
   readonly from: Square;
@@ -106,6 +112,7 @@ export const Board: React.FC<BoardProps> = ({
     beginGesture,
     endGesture,
     cancelGesture,
+    drawMark,
     clearAnnotations,
   } = useBoardAnnotations(annotationPositionKey);
 
@@ -238,8 +245,34 @@ export const Board: React.FC<BoardProps> = ({
     [resolveSquareAtPoint]
   );
 
+  const touchMarks = useTouchMarks({
+    squareAt: useCallback(
+      (e: React.PointerEvent<HTMLDivElement>) =>
+        e.type === "pointerdown"
+          ? resolveAnnotationSquare(e)
+          : resolveSquareAtPoint(e.clientX, e.clientY),
+      [resolveAnnotationSquare, resolveSquareAtPoint]
+    ),
+    onStart: useCallback(() => {
+      // The finger draws now, so the piece under it stays where it is.
+      dragCandidateRef.current = null;
+      activeDragRef.current = null;
+      setActiveDrag(null);
+      setIsPointerTracking(false);
+      suppressNextClickRef.current = true;
+    }, []),
+    onFinish: drawMark,
+    onTap: clearAnnotations,
+  });
+
   const handleGridPointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
+      if (isTouch(e)) {
+        // Marks are cleared when a tap ends, not when a finger lands: it may
+        // be about to draw the next one.
+        touchMarks.onPointerDown(e);
+        return;
+      }
       if (e.button === 2) {
         beginGesture(resolveAnnotationSquare(e));
         return;
@@ -257,11 +290,16 @@ export const Board: React.FC<BoardProps> = ({
       clearAnnotations,
       hasBoardAnnotations,
       resolveAnnotationSquare,
+      touchMarks,
     ]
   );
 
   const handleGridPointerUp = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
+      if (isTouch(e)) {
+        touchMarks.onPointerUp(e);
+        return;
+      }
       if (e.button !== 2) return;
       endGesture(resolveAnnotationSquare(e), {
         shiftKey: e.shiftKey,
@@ -270,7 +308,7 @@ export const Board: React.FC<BoardProps> = ({
         metaKey: e.metaKey,
       });
     },
-    [endGesture, resolveAnnotationSquare]
+    [endGesture, resolveAnnotationSquare, touchMarks]
   );
 
   // Escape clears annotations wherever focus is, but only while some exist.
@@ -538,6 +576,8 @@ export const Board: React.FC<BoardProps> = ({
       data-reduced-motion={reducedMotion ? "true" : undefined}
       onPointerDown={handleGridPointerDown}
       onPointerUp={handleGridPointerUp}
+      onPointerMove={touchMarks.onPointerMove}
+      onPointerCancel={touchMarks.onPointerCancel}
       onContextMenu={handleGridContextMenu}
       className={clsx(
         "chess-board-grid",
@@ -680,9 +720,11 @@ export const Board: React.FC<BoardProps> = ({
 
       <BoardAnnotationOverlay
         annotations={
-          !hasBoardAnnotations && moveDrawings !== null
-            ? moveDrawings
-            : annotations
+          touchMarks.mark
+            ? withMark(annotations, touchMarks.mark)
+            : !hasBoardAnnotations && moveDrawings !== null
+              ? moveDrawings
+              : annotations
         }
         orientation={orientation}
         hintArrow={hintArrow}
