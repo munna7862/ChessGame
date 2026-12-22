@@ -185,7 +185,7 @@
 }
 
 .app-container--phone .captured-pieces-tray__list {
-  min-width: calc(var(--captured-columns, 1) * 11px);
+  min-width: calc(var(--captured-columns, 1) * 11px + 4px);
   padding-right: 4px;
 }
 

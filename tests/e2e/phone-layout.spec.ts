@@ -479,4 +479,65 @@ test.describe("Phone play screen (P14-S02)", () => {
     expect(await board.boundingBox()).toEqual(before);
     expect(await troubleInPanel(page, "b")).toEqual([]);
   });
+
+  for (const size of [
+    { width: 360, height: 640 },
+    { width: 412, height: 915 },
+    { width: 640, height: 360 },
+  ]) {
+    test(`TC-P14S02-E2E-14: nothing moves while turns are played at ${size.width}×${size.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      await page.goto("/");
+      await page.getByTestId("btn-reset-game").tap();
+      await page.getByTestId("mode-human-vs-engine").tap();
+      await page.getByTestId("preset-10---0--rapid-").tap();
+      await page.getByTestId("btn-submit-new-game").tap();
+      await expect(page.getByTestId("new-game-modal")).toHaveCount(0);
+
+      // Every frame's place of the page and of the parts of the first screen.
+      await page.evaluate(() => {
+        const places = new Set<string>();
+        (window as unknown as { places: Set<string> }).places = places;
+        const look = () => {
+          const parts = [
+            "chess-board-wrapper",
+            "player-panel-w",
+            "player-panel-b",
+            "move-strip",
+            "phone-action-bar",
+          ].map((id) => {
+            const r = document
+              .querySelector(`[data-testid="${id}"]`)
+              ?.getBoundingClientRect();
+            return r
+              ? `${id} ${[r.left, r.top, r.width, r.height].map(Math.round).join(",")}`
+              : `${id} missing`;
+          });
+          places.add([`page ${window.scrollY}`, ...parts].join("; "));
+          requestAnimationFrame(look);
+        };
+        look();
+      });
+      let ply = 0;
+      for (const [from, to] of [
+        ["a2", "a3"],
+        ["h2", "h3"],
+        ["a3", "a4"],
+        ["h3", "h4"],
+      ] as const) {
+        await page.getByTestId(`board-square-${from}`).tap();
+        await page.getByTestId(`board-square-${to}`).tap();
+        ply += 2;
+        await expect(page.getByTestId(`strip-move-${ply - 1}`)).toBeVisible({
+          timeout: 15_000,
+        });
+      }
+      const places = await page.evaluate(() =>
+        Array.from((window as unknown as { places: Set<string> }).places)
+      );
+      expect(places).toHaveLength(1);
+    });
+  }
 });
