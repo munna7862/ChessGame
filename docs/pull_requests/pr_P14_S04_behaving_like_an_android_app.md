@@ -29,3 +29,12 @@
 - [Reviewer] -> [SDET]: NON-BLOCKING - The emulator's share test passed without a file. **Fixed** for the test app.
 - [Reviewer] -> [SDET]: NON-BLOCKING - 13 of 17 deliberate faults were not caught. **Fixed**: tests for the library's file, Computer vs Computer, the analysis, the engine's worker, the order of Back, and the Capacitor side.
 - [Reviewer] -> [SDE]: SUGGESTIONS - Taken: a limit on waiting for the phone at start, the message about a stopped analysis comes on return, and the documents.
+
+## Verification
+
+| Gate                                    | Where | Result                                                                                                                                |
+| :-------------------------------------- | :---- | :------------------------------------------------------------------------------------------------------------------------------------ |
+| Format, lint, typecheck, unit, Windows  | CI    | Pass on `5abb56d`                                                                                                                     |
+| Browser tests and screenshots           | CI    | Pass on `5abb56d`; no reference changed                                                                                               |
+| Emulator, test and release-shaped build | CI    | Pass on `5abb56d`: a move a second before a forced stop, Back, the share sheet and an app that Android ended (TC-P14S04-AND-01 to 04) |
+| Phone (CHK-P14-04)                      | Owner | **Not run yet.** It does not hold this merge; the owner has the test build with Sprints 2 to 4 since 2026-12-22                       |
