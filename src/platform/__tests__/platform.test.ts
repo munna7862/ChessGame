@@ -23,12 +23,15 @@ const IMPORT = /(?:from\s+|import\s*\(?\s*|vi\.mock\(\s*)["']([^"']+)["']/g;
 const importsOf = (file: string) =>
   [...fs.readFileSync(file, "utf-8").matchAll(IMPORT)].map((m) => m[1] ?? "");
 
+const topFolder = (file: string) =>
+  path.relative(srcDir, file).split(path.sep)[0];
+
 describe("Phone platform boundary (TC-P14S01-02)", () => {
   const files = sourceFiles(srcDir);
 
   it("only src/platform imports Capacitor", () => {
     const offenders = files
-      .filter((f) => !path.relative(srcDir, f).startsWith("platform"))
+      .filter((f) => topFolder(f) !== "platform")
       .filter((f) => importsOf(f).some((i) => i.startsWith("@capacitor")))
       .map((f) => path.relative(srcDir, f));
     expect(offenders).toEqual([]);
@@ -40,7 +43,7 @@ describe("Phone platform boundary (TC-P14S01-02)", () => {
 
   it("the chess domain does not know the platform", () => {
     const offenders = files
-      .filter((f) => path.relative(srcDir, f).startsWith("domain"))
+      .filter((f) => topFolder(f) === "domain")
       .filter((f) => importsOf(f).some((i) => /(^|\/)platform(\/|$)/.test(i)))
       .map((f) => path.relative(srcDir, f));
     expect(offenders).toEqual([]);

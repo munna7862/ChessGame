@@ -82,6 +82,15 @@ graph TD
   6. `cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings`: Enforces strict zero-warning Rust linting.
   7. `cargo check --manifest-path src-tauri/Cargo.toml --release`: Validates release compilation of the native Tauri Windows desktop backend.
 
+### 2.5 The Android workflow (`android.yml`)
+
+A separate workflow with read-only access and no secrets, on Node.js 24 because Capacitor's tool needs it:
+
+- **Build and check the APKs:** the test app and a release-shaped app, then `scripts/android/check_apk.sh` on each. The test app is kept for 30 days as `ChessForge-Test`.
+- **Play a move on an emulator:** `scripts/android/smoke.mjs` on each APK with the network off. Screenshots and the phone's log are kept for 14 days as `android-report-test` and `android-report-release`.
+
+See the [Android packaging guide](../release/android_packaging_guide.md).
+
 ---
 
 ## 3. Security & Supply Chain Hardening

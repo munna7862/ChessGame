@@ -23,14 +23,26 @@
 
 ## Review Log
 
-Filled in below as reviews come in.
+**Independent review (2026-12-22, `b432502`)** by a separate Claude reviewer that did not write the code and was given only the branch and the plan: 1 blocking, 9 non-blocking, 8 suggestions. All are fixed.
+
+- [Reviewer] -> [SDET]: BLOCKING - `uiautomator dump` fails without an exit code, so the emulator test could read the screen before and pass. **Fixed**: the old file is removed first.
+- [Reviewer] -> [DO]: NON-BLOCKING - The APK check printed the signature and compared it with nothing. **Fixed**: any key but the test key fails.
+- [Reviewer] -> [SDET]: NON-BLOCKING - TC-P14S01-04 looked for the measuring page before it could have loaded, so it could not fail. **Fixed**: it waits for the page; changing the tap count or enabling the page in every mode now fails it.
+- [Reviewer] -> [SDE]: NON-BLOCKING - Newer WebViews hide the phone and version in the user agent. **Fixed**: the page asks for them (`userAgentData`), and the script asks the owner for the Android version.
+- [Reviewer] -> [SDE]: NON-BLOCKING - Android 8 and 9 in light mode could show white navigation icons on a white bar. **Fixed**: dark bars are set whatever the phone's theme. Not seen on such a phone.
+- [Reviewer] -> [PO]: NON-BLOCKING - The owner's script did not include the 15-minute game with the evaluation bar that the go or no-go needs, and described Back wrongly. **Fixed**.
+- [Reviewer] -> [SEC]: NON-BLOCKING - Device transfer being off was claimed but not checked. **Fixed** in the manifest test and the APK check.
+- [Reviewer] -> [SDET]: NON-BLOCKING - A memory figure of 0 MB would have passed. **Fixed**: it is an error.
+- [Reviewer] -> [SM]: NON-BLOCKING - The plan named a version test that was not written, and 600 px where the header wraps up to 640. **Fixed** in the plan and catalog: the version is checked on the built APK, and 640 is right because the header needs 616 in one row.
+- [Reviewer] -> [SEC]: NON-BLOCKING - The documents said that the public key signs only `.debug` builds; the release-shaped one has the real app id. **Fixed**: the exception and what it means are written down.
+- [Reviewer] -> [SDE]: SUGGESTIONS - All taken: closing the page ends the engine, failed copying says so, airplane mode and the saved moves are checked, the APK's WebView floor and its page are checked, the boundary test compares whole folder names, and the CI guide covers this workflow.
 
 ## Verification
 
-| Gate                          | Where | Result  |
-| :---------------------------- | :---- | :------ |
-| Format, lint, typecheck, unit | Local | Pending |
-| E2E, screenshots, Windows     | CI    | Pending |
-| Android build and emulator    | CI    | Pending |
+| Gate                          | Where | Result                                                                                                        |
+| :---------------------------- | :---- | :------------------------------------------------------------------------------------------------------------ |
+| Format, lint, typecheck, unit | Local | Pass (Node 22)                                                                                                |
+| E2E, screenshots, Windows     | CI    | Passed on `b432502`; run again on the final head                                                              |
+| Android build and emulator    | CI    | Passed on `b432502` (memory 206 MB in the test app, 189 MB in the release shape); run again on the final head |
 
 **Phone check (CHK-P14-01): not run yet.** It is the owner's, and it does not hold this merge.

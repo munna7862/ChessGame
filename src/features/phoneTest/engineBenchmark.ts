@@ -47,11 +47,14 @@ export function parseSearchInfo(
 /**
  * Runs the positions one after another on an engine of their own and reports
  * each. Times are taken here, not from the engine, so they include what a
- * player would wait for.
+ * player would wait for. Aborting ends the engine at once.
  */
 export async function runEngineBenchmark(
   createWorker: () => IWorkerLike,
-  now: () => number = () => performance.now()
+  {
+    now = () => performance.now(),
+    signal,
+  }: { readonly now?: () => number; readonly signal?: AbortSignal } = {}
 ): Promise<BenchmarkResult[]> {
   const worker = createWorker();
   let onLine: (line: string) => void = () => undefined;
@@ -64,6 +67,8 @@ export async function runEngineBenchmark(
   };
   worker.addEventListener("message", handleMessage);
   worker.addEventListener("error", handleError);
+  const handleAbort = () => onFailure(new Error("Stopped"));
+  signal?.addEventListener("abort", handleAbort);
 
   /** Sends commands and collects lines up to the one that `ends` matches. */
   const ask = (commands: readonly string[], ends: RegExp): Promise<string[]> =>
@@ -106,32 +111,73 @@ export async function runEngineBenchmark(
     }
     return results;
   } finally {
+    signal?.removeEventListener("abort", handleAbort);
     worker.removeEventListener("message", handleMessage);
     worker.removeEventListener("error", handleError);
     worker.terminate();
   }
 }
 
-/** The WebView's Chromium version, from the browser's own description. */
-export function webViewVersion(userAgent: string): string {
-  return /Chrome\/([\d.]+)/.exec(userAgent)?.[1] ?? "unknown";
+export interface PhoneInfo {
+  readonly phone: string;
+  readonly webView: string;
 }
 
-/** The Android version and phone model, as far as the browser tells them. */
-export function phoneDescription(userAgent: string): string {
-  return /\((?:Linux; )?(Android[^)]*)\)/.exec(userAgent)?.[1] ?? "unknown";
+interface UserAgentData {
+  getHighEntropyValues(hints: readonly string[]): Promise<{
+    readonly model?: string;
+    readonly platformVersion?: string;
+    readonly fullVersionList?: readonly {
+      readonly brand: string;
+      readonly version: string;
+    }[];
+  }>;
+}
+
+/** What the user agent text says; newer WebViews leave the details out. */
+export function phoneFromUserAgent(userAgent: string): PhoneInfo {
+  return {
+    phone: /\((?:Linux; )?(Android[^)]*)\)/.exec(userAgent)?.[1] ?? "unknown",
+    webView: /Chrome\/([\d.]+)/.exec(userAgent)?.[1] ?? "unknown",
+  };
+}
+
+/** The phone's model, Android version and WebView version. */
+export async function describePhone(
+  source: Pick<Navigator, "userAgent"> & {
+    readonly userAgentData?: UserAgentData;
+  } = navigator
+): Promise<PhoneInfo> {
+  const basic = phoneFromUserAgent(source.userAgent);
+  try {
+    const details = await source.userAgentData?.getHighEntropyValues([
+      "model",
+      "platformVersion",
+      "fullVersionList",
+    ]);
+    if (!details?.model) return basic;
+    const chromium = details.fullVersionList?.find((b) =>
+      /Chromium|WebView/.test(b.brand)
+    );
+    return {
+      phone: `Android ${details.platformVersion ?? "unknown"}; ${details.model}`,
+      webView: chromium?.version ?? basic.webView,
+    };
+  } catch {
+    return basic;
+  }
 }
 
 /** What Copy puts on the clipboard, ready to paste on the pull request. */
 export function formatBenchmark(
   results: readonly BenchmarkResult[],
-  userAgent: string,
+  info: PhoneInfo,
   appVersion: string
 ): string {
   return [
     `ChessForge ${appVersion} phone check`,
-    `Phone: ${phoneDescription(userAgent)}`,
-    `WebView: ${webViewVersion(userAgent)}`,
+    `Phone: ${info.phone}`,
+    `WebView: ${info.webView}`,
     ...results.map(
       (r) =>
         `${r.name}: depth ${r.depth} in ${r.timeMs} ms, ${r.positionsPerSecond.toLocaleString("en-US")} positions a second`

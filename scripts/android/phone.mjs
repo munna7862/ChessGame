@@ -58,10 +58,11 @@ export function parseScreen(xml) {
 }
 
 export function readScreen() {
-  // uiautomator fails while the screen is still moving; the caller retries.
+  // uiautomator fails while the screen is still moving, without an exit code
+  // to say so. The old file goes first, or it would be read as this screen.
   try {
     const out = shell(
-      "uiautomator dump /sdcard/window.xml >/dev/null 2>&1 && cat /sdcard/window.xml"
+      "rm -f /sdcard/window.xml; uiautomator dump /sdcard/window.xml >/dev/null 2>&1 && cat /sdcard/window.xml"
     );
     return parseScreen(out);
   } catch {
@@ -123,7 +124,7 @@ export class Phone {
     );
   }
 
-  /** Taps the middle of the element, scrolling down for it if needed. */
+  /** Taps the middle of the element, which must be on the screen. */
   async tap(pattern, options = {}) {
     const node = await this.see(pattern, options);
     const x = Math.round((node.left + node.right) / 2);
@@ -164,6 +165,11 @@ export class Phone {
       .map((line) => line.trim().split(/\s+/)[0]);
     const app = total(this.appId);
     const renderer = renderers.reduce((sum, pid) => sum + total(pid), 0);
+    if (app === 0 || renderer === 0) {
+      throw new Error(
+        `No memory figure: app ${app} MB, WebView renderer ${renderer} MB.`
+      );
+    }
     return { app, renderer, sum: app + renderer };
   }
 

@@ -78,7 +78,7 @@ Measured on 2026-12-22 on `main` at `5704c95`, in Chromium with touch at 360×64
 
 ## Architectural & Guardrail Constraints
 
-- **The Windows app does not change.** Its reference screenshots stay identical; phone styles apply only below 600 px wide or, in landscape, below 500 px high, and larger touch targets only at those sizes or inside the phone app. A touch-screen Windows PC keeps today's layout.
+- **The Windows app does not change.** Its reference screenshots stay identical; phone styles apply only up to 640 px wide or, in landscape, below 500 px high, and larger touch targets only at those sizes or inside the phone app. A touch-screen Windows PC keeps today's layout.
 - **One door to the phone.** Everything native goes through `src/platform/`. No component, domain or service file imports `@capacitor/*`; a test checks this, as `dependencyInversion.test.ts` does for the domain.
 - **No network.** The Android app declares no `INTERNET` permission in release builds if the WebView works without it (checked in Sprint 1). Otherwise the plan's review says why it stays.
 - **Least privilege.** No storage, location, camera or notification permission. Files leave through Android's share sheet.

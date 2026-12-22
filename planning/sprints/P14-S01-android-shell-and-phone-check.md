@@ -28,10 +28,10 @@ First sprint of Phase 14, asked for by the owner on 2026-12-22. It comes first b
 
 1. **ADR-006** and the rule changes listed in the phase plan.
 2. **Capacitor 9 project:** `capacitor.config.ts` (`webDir: "dist"`, the app id from decision 3, the dark page colour as background) and the generated `android/` folder. Versions pinned exactly, as `.npmrc` asks.
-3. **Version from one place:** `versionName` is read from `package.json`; `versionCode` is `major × 10000 + minor × 100 + patch`, as in Power. `releaseVersioning.test.ts` checks it.
+3. **Version from one place:** `versionName` is read from `package.json`; `versionCode` is `major × 10000 + minor × 100 + patch`, as in Power. `scripts/android/check_apk.sh` checks both on the built APK.
 4. **App icon and splash** from `app-icon.svg`.
 5. **`src/platform/`:** `isPhoneApp()` and nothing else yet, with a test that no other folder imports `@capacitor/*`. The `app`, `filesystem` and `share` plugins wait for Sprint 4.
-6. **The header wraps** below 600 px, so every button can be reached. The real phone header is Sprint 2's.
+6. **The header wraps** up to 640 px (it needs 616 in one row, and the smallest Windows window is 800), so every button can be reached. The real phone header is Sprint 2's.
 7. **CI:** `.github/workflows/android.yml` on pull requests: Node 24, Java 21, the web build, `cap sync android`, then two APKs kept as artifacts for 30 days. Actions pinned to commit SHAs. No secrets.
    - **Test app** (`assembleDebug`): app id with `.debug`, named "ChessForge Test", signed with the fixed test key, built from the web build's test mode (scope 8).
    - **Release shape** (`assembleRelease`): shrunk by R8 as a real release is, from the normal web build, without the `INTERNET` permission, signed with the test key and never handed out.
@@ -68,7 +68,7 @@ The limits are a judgement from the app's time limits, not a standard. The plan'
 ## Expected Files
 
 - New: `capacitor.config.ts`, `android/`, `src/platform/`, `.github/workflows/android.yml`, `docs/adr/ADR-006-capacitor-for-android.md`, `docs/release/android_packaging_guide.md`
-- Changed: `package.json`, `package-lock.json`, `Header.css`, `releaseVersioning.test.ts`, `AGENTS.md` and `.agents/AGENTS.md`, `docs/product-requirements.md`, `docs/architecture.md`, `docs/security-model.md`, `docs/testing-strategy.md`, `vite.config.ts`, `.gitignore` and `.prettierignore` (Android build output), `eslint.config.js` (ignore `android/`)
+- Changed: `package.json`, `package-lock.json`, `Header.css`, `AGENTS.md` and `.agents/AGENTS.md`, `docs/product-requirements.md`, `docs/architecture.md`, `docs/security-model.md`, `docs/testing-strategy.md`, `vite.config.ts`, `.gitignore` and `.prettierignore` (Android build output), `eslint.config.js` (ignore `android/`)
 - `docs/testing/test_cases_catalog_P14_S01.md`, `task.md`, PR record
 
 ## Acceptance Criteria

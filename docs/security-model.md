@@ -318,8 +318,9 @@ The Android app is the same web build inside Capacitor ([ADR-006](adr/ADR-006-ca
 2. **The same content security policy** as Windows, from `index.html`. The page is served from inside the package, never from a server.
 3. **Private storage:** Games and settings are in the app's private data. Android's backup and device transfer are off, so they do not leave the phone.
 4. **One way to the phone:** Only `src/platform/` may import `@capacitor/*`; a test checks it. Each plugin added later is listed here with what it can reach.
-5. **Signing keys:** The release key is the owner's and exists only with them and in GitHub secrets. `android/app/chessforge-test.keystore` is a different, public key: it signs test builds only, its password is in `build.gradle`, and it protects nothing. It is there so one test build can install over the last. It is the only key file the repository may hold, and a test checks that it is this exact file. **Never sign a release with it:** anyone could then publish an update to it.
-6. **Test builds** have their own app id (`.debug`) and name, so they cannot replace the released app or read its data.
+5. **Signing keys:** The release key is the owner's and exists only with them and in GitHub secrets. `android/app/chessforge-test.keystore` is a different, public key: it signs CI's builds only, its password is in `build.gradle`, and it protects nothing. It is there so one test build can install over the last. It is the only key file the repository may hold, and a test checks that it is this exact file. **Never sign a release with it:** anyone could then publish an update to it.
+6. **The test app** has its own app id (`.debug`) and name, so it cannot replace the released app or read its data.
+7. **The release-shaped build** is the one exception: CI signs it with the public key under the real app id, to check what a release will be. It is an artifact named `release-shape-do-not-install`, kept for one day. A phone that has it must remove it, with its games, before the real app installs.
 
 - [x] No permission beyond the app-private one, checked on the built APK.
 - [x] Backup and device transfer off.

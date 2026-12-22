@@ -33,6 +33,8 @@ echo "Permissions: ${permissions:-none}"
 [ -z "$permissions" ] || fail "Unexpected permission: $permissions"
 
 grep -q "allowBackup.*=false" <<<"$manifest" || fail "Backup is not off."
+grep -q "dataExtractionRules" <<<"$manifest" ||
+  fail "Copying to a new phone is not off (dataExtractionRules)."
 
 # Counted, not `grep -q`: that stops reading early, which fails the pipe.
 page_files="$(unzip -p "$apk" 'assets/public/assets/*.js' | grep -c "Engine speed on this phone" || true)"
@@ -46,5 +48,20 @@ else
 fi
 [ "$engine_files" -eq 1 ] || fail "The engine is missing."
 
-"$tools/apksigner" verify --print-certs "$apk" | grep "SHA-256 digest"
+config="$(unzip -p "$apk" assets/capacitor.config.json)"
+node -e '
+  const config = JSON.parse(process.argv[1]);
+  if (config.android?.minWebViewVersion !== 91) process.exit(1);
+  if (config.server?.errorPath !== "webview-update.html") process.exit(1);
+' "$config" || fail "The oldest WebView or its page is not set."
+[ "$(unzip -l "$apk" | grep -c "assets/public/webview-update.html" || true)" -eq 1 ] ||
+  fail "The page for an old WebView is missing."
+
+# The public test key. With any other, a test build cannot install over the
+# last one.
+test_key="62f4aa338f66cc607d732549e3439c2b82d1e8c2dd97ae64efe9439eec8f1d8f"
+certificates="$("$tools/apksigner" verify --print-certs "$apk")"
+grep "SHA-256 digest" <<<"$certificates"
+grep -q "certificate SHA-256 digest: $test_key" <<<"$certificates" ||
+  fail "Not signed with the test key."
 ls -lh "$apk" | awk '{print "Size: " $5}'

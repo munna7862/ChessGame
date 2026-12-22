@@ -1,11 +1,15 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import packageInfo from "../../../package.json";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import {
   createDefaultStockfishWorker,
   type IWorkerLike,
 } from "../engine/StockfishWorkerBridge";
-import { formatBenchmark, runEngineBenchmark } from "./engineBenchmark";
+import {
+  describePhone,
+  formatBenchmark,
+  runEngineBenchmark,
+} from "./engineBenchmark";
 import "./PhoneTestPage.css";
 
 export interface PhoneTestPageProps {
@@ -22,7 +26,8 @@ export const PhoneTestPage: React.FC<PhoneTestPageProps> = ({
 }) => {
   const [status, setStatus] = useState<Status>("idle");
   const [report, setReport] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [copyResult, setCopyResult] = useState<"" | "copied" | "failed">("");
+  const measurementRef = useRef<AbortController | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const runRef = useRef<HTMLButtonElement>(null);
   useFocusTrap({
@@ -32,16 +37,24 @@ export const PhoneTestPage: React.FC<PhoneTestPageProps> = ({
     onEscape: onClose,
   });
 
+  // Closing ends the engine, so it cannot slow the game or a second run.
+  useEffect(() => () => measurementRef.current?.abort(), []);
+
   const run = async () => {
+    const measurement = new AbortController();
+    measurementRef.current = measurement;
     setStatus("running");
-    setCopied(false);
+    setCopyResult("");
     try {
-      const results = await runEngineBenchmark(createWorker);
-      setReport(
-        formatBenchmark(results, navigator.userAgent, packageInfo.version)
-      );
+      const results = await runEngineBenchmark(createWorker, {
+        signal: measurement.signal,
+      });
+      const info = await describePhone();
+      if (measurement.signal.aborted) return;
+      setReport(formatBenchmark(results, info, packageInfo.version));
       setStatus("done");
     } catch (error) {
+      if (measurement.signal.aborted) return;
       setReport(
         `The engine did not run: ${error instanceof Error ? error.message : String(error)}`
       );
@@ -52,10 +65,9 @@ export const PhoneTestPage: React.FC<PhoneTestPageProps> = ({
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(report);
-      setCopied(true);
+      setCopyResult("copied");
     } catch {
-      // The report stays on the page, where a long press can copy it.
-      setCopied(false);
+      setCopyResult("failed");
     }
   };
 
@@ -93,6 +105,11 @@ export const PhoneTestPage: React.FC<PhoneTestPageProps> = ({
             {report}
           </pre>
         )}
+        {copyResult === "failed" && (
+          <p role="alert">
+            Copying failed. Press and hold the text above to copy it.
+          </p>
+        )}
         <div className="phone-test__actions">
           <button
             type="button"
@@ -101,7 +118,7 @@ export const PhoneTestPage: React.FC<PhoneTestPageProps> = ({
             onClick={() => void copy()}
             disabled={status !== "done"}
           >
-            {copied ? "Copied" : "Copy"}
+            {copyResult === "copied" ? "Copied" : "Copy"}
           </button>
           <button
             type="button"

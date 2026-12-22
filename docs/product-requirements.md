@@ -296,7 +296,7 @@ To ensure high product quality and reliable desktop delivery, the following feat
 
 On an Android phone (Phase 14) the limits are:
 
-- **Engine:** at least 100,000 positions a second on the owner's phone; below that the evaluation bar is off by default, and below 30,000 the engine build is reconsidered.
+- **Engine:** at least 100,000 positions a second on the owner's phone; below that the phone shows one engine line and keeps the evaluation bar off by default, and below 30,000 the engine build is reconsidered.
 - **Memory:** the app and its WebView renderer together under 600 MB while the engine thinks.
 
 ### 9.2 Desktop Integration & Display

@@ -20,6 +20,9 @@ const MEMORY_LIMIT_MB = 600;
 /** Chromium writes local storage to disk with a delay of about 5 s. */
 const STORAGE_DELAY_MS = 12_000;
 
+/** The recovery dialog's progress after one move each. */
+const SAVED_MOVES = /^2 plies/;
+
 const phone = new Phone({
   appId: `io.github.munna7862.chessforge${kind === "test" ? ".debug" : ""}`,
   reportDir,
@@ -28,15 +31,16 @@ const phone = new Phone({
 async function offerIsShown(step) {
   phone.launch();
   await phone.see(/^Continue Game$/, { seconds: 90 });
+  // The game with both moves in it, not only some game.
+  await phone.see(SAVED_MOVES);
   phone.screenshot(step);
 }
 
 try {
   shell("svc wifi disable; svc data disable");
   shell("cmd connectivity airplane-mode enable");
-  console.info(
-    `Airplane mode: ${shell("settings get global airplane_mode_on").trim()}`
-  );
+  const airplaneMode = shell("settings get global airplane_mode_on").trim();
+  if (airplaneMode !== "1") throw new Error("Airplane mode did not turn on.");
   shell("logcat -c");
 
   phone.install(apk);

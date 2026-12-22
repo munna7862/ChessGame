@@ -19,7 +19,7 @@
 4. **No permission,** `INTERNET` included, and no backup.
 5. **WebView 91 or newer,** because Stockfish 19 Lite uses WebAssembly SIMD. An older one shows a page that says what to update.
 6. **CI builds the packages,** so nobody has to install the Android SDK to change the game. Versions of Capacitor are pinned exactly.
-7. **Test builds are signed with a public key in the repository** (`android/app/chessforge-test.keystore`) and have their own app id, `.debug`. Without a fixed key each CI build would be signed differently and could not install over the last one, which would also delete the tester's games. The release key is a different one and never enters the repository.
+7. **CI's builds are signed with a public key in the repository** (`android/app/chessforge-test.keystore`). The test app has its own app id, `.debug`; the release-shaped build has the real one, is only for CI's checks and is kept for one day. Without a fixed key each CI build would be signed differently and could not install over the last one, which would also delete the tester's games. The release key is a different one and never enters the repository.
 
 ## 3. Considered Alternatives & Rejected Rationale
 

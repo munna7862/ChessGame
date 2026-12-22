@@ -20,6 +20,22 @@ describe("Android project (P14-S01)", () => {
     expect(manifest).toContain('android:allowBackup="false"');
     expect(manifest).toContain('android:fullBackupContent="false"');
     expect(manifest).not.toContain("usesCleartextTraffic");
+    // Android 12 and newer read these rules instead.
+    expect(manifest).toContain(
+      'android:dataExtractionRules="@xml/data_extraction_rules"'
+    );
+    const rules = read(
+      "android/app/src/main/res/xml/data_extraction_rules.xml"
+    );
+    for (const kind of ["cloud-backup", "device-transfer"]) {
+      const body = new RegExp(`<${kind}>([\\s\\S]*)</${kind}>`).exec(
+        rules
+      )?.[1];
+      for (const domain of ["root", "file", "database", "sharedpref"]) {
+        expect(body, kind).toContain(`<exclude domain="${domain}" />`);
+      }
+      expect(body, kind).not.toContain("<include");
+    }
   });
 
   it("TC-P14S01-05: the page and the Windows app have one content security policy", () => {

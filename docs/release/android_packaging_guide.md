@@ -40,11 +40,12 @@ About 30 minutes. The phone needs Android 8 or newer.
 2. **Allow it.** Android asks to allow installs from that app, and may warn that it does not know the developer. That is expected for an app that is not from a store.
 3. **Turn on flight mode,** then open **ChessForge Test**. The board should appear within a few seconds.
 4. **Measure.** Tap the version number beside the name five times, then **Run the measurement**, then **Copy**. Paste it in a note.
-5. **Play a full game** against Level 3 with the sound on. Every reply should come, and moves, captures and checks should make a sound.
-6. **Play ten moves** against Elo 1600 with the evaluation bar on. Note whether the board stutters while the computer thinks.
-7. **Close it.** Make a move, wait ten seconds, close the app from the recent apps list, and open it again. It should offer the game with that move.
-8. **Look at Back and export.** Press Back inside Settings, and try Export PGN. Neither works yet; Sprint 4 adds them.
+5. **Turn on the evaluation bar:** Settings, then Gameplay, then the evaluation bar switch.
+6. **Play for about 15 minutes** against Level 3 with the sound on, to the end of the game if you can. Every reply should come, and moves, captures and checks should make a sound. Note whether the board stutters, or the app closes by itself.
+7. **Play ten moves** against Elo 1600, with the bar still on.
+8. **Close it.** Make a move, wait ten seconds, close the app from the recent apps list, and open it again. It should offer the game with that move.
+9. **Look at Back and export.** Press Back inside Settings: it leaves the app instead of closing Settings. Export PGN saves nothing. Both are expected; Sprint 4 adds them.
 
-Send back the measurement, the phone's model, and anything that looked wrong. The buttons are small and the page scrolls: that is Sprints 2 and 3.
+Send back the measurement, the phone's model and Android version, and anything that looked wrong. The buttons are small and the page scrolls: that is Sprints 2 and 3.
 
 A later test build installs over this one and keeps its games.

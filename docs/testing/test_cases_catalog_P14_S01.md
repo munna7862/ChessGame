@@ -10,7 +10,7 @@
 
 | Test ID              | Tier               | Scenario & Expected Outcome                                                                                                                                                                                                                                    |
 | :------------------- | :----------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **TC-P14S01-01**     | Tier 1             | Version: the built APK's `versionName` equals `package.json`, and its `versionCode` is major × 10000 + minor × 100 + patch (10400 for `1.4.0`); the Android project holds no version of its own.                                                               |
+| **TC-P14S01-01**     | Built APK          | Version: the built APK's `versionName` equals `package.json`, and its `versionCode` is major × 10000 + minor × 100 + patch (10400 for `1.4.0`); the Android project holds no version of its own.                                                               |
 | **TC-P14S01-02**     | Tier 3             | Boundary: no file in `src/` outside `src/platform/` imports `@capacitor/*`, and nothing in `src/domain/` imports `src/platform/`.                                                                                                                              |
 | **TC-P14S01-03**     | Tier 3             | `isPhoneApp()` is false in the browser and in Tauri, and true when Capacitor reports a native platform.                                                                                                                                                        |
 | **TC-P14S01-04**     | Tier 3             | The measuring page is reachable by five taps on the version in the test mode only; in the normal mode five taps do nothing, and CI finds no trace of the page in `dist`.                                                                                       |
@@ -31,14 +31,14 @@
 
 The script for the owner is in the [Android packaging guide](../release/android_packaging_guide.md#3-trying-it-on-a-phone-chk-p14-01). Written down here, with the phone's model and Android version:
 
-| Step | What is recorded                                                                | Passes when                                         |
-| :--- | :------------------------------------------------------------------------------ | :-------------------------------------------------- |
-| 1    | The test app installs and opens in flight mode                                  | The board appears                                   |
-| 2    | The measurement: three positions with depth, time and speed                     | See the plan's go or no-go                          |
-| 3    | A full game against Level 3, with sound                                         | Every reply comes; moves, captures and checks sound |
-| 4    | Ten moves against Elo 1600 with the evaluation bar on                           | Replies come and the board stays smooth             |
-| 5    | A move, ten seconds, the app closed from the recent apps list, and opened again | The game is offered with that move                  |
-| 6    | Back inside Settings; Export PGN                                                | Only noted: neither works yet (Sprint 4)            |
+| Step | What is recorded                                                                | Passes when                                                                         |
+| :--- | :------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------- |
+| 1    | The test app installs and opens in flight mode                                  | The board appears                                                                   |
+| 2    | The measurement: three positions with depth, time and speed                     | See the plan's go or no-go                                                          |
+| 3    | About 15 minutes against Level 3 with the evaluation bar on, with sound         | Every reply comes, no stutter, the app stays open; moves, captures and checks sound |
+| 4    | Ten moves against Elo 1600 with the evaluation bar on                           | Replies come and the board stays smooth                                             |
+| 5    | A move, ten seconds, the app closed from the recent apps list, and opened again | The game is offered with that move                                                  |
+| 6    | Back inside Settings; Export PGN                                                | Only noted: Back leaves the app and nothing is saved, until Sprint 4                |
 
 ## 3. Results
 
