@@ -2,7 +2,7 @@
  * The emulator test (TC-P14S01-AND-01 to -04, TC-P14S04-AND-01 to -04,
  * TC-P14S05-AND-01 to -05).
  *
- *   node scripts/android/smoke.mjs <apk> <test|release> [report folder] [--old-webview]
+ *   node scripts/android/smoke.mjs <apk> <test|release> [report folder] [--old-webview | --read-page]
  *
  * With the network off: the app opens to the board, a move against the
  * computer is answered, and the unfinished game is offered again after the app
@@ -10,7 +10,8 @@
  * ended right after a move, the Back button, the share sheet, ended by Android
  * in the background, turned, folded, half of a split screen and larger text;
  * and a game to its end. With --old-webview, only that the app says what to
- * update.
+ * update. With --read-page, on WebViews that adb cannot read whole, the page
+ * itself is asked what it shows; this needs the test app.
  */
 import { setTimeout as pause } from "node:timers/promises";
 import { Phone, shell, shellOnceReady } from "./phone.mjs";
@@ -35,6 +36,7 @@ const SAVED_MOVES = /^2 plies/;
 const phone = new Phone({
   appId: `io.github.munna7862.chessforge${kind === "test" ? ".debug" : ""}`,
   reportDir,
+  readsPage: options.includes("--read-page"),
 });
 
 /** What a player needs in sight in every window: the board and the buttons. */

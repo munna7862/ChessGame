@@ -59,6 +59,7 @@ export function parseScreen(xml) {
     if (label === "" || !box) continue;
     const [left, top, right, bottom] = box;
     nodes.push({
+      isPage: attribute("class") === "android.webkit.WebView",
       label,
       left,
       top,
@@ -84,9 +85,76 @@ export function readScreen() {
   }
 }
 
+/** What the page shows, as `parseScreen` tells it, but in the page's pixels. */
+function readPage() {
+  const isDrawn = (el) =>
+    el.checkVisibility?.() ?? getComputedStyle(el).visibility !== "hidden";
+  const dialogs = document.querySelectorAll('[aria-modal="true"]');
+  const scope = dialogs[dialogs.length - 1] ?? document.body;
+  return Array.from(scope.querySelectorAll("*"))
+    .filter(
+      (el) =>
+        el.hasAttribute("aria-label") ||
+        el.matches("button, h1, h2, h3, h4, p") ||
+        (el.childElementCount === 0 && el.textContent.trim() !== "")
+    )
+    .map((el) => {
+      const box = el.getBoundingClientRect();
+      return {
+        label: (el.getAttribute("aria-label") ?? el.innerText ?? "")
+          .replace(/\s+/g, " ")
+          .trim(),
+        left: Math.max(0, box.left) * devicePixelRatio,
+        top: Math.max(0, box.top) * devicePixelRatio,
+        right: Math.min(innerWidth, box.right) * devicePixelRatio,
+        bottom: Math.min(innerHeight, box.bottom) * devicePixelRatio,
+        enabled: !el.disabled,
+        isDrawn: isDrawn(el),
+      };
+    })
+    .filter((el) => el.isDrawn && el.label !== "");
+}
+
+/** Runs a function in the page of an app that can be debugged. */
+async function askPage(appId, question) {
+  const pid = shell(`pidof ${appId}`).trim();
+  adb(["forward", "tcp:9222", `localabstract:webview_devtools_remote_${pid}`]);
+  const pages = await (await fetch("http://127.0.0.1:9222/json")).json();
+  const page = pages.find((p) => p.type === "page");
+  if (!page) return [];
+  const socket = new WebSocket(page.webSocketDebuggerUrl);
+  try {
+    return await new Promise((resolve, reject) => {
+      const timer = globalThis.setTimeout(
+        () => reject(new Error("The page did not answer.")),
+        10_000
+      );
+      socket.onerror = () => reject(new Error("No connection to the page."));
+      socket.onopen = () =>
+        socket.send(
+          JSON.stringify({
+            id: 1,
+            method: "Runtime.evaluate",
+            params: { expression: `(${question})()`, returnByValue: true },
+          })
+        );
+      socket.onmessage = ({ data }) => {
+        globalThis.clearTimeout(timer);
+        const { result } = JSON.parse(data);
+        if (result?.exceptionDetails) {
+          reject(new Error(JSON.stringify(result.exceptionDetails)));
+        } else resolve(result.result.value);
+      };
+    });
+  } finally {
+    socket.close();
+  }
+}
+
 export class Phone {
-  constructor({ appId, reportDir }) {
+  constructor({ appId, reportDir, readsPage = false }) {
     this.appId = appId;
+    this.readsPage = readsPage;
     this.reportDir = reportDir;
     this.shots = 0;
     mkdirSync(reportDir, { recursive: true });
@@ -156,12 +224,43 @@ export class Phone {
     }
   }
 
+  /**
+   * The labelled elements on the screen. With WebView 91 the accessibility
+   * tree that adb gets ends after about 50 elements; `readsPage` then takes
+   * the page's own from the page, at the place where the tree has the page.
+   */
+  async look() {
+    const nodes = readScreen();
+    const view = nodes.find((n) => n.isPage);
+    if (!this.readsPage || !view) return nodes;
+    let page = [];
+    try {
+      page = await askPage(this.appId, readPage);
+    } catch (error) {
+      console.info(`Page not read: ${error.message}`);
+    }
+    return page.map((el) => {
+      const left = Math.round(view.left + el.left);
+      const top = Math.round(view.top + el.top);
+      const right = Math.round(view.left + el.right);
+      const bottom = Math.round(view.top + el.bottom);
+      return {
+        ...el,
+        left,
+        top,
+        right,
+        bottom,
+        visible: right > left && bottom > top,
+      };
+    });
+  }
+
   /** Waits for an element whose label matches, and returns it. */
   async see(pattern, { seconds = 60, gone = false } = {}) {
     const until = Date.now() + seconds * 1000;
     let labels = [];
     while (Date.now() < until) {
-      const nodes = readScreen();
+      const nodes = await this.look();
       labels = nodes.map(
         (n) => `${n.label} (${n.left},${n.top} to ${n.right},${n.bottom})`
       );

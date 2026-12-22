@@ -29,7 +29,7 @@
 | **TC-P14S05-AND-04** | Emulator | A game to checkmate shows its result.                                                                                                                                                                                      |
 | **TC-P14S05-AND-05** | Emulator | On Android 8, whose WebView is too old, the app says what to update.                                                                                                                                                       |
 
-AND-01 to -04 and all earlier emulator tests run on Android 16 with both packages, and on Android 12 with the release-shaped one. All `phone-*.spec.ts` run in the `phone` project.
+AND-01 to -04 and all earlier emulator tests run on Android 16 with both packages, and on Android 12 with the test app. There `adb` gets only the first 50 or so elements of WebView 91's accessibility tree, so the page itself is asked where its elements are; the taps are the same. All `phone-*.spec.ts` run in the `phone` project.
 
 **Text at 130% in a browser** is made by enlarging every element's font by 1.3, which is what Android's setting does in a WebView. AND-03 uses the real setting.
 
