@@ -225,7 +225,8 @@ async function wholeFlow() {
   await phone.fits("larger-text", IN_SIGHT, { least: 40, isWindow: isUpright });
   const largeText = await textHeight();
   console.info(`Text: ${normalText} px, then ${largeText} px`);
-  if (largeText < 1.2 * normalText) throw new Error("The text did not grow.");
+  // Not 1.3 times: the padding around the text, over half of it, stays.
+  if (largeText < 1.1 * normalText) throw new Error("The text did not grow.");
   shell("settings put system font_scale 1.0");
 
   // TC-P14S05-AND-04: a game to its end; the result is read out by name.
