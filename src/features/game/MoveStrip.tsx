@@ -46,16 +46,21 @@ export const MoveStrip: React.FC<MoveStripProps> = ({
   });
 
   useEffect(() => {
-    if (!listRef.current) return;
-    if (activeRef.current) {
-      scrollRowIntoContainer(
-        listRef.current,
-        activeRef.current,
-        reducedMotion ? "auto" : "smooth"
-      );
-    } else {
-      listRef.current.scrollTop = 0;
-    }
+    const list = listRef.current;
+    if (!list) return;
+    const showActive = (behavior: ScrollBehavior) => {
+      if (activeRef.current) {
+        scrollRowIntoContainer(list, activeRef.current, behavior);
+      } else {
+        list.scrollTop = 0;
+      }
+    };
+    showActive(reducedMotion ? "auto" : "smooth");
+    // Turning the phone, or a bar that comes or goes, changes the strip.
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => showActive("auto"));
+    observer.observe(list);
+    return () => observer.disconnect();
   }, [moveHistory.length, nav.currentPly, reducedMotion]);
 
   return (
@@ -81,29 +86,33 @@ export const MoveStrip: React.FC<MoveStripProps> = ({
           moveHistory.map((move, ply) => {
             const isActive =
               activeSideLine === undefined && ply === nav.currentPly;
+            const button = (
+              <button
+                key={ply}
+                ref={isActive ? activeRef : undefined}
+                type="button"
+                className={`move-strip__move${
+                  isActive ? " move-strip__move--active" : ""
+                }`}
+                data-testid={`strip-move-${ply}`}
+                aria-current={isActive ? "step" : undefined}
+                aria-label={`Move ${Math.floor(ply / 2) + 1}, ${
+                  ply % 2 === 0 ? "White" : "Black"
+                }, ${move.san}`}
+                onClick={() => nav.goToPly(ply)}
+              >
+                {move.san}
+              </button>
+            );
+            if (ply % 2 !== 0) return button;
+            // The number stays with White's move when the line breaks.
             return (
-              <React.Fragment key={ply}>
-                {ply % 2 === 0 && (
-                  <span className="move-strip__number" aria-hidden="true">
-                    {ply / 2 + 1}.
-                  </span>
-                )}
-                <button
-                  ref={isActive ? activeRef : undefined}
-                  type="button"
-                  className={`move-strip__move${
-                    isActive ? " move-strip__move--active" : ""
-                  }`}
-                  data-testid={`strip-move-${ply}`}
-                  aria-current={isActive ? "step" : undefined}
-                  aria-label={`Move ${Math.floor(ply / 2) + 1}, ${
-                    ply % 2 === 0 ? "White" : "Black"
-                  }, ${move.san}`}
-                  onClick={() => nav.goToPly(ply)}
-                >
-                  {move.san}
-                </button>
-              </React.Fragment>
+              <span key={ply} className="move-strip__numbered">
+                <span className="move-strip__number" aria-hidden="true">
+                  {ply / 2 + 1}.
+                </span>
+                {button}
+              </span>
             );
           })
         )}

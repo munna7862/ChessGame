@@ -97,7 +97,18 @@
 }
 
 .app-container--phone .status-group {
+  flex-shrink: 0;
   max-width: none;
+}
+
+.app-container--phone
+  .board-status-bar:not(.board-status-bar--alert):not(.board-status-bar--quiet)
+  .turn-badge {
+  display: none;
+}
+
+.app-container--phone .history-review-indicator {
+  font-family: inherit;
 }
 
 .app-container--phone .history-review-indicator__live-btn {
@@ -111,8 +122,32 @@
   padding: 0 0.5rem;
 }
 
-.app-container--phone .player-panel__type-badge > span,
-.app-container--phone .player-panel__turn-indicator {
+/* The name says who is the computer, the frame whose turn it is and which
+   clock runs. "Untimed" would only take room from the captured pieces. */
+.app-container--phone .player-panel__type-badge,
+.app-container--phone .player-panel__turn-indicator,
+.app-container--phone .clock-display--untimed,
+.app-container--phone .clock-display__active-badge {
+  display: none;
+}
+
+/* The clock on one line. */
+.app-container--phone .clock-display {
+  min-width: 0;
+  height: 34px;
+  padding: 0 0.5rem;
+}
+
+.app-container--phone .clock-display__inner {
+  flex-direction: row;
+  gap: 0.35rem;
+}
+
+.app-container--phone .clock-display__indicators {
+  min-height: 0;
+}
+
+.app-container--phone .clock-display__indicators:empty {
   display: none;
 }
 

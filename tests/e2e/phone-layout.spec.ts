@@ -86,6 +86,63 @@ async function expectOnFirstScreen(page: Page, ids: string[]): Promise<void> {
   expect(overlaps).toEqual([]);
 }
 
+function isLatestMoveShown(page: Page): Promise<boolean> {
+  return page.getByTestId("strip-move-59").evaluate((el) => {
+    const move = el.getBoundingClientRect();
+    const list = el.closest(".move-strip__moves")?.getBoundingClientRect();
+    return (
+      list !== undefined &&
+      move.top >= list.top - 1 &&
+      move.bottom <= list.bottom + 1
+    );
+  });
+}
+
+/** Parts of a player's panel that stick out of it or lie over each other. */
+function troubleInPanel(page: Page, color: "w" | "b"): Promise<string[]> {
+  return page.getByTestId(`player-panel-${color}`).evaluate((panel) => {
+    const p = panel.getBoundingClientRect();
+    const parts = Array.from(
+      panel.querySelectorAll<HTMLElement>(
+        [
+          ".player-panel__avatar",
+          ".player-panel__name",
+          ".player-panel__rating",
+          ".captured-pieces-tray__list",
+          ".captured-pieces-tray__advantage",
+          ".player-panel__check-indicator",
+          ".player-panel__thinking-indicator",
+          ".clock-display",
+        ].join(",")
+      )
+    )
+      .map((el) => ({
+        name: el.className.split(" ")[0] ?? el.tagName,
+        rect: el.getBoundingClientRect(),
+      }))
+      .filter(({ rect }) => rect.width > 0);
+    const outside = parts
+      .filter(
+        ({ rect }) =>
+          rect.left < p.left ||
+          rect.right > p.right ||
+          rect.top < p.top ||
+          rect.bottom > p.bottom
+      )
+      .map(({ name }) => `${name} is outside`);
+    const over = parts.flatMap((a, i) =>
+      parts
+        .slice(i + 1)
+        .filter(
+          (b) =>
+            a.rect.left < b.rect.right - 1 && b.rect.left < a.rect.right - 1
+        )
+        .map((b) => `${a.name} is over ${b.name}`)
+    );
+    return [...outside, ...over];
+  });
+}
+
 /** A two-player game of 60 plies, continued from storage. */
 async function openLongGame(
   page: Page,
@@ -137,19 +194,10 @@ test.describe("Phone play screen (P14-S02)", () => {
       await openLongGame(page);
       await expectOnFirstScreen(page, PLAY_SCREEN);
       // The latest move is in the strip's visible part.
-      await expect
-        .poll(() =>
-          page.getByTestId("strip-move-59").evaluate((el) => {
-            const move = el.getBoundingClientRect();
-            const list = el.parentElement?.getBoundingClientRect();
-            return (
-              list !== undefined &&
-              move.top >= list.top - 1 &&
-              move.bottom <= list.bottom + 1
-            );
-          })
-        )
-        .toBe(true);
+      await expect.poll(() => isLatestMoveShown(page)).toBe(true);
+      for (const color of ["w", "b"] as const) {
+        expect(await troubleInPanel(page, color)).toEqual([]);
+      }
 
       await page.getByTestId("strip-btn-prev").tap();
       await expect(page.getByTestId("history-review-banner")).toContainText(
@@ -236,6 +284,24 @@ test.describe("Phone play screen (P14-S02)", () => {
     await expect(page.getByTestId("strip-move-1")).toHaveCount(0);
   });
 
+  test("TC-P14S02-E2E-09: a running clock fits its panel at 360×568", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 568 });
+    await page.goto("/");
+    await page.getByTestId("btn-reset-game").tap();
+    await page.getByTestId("preset-10---0--rapid-").tap();
+    await page.getByTestId("btn-submit-new-game").tap();
+    await page.getByTestId("board-square-e2").tap();
+    await page.getByTestId("board-square-e4").tap();
+    await expect(page.getByTestId("clock-display-b")).toBeVisible();
+    await expect(page.getByTestId("clock-display-w")).toBeVisible();
+    for (const color of ["w", "b"] as const) {
+      expect(await troubleInPanel(page, color)).toEqual([]);
+    }
+    await expectOnFirstScreen(page, PLAY_SCREEN);
+  });
+
   test("TC-P14S02-E2E-06: the full move list is below, and choosing a move shows the board", async ({
     page,
   }) => {
@@ -255,7 +321,7 @@ test.describe("Phone play screen (P14-S02)", () => {
     await openLongGame(page);
     await page.setViewportSize({ width: 915, height: 412 });
     await expectOnFirstScreen(page, PLAY_SCREEN);
-    await expect(page.getByTestId("strip-move-59")).toBeVisible();
+    await expect.poll(() => isLatestMoveShown(page)).toBe(true);
     await page.setViewportSize({ width: 1200, height: 800 });
     await expect(page.getByTestId("app-header")).toBeVisible();
     await expect(page.getByTestId("move-strip")).toHaveCount(0);

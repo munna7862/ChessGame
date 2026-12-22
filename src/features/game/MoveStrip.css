@@ -48,6 +48,11 @@
   color: var(--text-secondary, #94a3b8);
 }
 
+.move-strip__numbered {
+  display: inline-flex;
+  align-items: center;
+}
+
 .move-strip__number {
   padding-left: 0.4rem;
   color: var(--text-secondary, #94a3b8);
