@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import {
-  openSavedEngineGame,
+  savedEngineGameState,
+  seedSavedGame,
   pageMetrics,
   importPgn,
   P1_PGN,
@@ -33,7 +34,16 @@ const DIALOGS = [
 ] as const;
 
 function report(name: string, value: unknown): void {
-  console.log(`PROBE ${name} ${JSON.stringify(value)}`);
+  console.info(`PROBE ${name} ${JSON.stringify(value)}`);
+}
+
+/** The one-line fix the first run points to: let the header wrap. */
+async function openWithHeaderFix(page: Page): Promise<void> {
+  await page.goto("/");
+  await page.addStyleTag({
+    content: ".app-header,.app-header__actions{flex-wrap:wrap;row-gap:.4rem}",
+  });
+  await expect(page.getByTestId("chess-board")).toBeVisible();
 }
 
 async function shot(page: Page, name: string): Promise<void> {
@@ -44,7 +54,7 @@ async function shot(page: Page, name: string): Promise<void> {
   });
   const text = image.toString("base64");
   for (let i = 0; i * 4000 < text.length; i += 1) {
-    console.log(`SHOT ${name} ${i} ${text.slice(i * 4000, (i + 1) * 4000)}`);
+    console.info(`SHOT ${name} ${i} ${text.slice(i * 4000, (i + 1) * 4000)}`);
   }
 }
 
@@ -58,7 +68,7 @@ function tapTargets(page: Page, root: string) {
     const nodes = within.querySelectorAll<HTMLElement>(
       "button, a[href], select, input, [role=tab], [role=switch]"
     );
-    for (const el of nodes) {
+    for (const el of Array.from(nodes)) {
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
       count += 1;
@@ -101,8 +111,7 @@ for (const size of SIZES) {
 
     test("page and dialogs", async ({ page }) => {
       test.setTimeout(150_000);
-      await page.goto("/");
-      await expect(page.getByTestId("chess-board")).toBeVisible();
+      await openWithHeaderFix(page);
       report(`${size.name} start page`, await pageMetrics(page));
       report(
         `${size.name} start boxes`,
@@ -122,7 +131,9 @@ for (const size of SIZES) {
 
       for (const [button, modal] of DIALOGS) {
         try {
-          await page.getByTestId(button).click({ timeout: 4000 });
+          await page
+            .getByTestId(button)
+            .evaluate((el) => (el as HTMLElement).click());
           const dialog = page.getByTestId(modal);
           await dialog.waitFor({ timeout: 4000 });
           const fit = await dialog.evaluate((el) => {
@@ -141,7 +152,7 @@ for (const size of SIZES) {
           });
           const taps = await tapTargets(page, `[data-testid="${modal}"]`);
           report(`${size.name} dialog ${modal}`, { fit, taps });
-          if (size.name === "360x640" || modal === "new-game-modal") {
+          if (size.name === "360x640" || size.name === "360x800") {
             await shot(page, `${size.name}-${modal}`);
           }
         } catch (error) {
@@ -150,13 +161,15 @@ for (const size of SIZES) {
             String(error).slice(0, 200)
           );
         }
-        await page.goto("/");
-        await expect(page.getByTestId("chess-board")).toBeVisible();
+        await openWithHeaderFix(page);
       }
     });
 
     test("long game", async ({ page }) => {
-      await openSavedEngineGame(page);
+      await seedSavedGame(page, savedEngineGameState());
+      await openWithHeaderFix(page);
+      await page.getByTestId("btn-continue-game").click();
+      await page.getByTestId("engine-playback-bar").waitFor();
       report(`${size.name} long game page`, await pageMetrics(page));
       report(
         `${size.name} long game boxes`,
