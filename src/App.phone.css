@@ -294,10 +294,6 @@
   overflow-y: auto;
 }
 
-.app-container--phone .engine-error-banner .btn-engine-action {
-  min-height: 44px;
-}
-
 /* The moves take the room that is left, and never less than one line. */
 .app-container--phone .move-strip {
   flex: 1 1 50px;

@@ -25,7 +25,7 @@ import { Piece as PieceComponent } from "./Piece";
 import { PromotionDialog } from "./PromotionDialog";
 import { BoardAnnotationOverlay } from "./BoardAnnotationOverlay";
 import { useBoardAnnotations } from "./useBoardAnnotations";
-import { useTouchMarks } from "./useTouchMarks";
+import { LONG_PRESS_SLOP_PX, useTouchMarks } from "./useTouchMarks";
 import { withMark } from "./annotations";
 import type {
   BoardProps,
@@ -38,7 +38,7 @@ import "./Board.css";
 const DRAG_THRESHOLD_PX = 4;
 
 /** A finger, or a pen without its side button, which acts as the right one. */
-const isTouch = (e: React.PointerEvent) =>
+const isTouch = (e: React.PointerEvent | PointerEvent) =>
   e.pointerType === "touch" || (e.pointerType === "pen" && e.button !== 2);
 
 interface DragCandidate {
@@ -268,6 +268,8 @@ export const Board: React.FC<BoardProps> = ({
   const handleGridPointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       if (isTouch(e)) {
+        // The promotion choice stands inside the board, over its squares.
+        if (pendingPromotion) return;
         // Marks are cleared when a tap ends, not when a finger lands: it may
         // be about to draw the next one.
         touchMarks.onPointerDown(e);
@@ -289,6 +291,7 @@ export const Board: React.FC<BoardProps> = ({
       cancelGesture,
       clearAnnotations,
       hasBoardAnnotations,
+      pendingPromotion,
       resolveAnnotationSquare,
       touchMarks,
     ]
@@ -298,6 +301,10 @@ export const Board: React.FC<BoardProps> = ({
     (e: React.PointerEvent<HTMLDivElement>) => {
       if (isTouch(e)) {
         touchMarks.onPointerUp(e);
+        // The click of this touch, if any, comes at once. A later one is new.
+        setTimeout(() => {
+          suppressNextClickRef.current = false;
+        }, 100);
         return;
       }
       if (e.button !== 2) return;
@@ -346,7 +353,9 @@ export const Board: React.FC<BoardProps> = ({
           e.clientX - cand.startX,
           e.clientY - cand.startY
         );
-        if (!(dist > DRAG_THRESHOLD_PX)) {
+        // A finger trembles more than a mouse, also while it rests to draw.
+        const threshold = isTouch(e) ? LONG_PRESS_SLOP_PX : DRAG_THRESHOLD_PX;
+        if (!(dist > threshold)) {
           return;
         }
 

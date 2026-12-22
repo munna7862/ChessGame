@@ -32,6 +32,24 @@ const DIALOGS: readonly {
       await page.getByTestId("mode-human-vs-engine").tap();
     },
   },
+  {
+    name: "Annotate a move",
+    testId: "move-comment-modal",
+    open: async (page) => {
+      await page.getByTestId("board-square-e7").tap();
+      await page.getByTestId("board-square-e5").tap();
+      await page.getByTestId("strip-btn-prev").tap();
+      await page.getByTestId("btn-edit-comment").tap();
+    },
+  },
+  {
+    name: "Result",
+    testId: "game-result-modal",
+    open: async (page) => {
+      await openFromMenu(page, "btn-resign-game");
+      await page.getByTestId("btn-confirm-resign").tap();
+    },
+  },
   ...(
     [
       ["Settings", "settings-modal", "btn-open-settings"],
@@ -142,6 +160,20 @@ test.describe("Dialogs on a phone (P14-S03)", () => {
         const last = dialog.locator("button").last();
         await last.scrollIntoViewIfNeeded();
         await expect(last).toBeInViewport({ ratio: 0.9 });
+        // By the player too: whatever is taller than its box can be swiped.
+        const stuck = await dialog.evaluate((root) =>
+          [root, ...Array.from(root.querySelectorAll<HTMLElement>("*"))]
+            .filter((el) => {
+              const { overflowY } = getComputedStyle(el);
+              return (
+                ["hidden", "clip"].includes(overflowY) &&
+                el.clientHeight > 40 &&
+                el.scrollHeight > el.clientHeight + 1
+              );
+            })
+            .map((el) => el.className)
+        );
+        expect(stuck).toEqual([]);
       }
     });
   }
@@ -175,22 +207,52 @@ test.describe("Dialogs on a phone (P14-S03)", () => {
     expect(await smallControls(page, "phone-menu")).toEqual([]);
   });
 
-  test("TC-P14S03-E2E-04: promotion by touch, with the piece in reach", async ({
+  test("TC-P14S03-E2E-09: the marks on the advantage graph stay dots on their points", async ({
     page,
   }) => {
     await page.goto("/");
-    await openFromMenu(page, "btn-fen-workflow");
+    await openFromMenu(page, "btn-import-pgn");
     await page
-      .getByTestId("fen-input-textarea")
-      .fill("8/P6k/8/8/8/8/8/K7 w - - 0 1");
-    await page.getByTestId("btn-load-fen").tap();
-    await page.getByTestId("board-square-a7").tap();
-    await page.getByTestId("board-square-a8").tap();
-    const choice = page.getByTestId("promotion-choice-n");
-    await expect(choice).toBeInViewport({ ratio: 1 });
-    await choice.tap();
-    await expect(page.getByTestId("strip-move-0")).toHaveText("a8=N");
+      .getByTestId("pgn-import-textarea")
+      .fill('[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1');
+    await page.getByTestId("btn-confirm-import-pgn").tap();
+    await page.getByTestId("btn-close-result").tap();
+    await page.getByTestId("btn-analyze-game").tap();
+    await expect(page.getByTestId("game-analysis-panel")).toHaveAttribute(
+      "data-status",
+      "done",
+      { timeout: 20_000 }
+    );
+    const dot = await page.getByTestId("advantage-marker-2").boundingBox();
+    expect(dot).not.toBeNull();
+    expect(dot?.width).toBeLessThanOrEqual(12);
+    expect(dot?.height).toBeLessThanOrEqual(12);
   });
+
+  for (const [file, fen] of [
+    ["a", "8/P6k/8/8/8/8/8/K7 w - - 0 1"],
+    ["d", "8/3P3k/8/8/8/8/8/K7 w - - 0 1"],
+    ["e", "8/4P2k/8/8/8/8/8/K7 w - - 0 1"],
+  ] as const) {
+    test(`TC-P14S03-E2E-04: promotion by touch on the ${file} file, with every piece in reach`, async ({
+      page,
+    }) => {
+      await page.goto("/");
+      await openFromMenu(page, "btn-fen-workflow");
+      await page.getByTestId("fen-input-textarea").fill(fen);
+      await page.getByTestId("btn-load-fen").tap();
+      await page.getByTestId(`board-square-${file}7`).tap();
+      await page.getByTestId(`board-square-${file}8`).tap();
+      // Fully visible: the board cuts off whatever sticks out of it.
+      for (const piece of ["q", "r", "b", "n"]) {
+        await expect(
+          page.getByTestId(`promotion-choice-${piece}`)
+        ).toBeInViewport({ ratio: 1 });
+      }
+      await page.getByTestId("promotion-choice-n").tap();
+      await expect(page.getByTestId("strip-move-0")).toHaveText(`${file}8=N`);
+    });
+  }
 });
 
 test("TC-P14S03-E2E-08: the coordinate trainer shows the whole board", async ({
@@ -203,6 +265,10 @@ test("TC-P14S03-E2E-08: the coordinate trainer shows the whole board", async ({
     const grid = page.locator(".coordinate-trainer__grid");
     const board = await grid.boundingBox();
     const corner = await page.getByTestId("trainer-square-h1").boundingBox();
+    await expect(page.getByTestId("trainer-square-a1")).toBeInViewport({
+      ratio: 1,
+    });
+    await expect(page.getByTestId("trainer-target")).toBeInViewport();
     expect(board).not.toBeNull();
     expect(corner).not.toBeNull();
     if (!board || !corner) continue;
@@ -213,7 +279,7 @@ test("TC-P14S03-E2E-08: the coordinate trainer shows the whole board", async ({
       board.y + board.height + 1
     );
     expect(Math.abs(corner.width - corner.height)).toBeLessThanOrEqual(1);
-    if (size === PHONE) expect(corner.width).toBeGreaterThanOrEqual(40);
+    expect(corner.width).toBeGreaterThanOrEqual(size === PHONE ? 40 : 33);
   }
 });
 

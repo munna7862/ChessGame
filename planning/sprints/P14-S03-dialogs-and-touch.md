@@ -14,12 +14,12 @@ Make every dialog usable and every control finger-sized on a phone, and give tou
 
 ## Scope
 
-1. **Size:** every button, field and switch is at least 48 px wide and high on a phone. A checkbox counts with its label. Exceptions: the squares of the main board and the coordinate trainer (at least 40 px at 360 px wide, less when bars are shown beside the board) and the width of a move in running text.
+1. **Size:** every button, field and switch is at least 48 px wide and high on a phone. A checkbox counts with its label. Exceptions: the squares of the main board and the coordinate trainer (at least 40 px at 360 px wide, less when bars are shown beside the board or the phone is on its side) the width of a move in running text, and the dots on the advantage graph, whose moves are also in the list below it.
 2. **Large dialogs** fill the screen, with the title and the buttons fixed and the middle scrolling. Questions and results stay cards.
 3. **The library** lists each game as a card.
 4. **Text in fields** is 16 px, so Android does not zoom in when a field is chosen.
 5. **Long press** (400 ms) marks a square, and again removes the mark. Moving on to another square draws an arrow. The piece stays where it is. A completed tap clears the marks and still selects.
-6. **A tap on the hint** explains it, and nothing on a phone names a key.
+6. **A tap on the hint** explains it, and no visible text on a phone names a key. The names that a screen reader hears follow in Sprint 5.
 
 ## Out of Scope
 

@@ -38,10 +38,23 @@
 /* A checkbox is tapped by its label. */
 .app-container--phone
   [role="dialog"]
-  :is(.coordinate-trainer__check, .pgn-checkbox-label) {
+  :is(
+    .coordinate-trainer__check,
+    .pgn-checkbox-label,
+    .move-mark-options label
+  ) {
   display: flex;
   align-items: center;
+  min-width: 48px;
   min-height: 48px;
+}
+
+.app-container--phone .move-mark-options label {
+  gap: 6px;
+}
+
+.app-container--phone [role="dialog"] .move-mark-options {
+  gap: 0 12px;
 }
 
 /* The bars on the play screen, the move list and the analysis below it. */
@@ -60,6 +73,13 @@
   button {
   min-width: 48px;
   min-height: 48px;
+}
+
+/* The dots on the advantage graph mark a point; the graph itself is the
+   target, and the moves below it are full-sized. */
+.app-container--phone .game-analysis .advantage-graph__marker {
+  min-width: 0;
+  min-height: 0;
 }
 
 .app-container--phone .move-history-panel__book-summary {
@@ -256,7 +276,23 @@
 
 .app-container--phone [role="dialog"] .coordinate-trainer__board {
   align-self: center;
-  width: min(100%, 60vh);
+  width: 100%;
+}
+
+/* On its side: the board on the right, at the height that the title leaves. */
+@media (orientation: landscape) {
+  .app-container--phone [role="dialog"] .coordinate-trainer__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    column-gap: 12px;
+  }
+
+  .app-container--phone [role="dialog"] .coordinate-trainer__board {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    width: calc(var(--phone-height) - 76px);
+  }
 }
 
 /* The library's table has ten columns: on a phone each game is a card. */
@@ -337,6 +373,14 @@
 /* Promotion: the pieces, without the letters of their keys. */
 .app-container--phone .promotion-dialog-card {
   padding: 8px;
+  /* In the middle: beside the pawn's file, a narrow board would cut it off.
+     The desktop's place is an inline style. */
+  left: 0 !important;
+  right: 0 !important;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
 }
 
 .app-container--phone .promotion-piece-hotkey {
@@ -355,4 +399,11 @@
 .app-container--phone [role="dialog"] .pgn-export-summary {
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+@media (forced-colors: active) {
+  .app-container--phone [role="dialog"] .toggle-switch::before,
+  .app-container--phone [role="dialog"] .toggle-handle {
+    border: 1px solid ButtonText;
+  }
 }
