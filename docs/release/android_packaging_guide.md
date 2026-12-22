@@ -43,9 +43,9 @@ About 30 minutes. The phone needs Android 8 or newer.
 5. **Turn on the evaluation bar:** More, then Settings, then Gameplay, then the evaluation bar switch.
 6. **Play for about 15 minutes** against Level 3 with the sound on, to the end of the game if you can. Every reply should come, and moves, captures and checks should make a sound. Note whether the board stutters, or the app closes by itself.
 7. **Play ten moves** against Elo 1600, with the bar still on.
-8. **Close it.** Make a move, wait ten seconds, close the app from the recent apps list, and open it again. It should offer the game with that move.
+8. **Close it.** Make a move, close the app at once from the recent apps list, and open it again. It should offer the game with that move.
 9. **Turn the phone** on its side during a game and back. The board and the buttons should all be on the screen both ways.
-10. **Look at Back and export.** Press Back inside Settings: it leaves the app instead of closing Settings. Export PGN saves nothing. Both are expected; Sprint 4 adds them.
+10. **Behave like a phone's owner (CHK-P14-04).** Press Back inside Settings: only Settings closes. Press it at the board: the app goes away and is still there when you open it. In a game with a clock, switch to another app for a minute: the clock should not have moved, and it starts when you tap the board. More, then Export PGN, then Share, and send the game to yourself.
 
 11. **Touch (CHK-P14-03).** Rest a finger on a square until a green mark appears, then lift it. Do it again and move to another square before lifting: that draws an arrow. A tap clears both. Promote a pawn if a game gets that far, and open New Game, Settings and Library.
 

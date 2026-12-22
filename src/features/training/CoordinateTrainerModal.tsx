@@ -131,7 +131,9 @@ const CoordinateTrainer: React.FC<{
                 ? `Find ${trainer.target}`
                 : trainer.phase === "finished"
                   ? "Time!"
-                  : "Click Start, then click each square named here"}
+                  : trainer.phase === "paused"
+                    ? "Paused while you were away"
+                    : "Click Start, then click each square named here"}
             </p>
             <div className="coordinate-trainer__stats">
               <span data-testid="trainer-clock" aria-label="Time left">
@@ -215,6 +217,15 @@ const CoordinateTrainer: React.FC<{
                 onClick={trainer.stop}
               >
                 Stop
+              </button>
+            ) : trainer.phase === "paused" ? (
+              <button
+                type="button"
+                className="btn-control btn-control--accent"
+                data-testid="btn-trainer-resume"
+                onClick={trainer.resume}
+              >
+                Continue
               </button>
             ) : (
               <button

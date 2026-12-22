@@ -1,0 +1,32 @@
+.clock-wait-notice {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: none;
+  background: rgba(15, 23, 42, 0.88);
+  color: #f8fafc;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* On a phone's layout only the board, so New Game and More stay in reach. */
+.app-container--phone .clock-wait-notice {
+  position: absolute;
+  z-index: 25;
+  border-radius: 8px;
+}
+
+.clock-wait-notice__title {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.clock-wait-notice:focus-visible {
+  outline: 3px solid var(--accent-primary, #38bdf8);
+  outline-offset: -3px;
+}

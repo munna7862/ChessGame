@@ -31,6 +31,7 @@ Both shells use Android's System WebView, so a WebAssembly or speed problem woul
 
 ## 4. Consequences & Trade-offs
 
-- **Positive:** the same code, tests and version for both platforms; official plugins for the back button, pausing, files and sharing; changing the shell later touches `src/platform/` and `android/` only.
+- **Positive:** the same code, tests and version for both platforms; official plugins for the back button, pausing, the clipboard and sharing; changing the shell later touches `src/platform/` and `android/` only.
 - **Negative:** two shells to keep up to date; Capacitor's command-line tool needs Node.js 24 while `ci.yml` stays on 22; the phone's WebView version is outside our control.
-- **Open until measured:** the engine's speed on a real phone (CHK-P14-01). The plan says which results change this decision.
+- **Own native code:** one small plugin for saves and the screen (Sprint 4), because the official one needs two calls for a safe save.
+- **Measured on 2026-12-22** on the owner's phone (Android 13, WebView 159): 106,786 positions a second in the first position, which is a go under the plan's rule. The decision stands.

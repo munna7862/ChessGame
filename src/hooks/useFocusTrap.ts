@@ -11,6 +11,9 @@ export interface UseFocusTrapOptions {
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** The open dialogs, the one in front last. */
+const openTraps: symbol[] = [];
+
 /**
  * Custom hook to manage accessible focus trapping, keyboard cycling,
  * Escape dismissal, and focus restoration for modal dialogs.
@@ -23,6 +26,17 @@ export function useFocusTrap({
   restoreFocusOnClose = true,
 }: UseFocusTrapOptions): void {
   const previousActiveElementRef = useRef<HTMLElement | null>(null);
+
+  // The dialog opened last is in front, whichever re-renders after it.
+  const trapRef = useRef<symbol>(Symbol("focus trap"));
+  useEffect(() => {
+    if (!isOpen) return;
+    const trap = trapRef.current;
+    openTraps.push(trap);
+    return () => {
+      openTraps.splice(openTraps.indexOf(trap), 1);
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -54,6 +68,8 @@ export function useFocusTrap({
     queueMicrotask(setInitialFocus);
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      // All traps listen on the window; only the front dialog's answers.
+      if (openTraps.at(-1) !== trapRef.current) return;
       if (e.key === "Escape" && onEscape) {
         e.preventDefault();
         e.stopPropagation();
