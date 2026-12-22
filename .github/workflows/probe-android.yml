@@ -92,11 +92,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Its WebView is version 91, the oldest that can run the engine.
           - kind: test
-            android: "12"
-            api-level: 31
-            options: --read-page
+            android: "13"
+            api-level: 33
+          - kind: test
+            android: "14"
+            api-level: 34
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
