@@ -291,13 +291,21 @@ describe("Phone layout (P14-S02)", () => {
   });
 
   it("TC-P14S02-06: phone styles cannot reach the Windows app", () => {
-    const css = fs
-      .readFileSync(path.resolve(__dirname, "../App.phone.css"), "utf-8")
+    const css = ["App.phone.css", "App.phone-dialogs.css"]
+      .map((f) => fs.readFileSync(path.resolve(__dirname, "..", f), "utf-8"))
+      .join("\n")
       .replace(/\/\*[\s\S]*?\*\//g, "");
+    // Selectors, with what is inside :is(...) and :not(...) taken out, so a
+    // comma there does not split them.
+    const flat = (text: string): string => {
+      const next = text.replace(/\([^()]*\)/g, "");
+      return next === text ? text : flat(next);
+    };
     const selectors = [...css.matchAll(/([^{};]+)\{/g)]
-      .flatMap((m) => (m[1] ?? "").split(","))
-      .map((s) => s.trim())
-      .filter((s) => s !== "" && !s.startsWith("@") && !s.startsWith("("));
+      .map((m) => (m[1] ?? "").trim())
+      .filter((s) => !s.startsWith("@"))
+      .flatMap((s) => flat(s).split(","))
+      .map((s) => s.trim());
     expect(selectors.length).toBeGreaterThan(30);
     for (const selector of selectors) {
       expect(selector).toMatch(/^\.app-container--phone\b/);

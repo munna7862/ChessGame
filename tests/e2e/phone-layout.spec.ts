@@ -250,7 +250,7 @@ test.describe("Phone play screen (P14-S02)", () => {
         "Reviewing ply 59 of 60"
       );
       await expectOnFirstScreen(page, [...PLAY_SCREEN, "board-status-bar"]);
-      expect(await squareWidth(page)).toBeGreaterThanOrEqual(37);
+      expect(await squareWidth(page)).toBeGreaterThanOrEqual(34);
       await page.getByTestId("strip-btn-next").tap();
       await expect(page.getByTestId("history-review-banner")).toHaveCount(0);
     });

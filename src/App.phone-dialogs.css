@@ -1,0 +1,409 @@
+/*
+ * Dialogs on a phone (P14-S03): the large ones fill the screen, with the title
+ * and the buttons fixed and the middle scrolling, and every control is at
+ * least 48 px each way, Android's guidance. As in App.phone.css, every rule
+ * hangs on .app-container--phone, which the Windows app never has.
+ */
+
+/* Every control in every dialog. :where() adds no weight, so a rule below for
+   one control wins. */
+.app-container--phone
+  [role="dialog"]
+  :where(
+    button,
+    select,
+    textarea,
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"])
+  ) {
+  min-width: 48px;
+  min-height: 48px;
+  box-sizing: border-box;
+}
+
+/* Smaller text makes Android zoom in when a field gets the focus. */
+.app-container--phone
+  [role="dialog"]
+  :is(select, textarea, input:not([type="range"])) {
+  font-size: 1rem;
+}
+
+.app-container--phone
+  [role="dialog"]
+  input:is([type="checkbox"], [type="radio"]) {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+/* A checkbox is tapped by its label. */
+.app-container--phone
+  [role="dialog"]
+  :is(
+    .coordinate-trainer__check,
+    .pgn-checkbox-label,
+    .move-mark-options label
+  ) {
+  display: flex;
+  align-items: center;
+  min-width: 48px;
+  min-height: 48px;
+}
+
+.app-container--phone .move-mark-options label {
+  gap: 6px;
+}
+
+.app-container--phone [role="dialog"] .move-mark-options {
+  gap: 0 12px;
+}
+
+/* The bars on the play screen, the move list and the analysis below it. */
+.app-container--phone
+  :is(
+    .puzzle-bar,
+    .drill-goal-bar,
+    .blindfold-bar,
+    .engine-playback-bar,
+    .engine-error-banner,
+    .library-banner,
+    .history-review-indicator,
+    .move-history-panel,
+    .game-analysis
+  )
+  button {
+  min-width: 48px;
+  min-height: 48px;
+}
+
+/* The dots on the advantage graph mark a point; the graph itself is the
+   target, and the moves below it are full-sized. */
+.app-container--phone .game-analysis .advantage-graph__marker {
+  min-width: 0;
+  min-height: 0;
+}
+
+.app-container--phone .move-history-panel__book-summary {
+  line-height: 48px;
+}
+
+.app-container--phone .blindfold-bar {
+  margin-bottom: 0;
+  padding: 4px 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* The large dialogs fill the screen. */
+.app-container--phone
+  :is(.modal-overlay, .pgn-modal-overlay, .fen-modal-overlay) {
+  padding: 0;
+  align-items: stretch;
+}
+
+.app-container--phone
+  [role="dialog"]:is(
+    .modal-dialog:not(.confirm-dialog),
+    .pgn-modal,
+    .fen-modal
+  ) {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  border: none;
+  border-radius: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.app-container--phone
+  [role="dialog"]
+  :is(
+    .modal-header,
+    .modal-footer,
+    .about-modal__footer,
+    .pgn-modal-header,
+    .pgn-modal-footer,
+    .fen-modal-header,
+    .fen-modal-footer
+  ) {
+  flex-shrink: 0;
+  align-items: center;
+  padding: 4px 8px 4px 16px;
+}
+
+.app-container--phone
+  [role="dialog"]
+  :is(
+    .modal-footer,
+    .about-modal__footer,
+    .pgn-modal-footer,
+    .fen-modal-footer
+  ) {
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px;
+}
+
+.app-container--phone
+  [role="dialog"]
+  :is(.pgn-modal-subtitle, .fen-modal-subtitle) {
+  display: none;
+}
+
+.app-container--phone
+  [role="dialog"]
+  :is(
+    .modal-body,
+    .shortcuts-body,
+    .about-modal__body,
+    .settings-body,
+    .library-modal__body,
+    .puzzles-modal__body,
+    .endgame-trainer__body,
+    .coordinate-trainer__body,
+    .pgn-modal-body,
+    .fen-modal-body
+  ) {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Buttons share the row instead of taking one each. */
+.app-container--phone
+  [role="dialog"]
+  :is(.pgn-modal-footer--export, .fen-modal-footer)
+  button {
+  flex: 1 1 40%;
+  justify-content: center;
+}
+
+/* Questions and results stay cards, and scroll when the phone is on its
+   side. */
+.app-container--phone
+  [role="dialog"]:is(
+    .confirm-dialog,
+    .game-result-dialog,
+    .game-recovery-dialog
+  ) {
+  align-self: center;
+  width: 100%;
+  margin: 8px;
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.app-container--phone :is(.game-result-backdrop, .game-recovery-backdrop) {
+  padding: 0;
+}
+
+.app-container--phone
+  [role="dialog"]:is(.game-result-dialog, .game-recovery-dialog) {
+  display: block;
+  padding: 16px;
+}
+
+/* Settings: a switch whose whole height can be tapped. The track is drawn
+   inside it. */
+.app-container--phone [role="dialog"] .toggle-switch {
+  width: 52px;
+  height: 48px;
+  border: none;
+  background: none;
+}
+
+.app-container--phone [role="dialog"] .toggle-switch::before {
+  content: "";
+  position: absolute;
+  inset: 11px 0;
+  border-radius: 13px;
+  background: var(--surface-accent, #475569);
+}
+
+.app-container--phone [role="dialog"] .toggle-switch--on::before {
+  background: var(--accent-primary, #38bdf8);
+}
+
+.app-container--phone [role="dialog"] .toggle-handle {
+  top: 15px;
+  left: 4px;
+  width: 18px;
+  height: 18px;
+}
+
+.app-container--phone [role="dialog"] .toggle-switch--on .toggle-handle {
+  transform: translateX(26px);
+}
+
+.app-container--phone [role="dialog"] .range-slider {
+  height: 48px;
+  background: transparent;
+}
+
+/* The tabs keep their names whole and can be swiped. */
+.app-container--phone [role="dialog"] .settings-tabs-nav {
+  padding: 0 8px;
+}
+
+.app-container--phone [role="dialog"] .settings-tab-btn {
+  flex-shrink: 0;
+}
+
+.app-container--phone [role="dialog"] .settings-toggle-item {
+  flex-wrap: wrap;
+  padding: 8px 12px;
+}
+
+.app-container--phone [role="dialog"] .settings-toggle-text {
+  flex: 1 1 180px;
+}
+
+/* The coordinate trainer's squares: eight across a phone cannot be 48 px. */
+.app-container--phone [role="dialog"] .coordinate-trainer__square {
+  min-width: 0;
+  min-height: 0;
+}
+
+.app-container--phone [role="dialog"] .coordinate-trainer__body {
+  padding: 8px 4px;
+}
+
+.app-container--phone [role="dialog"] .coordinate-trainer__board {
+  align-self: center;
+  width: 100%;
+}
+
+/* On its side: the board on the right, at the height that the title leaves. */
+@media (orientation: landscape) {
+  .app-container--phone [role="dialog"] .coordinate-trainer__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    column-gap: 12px;
+  }
+
+  .app-container--phone [role="dialog"] .coordinate-trainer__board {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    width: calc(var(--phone-height) - 76px);
+  }
+}
+
+/* The library's table has ten columns: on a phone each game is a card. */
+.app-container--phone [role="dialog"] .library-modal__table-wrap {
+  flex: none;
+  overflow: visible;
+  border: none;
+}
+
+.app-container--phone [role="dialog"] .library-modal__table thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.app-container--phone [role="dialog"] .library-modal__table,
+.app-container--phone [role="dialog"] .library-modal__table tbody {
+  display: block;
+}
+
+.app-container--phone [role="dialog"] .library-modal__table tr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  margin-bottom: 8px;
+  padding: 4px 8px 8px;
+  border: 1px solid var(--border-default, rgba(148, 163, 184, 0.2));
+  border-radius: 8px;
+}
+
+.app-container--phone [role="dialog"] .library-modal__table td {
+  max-width: 100%;
+  padding: 0;
+  border: none;
+}
+
+.app-container--phone
+  [role="dialog"]
+  .library-modal__table
+  td.library-modal__actions {
+  position: static;
+  flex-basis: 100%;
+  background: none;
+  box-shadow: none;
+}
+
+/* What the column headings said. */
+.app-container--phone
+  [role="dialog"]
+  .library-modal__table
+  td:nth-child(3)::after {
+  content: " vs";
+}
+
+.app-container--phone
+  [role="dialog"]
+  .library-modal__table
+  td:nth-child(7)::after {
+  content: " moves";
+}
+
+.app-container--phone [role="dialog"] .library-modal__actions-row {
+  gap: 8px;
+}
+
+.app-container--phone [role="dialog"] .library-modal__actions-row .btn-control {
+  flex: 1;
+  justify-content: center;
+}
+
+.app-container--phone [role="dialog"] .library-modal__filters {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Promotion: the pieces, without the letters of their keys. */
+.app-container--phone .promotion-dialog-card {
+  padding: 8px;
+  /* In the middle: beside the pawn's file, a narrow board would cut it off.
+     The desktop's place is an inline style. */
+  left: 0 !important;
+  right: 0 !important;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.app-container--phone .promotion-piece-hotkey {
+  display: none;
+}
+
+.app-container--phone .promotion-choices-grid {
+  gap: 4px;
+}
+
+/* A phone has no keys to name. */
+.app-container--phone [role="dialog"] .hotkey-badge {
+  display: none;
+}
+
+.app-container--phone [role="dialog"] .pgn-export-summary {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (forced-colors: active) {
+  .app-container--phone [role="dialog"] .toggle-switch::before,
+  .app-container--phone [role="dialog"] .toggle-handle {
+    border: 1px solid ButtonText;
+  }
+}

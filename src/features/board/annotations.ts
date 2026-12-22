@@ -93,6 +93,41 @@ export function toggleArrow(
   return { ...annotations, arrows };
 }
 
+/** Adds or removes one mark: a square's highlight, or an arrow to another. */
+export function toggleMark(
+  annotations: BoardAnnotations,
+  from: Square,
+  to: Square,
+  color: AnnotationColor
+): BoardAnnotations {
+  return from === to
+    ? toggleHighlight(annotations, to, color)
+    : toggleArrow(annotations, from, to, color);
+}
+
+/** The drawing with a mark that is still being made, always shown. */
+export function withMark(
+  annotations: BoardAnnotations,
+  mark: { readonly from: Square; readonly to: Square }
+): BoardAnnotations {
+  const { from, to } = mark;
+  return from === to
+    ? {
+        ...annotations,
+        highlights: [
+          ...annotations.highlights.filter((h) => h.square !== to),
+          { square: to, color: "green" },
+        ],
+      }
+    : {
+        ...annotations,
+        arrows: [
+          ...annotations.arrows.filter((a) => a.from !== from || a.to !== to),
+          { from, to, color: "green" },
+        ],
+      };
+}
+
 /**
  * Centre of a square in board units (0..8 on both axes, origin top-left of the
  * rendered board), respecting orientation so annotations rotate with a flip.

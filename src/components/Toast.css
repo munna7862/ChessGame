@@ -18,6 +18,11 @@
   max-width: calc(100vw - 16px);
 }
 
+.toast-container--top .toast__close {
+  width: 48px;
+  height: 48px;
+}
+
 .toast {
   pointer-events: auto;
   display: flex;

@@ -4,8 +4,7 @@ import {
   EMPTY_ANNOTATIONS,
   annotationColorFromModifiers,
   hasAnnotations,
-  toggleArrow,
-  toggleHighlight,
+  toggleMark,
   type AnnotationModifierKeys,
   type BoardAnnotations,
 } from "./annotations";
@@ -24,6 +23,11 @@ export interface UseBoardAnnotationsResult {
     modifiers: AnnotationModifierKeys
   ) => void;
   readonly cancelGesture: () => void;
+  /** Toggles a mark drawn by touch, which has no modifier keys: green. */
+  readonly drawMark: (mark: {
+    readonly from: Square;
+    readonly to: Square;
+  }) => void;
   readonly clearAnnotations: () => void;
 }
 
@@ -71,12 +75,14 @@ export function useBoardAnnotations(
       gestureStartRef.current = null;
       if (!start || !square) return;
       const color = annotationColorFromModifiers(modifiers);
-      update((current) =>
-        start === square
-          ? toggleHighlight(current, square, color)
-          : toggleArrow(current, start, square, color)
-      );
+      update((current) => toggleMark(current, start, square, color));
     },
+    [update]
+  );
+
+  const drawMark = useCallback(
+    ({ from, to }: { readonly from: Square; readonly to: Square }) =>
+      update((current) => toggleMark(current, from, to, "green")),
     [update]
   );
 
@@ -93,6 +99,7 @@ export function useBoardAnnotations(
     beginGesture,
     endGesture,
     cancelGesture,
+    drawMark,
     clearAnnotations,
   };
 }

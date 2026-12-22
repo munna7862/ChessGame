@@ -117,7 +117,6 @@
 }
 
 .app-container--phone .history-review-indicator__live-btn {
-  min-height: 32px;
   padding: 0 0.6rem;
 }
 
@@ -235,7 +234,7 @@
 
 .app-container--phone .engine-playback-bar__toggle {
   min-width: 0;
-  height: 40px;
+  height: 48px;
 }
 
 .app-container--phone .engine-playback-bar__status {
@@ -251,7 +250,7 @@
 }
 
 .app-container--phone .engine-playback-bar__speed {
-  height: 40px;
+  height: 48px;
 }
 
 /* The lines give way before the board does, down to one of them. */
@@ -295,14 +294,10 @@
   overflow-y: auto;
 }
 
-.app-container--phone .engine-error-banner .btn-engine-action {
-  min-height: 44px;
-}
-
 /* The moves take the room that is left, and never less than one line. */
 .app-container--phone .move-strip {
-  flex: 1 1 46px;
-  min-height: 46px;
+  flex: 1 1 50px;
+  min-height: 50px;
 }
 
 .app-container--phone .phone-bottom {
@@ -326,8 +321,8 @@
 }
 
 .app-container--phone .hint-card__close {
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   margin: -0.55rem -0.6rem -0.55rem 0;
 }
 

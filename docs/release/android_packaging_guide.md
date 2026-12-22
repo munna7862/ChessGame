@@ -47,6 +47,8 @@ About 30 minutes. The phone needs Android 8 or newer.
 9. **Turn the phone** on its side during a game and back. The board and the buttons should all be on the screen both ways.
 10. **Look at Back and export.** Press Back inside Settings: it leaves the app instead of closing Settings. Export PGN saves nothing. Both are expected; Sprint 4 adds them.
 
-Send back the measurement, the phone's model and Android version, and anything that looked wrong. Some buttons inside dialogs are still small: that is Sprint 3.
+11. **Touch (CHK-P14-03).** Rest a finger on a square until a green mark appears, then lift it. Do it again and move to another square before lifting: that draws an arrow. A tap clears both. Promote a pawn if a game gets that far, and open New Game, Settings and Library.
+
+Send back the measurement, the phone's model and Android version, and anything that looked wrong, moved by itself or was hard to hit.
 
 A later test build installs over this one and keeps its games.

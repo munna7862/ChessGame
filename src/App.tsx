@@ -140,6 +140,7 @@ import { version as appVersion } from "../package.json";
 import { usePhoneLayout } from "./hooks/usePhoneLayout";
 import "./App.css";
 import "./App.phone.css";
+import "./App.phone-dialogs.css";
 
 /**
  * The phone test app's measuring page (P14-S01). Vite replaces the mode at
