@@ -28,7 +28,7 @@ export const Header: React.FC<HeaderProps> = ({
           data-testid="app-version"
           onClick={onVersionTap}
         >
-          v1.4.0
+          v1.5.0
         </span>
       </div>
 

@@ -2,11 +2,14 @@
 # Checks a built APK (P14-S01): identity, version, permissions, signature and
 # release settings. Reads the APK itself, after manifests are merged.
 #
-#   scripts/android/check_apk.sh <apk> <test|release>
+#   scripts/android/check_apk.sh <apk> <test|release> [SHA-256 of the certificate]
+#
+# Without the last, the APK must be signed with the public test key.
 set -euo pipefail
 
 apk="$1"
 kind="$2"
+owners_key="${3:-}"
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 tools="$(ls -d "${ANDROID_HOME:?}"/build-tools/* | sort -V | tail -n 1)"
 
@@ -65,6 +68,8 @@ node -e '
 test_key="62f4aa338f66cc607d732549e3439c2b82d1e8c2dd97ae64efe9439eec8f1d8f"
 certificates="$("$tools/apksigner" verify --print-certs "$apk")"
 grep "SHA-256 digest" <<<"$certificates"
-grep -q "certificate SHA-256 digest: $test_key" <<<"$certificates" ||
-  fail "Not signed with the test key."
+expected_key="${owners_key:-$test_key}"
+[ "$owners_key" != "$test_key" ] || fail "The public test key cannot sign a release."
+grep -q "certificate SHA-256 digest: $expected_key" <<<"$certificates" ||
+  fail "Not signed with the expected key ($expected_key)."
 ls -lh "$apk" | awk '{print "Size: " $5}'
