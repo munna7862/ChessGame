@@ -1,4 +1,5 @@
 import React, { useState, useRef } from "react";
+import { useOnPhone } from "../../hooks/useOnPhone";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import { validatePositionFen } from "../../domain/chess/adapters/variantAdapter";
 import {
@@ -163,6 +164,7 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
   onStartGame,
   initialValues,
 }) => {
+  const isOnPhone = useOnPhone();
   const [mode, setMode] = useState<GameMode>(
     initialValues?.mode ?? "human_vs_human"
   );
@@ -620,7 +622,7 @@ const NewGameModalContent: React.FC<NewGameModalContentProps> = ({
                     </p>
                     <p className="difficulty-disclaimer">
                       Calculation depth and search time are strictly bounded for
-                      responsive desktop play.
+                      responsive {isOnPhone ? "" : "desktop "}play.
                     </p>
                   </div>
                 </EngineStrengthControls>

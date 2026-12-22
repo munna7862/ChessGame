@@ -296,6 +296,12 @@ export interface EngineService {
   reset(config?: Partial<EngineConfig>): Promise<void>;
 
   /**
+   * Ends the worker of an engine that has nothing to do, to free its memory
+   * (P14-S04). The next init() starts a new one.
+   */
+  release?(): void;
+
+  /**
    * Disposes of the engine worker, aborts pending operations, and cleans up all listeners.
    */
   dispose(): void;

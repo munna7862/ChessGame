@@ -400,7 +400,8 @@ test.describe("Phone play screen (P14-S02)", () => {
     test(`TC-P14S02-E2E-10: a library game studied with engine lines fits at ${at}`, async ({
       page,
     }) => {
-      await page.setViewportSize(size);
+      // The library itself is made for a phone on its side in Sprint 3.
+      await page.setViewportSize({ width: 360, height: 640 });
       await seedLibrary(page, seededLibrary(1));
       await seedSettings(page, { engineLines: 3, showEvalBar: true });
       await page.goto("/");
@@ -408,6 +409,7 @@ test.describe("Phone play screen (P14-S02)", () => {
       await page.getByTestId("btn-open-library").tap();
       await page.getByTestId("library-open-seed-0").tap();
       await expect(page.getByTestId("library-banner")).toBeVisible();
+      await page.setViewportSize(size);
       await page.getByTestId("strip-btn-prev").tap();
       await expect(page.getByTestId("history-review-banner")).toBeVisible();
       await expect(page.locator(".engine-lines__row").first()).toBeVisible({

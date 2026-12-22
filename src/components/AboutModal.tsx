@@ -1,4 +1,5 @@
 import React, { useRef } from "react";
+import { useOnPhone } from "../hooks/useOnPhone";
 import { useFocusTrap } from "../hooks/useFocusTrap";
 import "./AboutModal.css";
 
@@ -17,6 +18,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
   onClose,
   version = "v1.4.0",
 }) => {
+  const isOnPhone = useOnPhone();
   const containerRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -77,15 +79,23 @@ export const AboutModal: React.FC<AboutModalProps> = ({
 
         <div className="about-modal__body">
           <p className="about-modal__subtitle" data-testid="hero-subtitle">
-            A high-performance, local-first chess desktop application engineered
-            with Tauri v2, React 19, and Stockfish 19 Lite (WebAssembly).
+            {isOnPhone
+              ? "A local-first chess app, built with Capacitor, React 19, and Stockfish 19 Lite (WebAssembly)."
+              : "A high-performance, local-first chess desktop application engineered with Tauri v2, React 19, and Stockfish 19 Lite (WebAssembly)."}
           </p>
 
           <div className="metrics-grid" data-testid="metrics-grid">
-            <div className="metric-item" data-testid="metric-memory">
-              <span className="metric-value">&lt; 150 MB</span>
-              <span className="metric-label">Memory Footprint</span>
-            </div>
+            {isOnPhone ? (
+              <div className="metric-item" data-testid="metric-permissions">
+                <span className="metric-value">0</span>
+                <span className="metric-label">Permissions</span>
+              </div>
+            ) : (
+              <div className="metric-item" data-testid="metric-memory">
+                <span className="metric-value">&lt; 150 MB</span>
+                <span className="metric-label">Memory Footprint</span>
+              </div>
+            )}
             <div className="metric-item" data-testid="metric-fps">
               <span className="metric-value">60 FPS</span>
               <span className="metric-label">Render Budget</span>
@@ -98,7 +108,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
 
           <div className="feature-list" data-testid="feature-list">
             <span className="feature-badge" data-testid="feature-tauri">
-              Tauri v2 Desktop Shell
+              {isOnPhone ? "Capacitor Android Shell" : "Tauri v2 Desktop Shell"}
             </span>
             <span className="feature-badge" data-testid="feature-react">
               React 19 Frontend

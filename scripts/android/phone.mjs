@@ -99,6 +99,41 @@ export class Phone {
     shell(`am force-stop ${this.appId}`);
   }
 
+  /**
+   * Ends the process the way Android does when it needs the memory. Android
+   * refuses for some seconds after the app was in front.
+   */
+  async killInBackground(seconds = 60) {
+    const until = Date.now() + seconds * 1000;
+    while (this.isRunning()) {
+      if (Date.now() > until) throw new Error("The app was not ended.");
+      shell(`am kill ${this.appId}`);
+      await pause(1_000);
+    }
+  }
+
+  /** The app in front, as package/activity. */
+  front() {
+    return (
+      /topResumedActivity=.*? (\S+\/\S+)/.exec(
+        shell("dumpsys activity activities")
+      )?.[1] ?? ""
+    );
+  }
+
+  /** Waits until an app whose package and activity match is in front. */
+  async waitForFront(pattern, seconds = 30) {
+    const until = Date.now() + seconds * 1000;
+    let front = "";
+    while (Date.now() < until) {
+      front = this.front();
+      if (pattern.test(front)) return front;
+      await pause(500);
+    }
+    this.screenshot("wrong-app-in-front");
+    throw new Error(`In front is ${front}, not ${pattern}.`);
+  }
+
   isRunning() {
     try {
       return shell(`pidof ${this.appId}`).trim() !== "";

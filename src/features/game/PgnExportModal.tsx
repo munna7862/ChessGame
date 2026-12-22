@@ -2,6 +2,7 @@ import React, { useState, useRef, useCallback, useMemo } from "react";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import type { PgnTags } from "../../domain/chess/pgn";
 import { PgnFileService } from "../../domain/persistence/PgnFileService";
+import { getPhone } from "../../platform";
 import type { PgnEval } from "../../domain/chess/pgnCommentCommands";
 import { parsePgnGameTree } from "../../domain/chess/pgnTree";
 import { pgnTreeHasCommands, pgnTreeHasSideLines } from "./pgnAnnotations";
@@ -45,7 +46,9 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
   const { showToast } = useToast();
 
   const [eventName, setEventName] = useState<string>("ChessForge Match");
-  const [siteName, setSiteName] = useState<string>("ChessForge Desktop");
+  // Where the game was played, by the app's own name on each device.
+  const defaultSite = getPhone() ? "ChessForge" : "ChessForge Desktop";
+  const [siteName, setSiteName] = useState<string>(defaultSite);
   const [roundNumber, setRoundNumber] = useState<string>("1");
   const [copiedFeedback, setCopiedFeedback] = useState<boolean>(false);
   const [downloadFeedback, setDownloadFeedback] = useState<boolean>(false);
@@ -85,7 +88,7 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
 
     const tags: Partial<PgnTags> = {
       Event: eventName.trim() || "ChessForge Match",
-      Site: siteName.trim() || "ChessForge Desktop",
+      Site: siteName.trim() || defaultSite,
       Date: dateStr,
       Round: roundNumber.trim() || "1",
       White: players.w.name,
@@ -110,6 +113,7 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
       hasSideLines: withSideLines,
     };
   }, [
+    defaultSite,
     isOpen,
     eventName,
     siteName,
@@ -143,13 +147,15 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
     }
   }, [fileService, formattedPgn, showToast]);
 
-  const handleDownloadFile = useCallback(() => {
+  const handleDownloadFile = useCallback(async () => {
     const filename = fileService.generateDefaultFilename(
       players.w.name,
       players.b.name
     );
-    const success = fileService.downloadPgnFile(filename, formattedPgn);
-    if (success) {
+    const outcome = await fileService.exportPgnFile(filename, formattedPgn);
+    if (outcome === "failed") {
+      showToast("The PGN could not be exported", { variant: "warning" });
+    } else if (outcome === "started") {
       setDownloadFeedback(true);
       setTimeout(() => setDownloadFeedback(false), 2000);
       showToast("PGN exported");
@@ -387,9 +393,13 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
               type="button"
               className="pgn-btn pgn-btn--primary"
               data-testid="btn-download-pgn"
-              onClick={handleDownloadFile}
+              onClick={() => void handleDownloadFile()}
             >
-              {downloadFeedback ? "✓ Downloaded!" : "💾 Download .pgn File"}
+              {downloadFeedback
+                ? "✓ Downloaded!"
+                : getPhone()
+                  ? "Share .pgn File"
+                  : "💾 Download .pgn File"}
             </button>
           </div>
           <button

@@ -73,4 +73,40 @@ describe("Android project (P14-S01)", () => {
     expect(gradle).not.toMatch(/versionName\s+"/);
     expect(gradle).not.toMatch(/versionCode\s+\d/);
   });
+
+  it("TC-P14S04-11: only exported files can be read by another app", () => {
+    const manifest = read("android/app/src/main/AndroidManifest.xml");
+    const provider = /<provider[\s\S]*?<\/provider>/.exec(manifest)?.[0] ?? "";
+    expect(provider).toContain('android:exported="false"');
+    expect(provider).toContain("${applicationId}.fileprovider");
+    const paths = read("android/app/src/main/res/xml/file_paths.xml").match(
+      /<[a-z-]+-path[^>]*>/g
+    );
+    expect(paths).toEqual(['<cache-path name="share" path="share/" />']);
+    // Saved games are in another folder, and names cannot leave theirs.
+    const plugin = read(
+      "android/app/src/main/java/io/github/munna7862/chessforge/ChessForgePhonePlugin.java"
+    );
+    expect(plugin).toContain('getFilesDir(), "saves"');
+    expect(plugin).toContain('getCacheDir(), "share"');
+    expect(plugin).toContain('"[A-Za-z0-9_][A-Za-z0-9._-]{0,119}"');
+  });
+
+  it("TC-P14S04-11: the plugins are the three planned ones, at exact versions", () => {
+    const { dependencies } = JSON.parse(read("package.json")) as {
+      dependencies: Record<string, string>;
+    };
+    const capacitor = Object.entries(dependencies).filter(([name]) =>
+      name.startsWith("@capacitor/")
+    );
+    expect(capacitor.map(([name]) => name).sort()).toEqual([
+      "@capacitor/android",
+      "@capacitor/app",
+      "@capacitor/clipboard",
+      "@capacitor/core",
+      "@capacitor/share",
+    ]);
+    for (const [, version] of capacitor)
+      expect(version).toMatch(/^\d+\.\d+\.\d+$/);
+  });
 });

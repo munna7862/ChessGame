@@ -54,5 +54,25 @@ export default tseslint.config(
       "no-var": "error",
     },
   },
+  {
+    // The Android app runs on WebViews from Chromium 91 (P14-S05). These came
+    // later, and TypeScript, which knows one language version, lets them pass.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/**/__tests__/**", "src/**/*.test.{ts,tsx}", "src/test/**"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "CallExpression > MemberExpression.callee[property.name=/^(at|findLast|findLastIndex|toSorted|toReversed|toSpliced|with|hasOwn|randomUUID|groupBy)$/]",
+          message: "Not in Chromium 91, the oldest WebView the app runs on.",
+        },
+        {
+          selector: "CallExpression[callee.name='structuredClone']",
+          message: "Not in Chromium 91, the oldest WebView the app runs on.",
+        },
+      ],
+    },
+  },
   prettierConfig
 );

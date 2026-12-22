@@ -317,7 +317,13 @@ The Android app is the same web build inside Capacitor ([ADR-006](adr/ADR-006-ca
 1. **No permissions:** The manifest declares none, `INTERNET` included, so Android itself stops any connection. AndroidX adds one permission that only the app can hold (`DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`). CI reads the finished APK and fails on any other.
 2. **The same content security policy** as Windows, from `index.html`. The page is served from inside the package, never from a server.
 3. **Private storage:** Games and settings are in the app's private data. Android's backup and device transfer are off, so they do not leave the phone.
-4. **One way to the phone:** Only `src/platform/` may import `@capacitor/*`; a test checks it. Each plugin added later is listed here with what it can reach.
+4. **One way to the phone:** Only `src/platform/` may import `@capacitor/*`; a test checks it. The plugins and what they can reach:
+   - `@capacitor/app`: Back, leaving and returning, and going to the background.
+   - `@capacitor/clipboard`: text, only when the player presses Copy or Paste.
+   - `@capacitor/share`: opens the share sheet with one file.
+   - `ChessForgePhonePlugin.java` (ours): text files in the app's private `files/saves` and `cache/share` folders, with names that cannot hold a path, and keeping the screen on.
+   - A `FileProvider` lets the app that the player shares with read that one exported file in `cache/share`. It is not exported, and saved games are in another folder. Exported files stay there until the first export an hour or more later, or until Android clears the cache.
+   - The share plugin listens for which app was chosen with a receiver that other apps could call; a random value for each share keeps their calls out.
 5. **Signing keys:** The release key is the owner's and exists only with them and in GitHub secrets. `android/app/chessforge-test.keystore` is a different, public key: it signs CI's builds only, its password is in `build.gradle`, and it protects nothing. It is there so one test build can install over the last. It is the only key file the repository may hold, and a test checks that it is this exact file. **Never sign a release with it:** anyone could then publish an update to it.
 6. **The test app** has its own app id (`.debug`) and name, so it cannot replace the released app or read its data.
 7. **The release-shaped build** is the one exception: CI signs it with the public key under the real app id, to check what a release will be. It is an artifact named `release-shape-do-not-install`, kept for one day. A phone that has it must remove it, with its games, before the real app installs.
