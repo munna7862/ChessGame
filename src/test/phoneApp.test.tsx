@@ -531,4 +531,40 @@ describe("On a phone (P14-S04)", () => {
       expect.stringMatching(/^rnbqkbnr/)
     );
   });
+
+  it("TC-P14S05-02: the computer's move is spoken, and an undone one is not", async () => {
+    await openApp();
+    startGame("computer");
+    play("e2", "e4");
+    const spoken = () => screen.getByTestId("board-live-announcer").textContent;
+    expect(spoken()).toBe("White Pawn moved from e2 to e4.");
+    await advance(100);
+    const search = bridge.getRequests().find((r) => r.type === "SEARCH");
+    if (search?.type !== "SEARCH") throw new Error("no search");
+    await act(async () => {
+      bridge.respondBestMove(search.request.searchToken, "g8f6");
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(spoken()).toBe("Black Knight moved from g8 to f6.");
+    click("btn-undo-move");
+    expect(spoken()).toBe("Move undone. Position restored.");
+  });
+
+  it("TC-P14S05-03: in the phone app no name speaks of keys or a desktop, in a wide window too", async () => {
+    await openApp();
+    expect(shown("app-header")).toBe(true);
+    expect(screen.getByTestId("btn-open-library")).toHaveAttribute(
+      "title",
+      "Your finished games"
+    );
+    click("btn-open-about");
+    expect(screen.getByTestId("about-modal")).not.toHaveTextContent(
+      /desktop|tauri/i
+    );
+    click("btn-done-about");
+    click("btn-export-pgn");
+    expect(
+      (screen.getByTestId("pgn-export-textarea") as HTMLTextAreaElement).value
+    ).toContain('[Site "ChessForge"]');
+  });
 });
