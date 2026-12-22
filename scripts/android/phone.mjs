@@ -173,6 +173,16 @@ export class Phone {
     return { app, renderer, sum: app + renderer };
   }
 
+  /** Lines in the phone's log that say this app crashed or stopped answering. */
+  crashes() {
+    const own = new RegExp(
+      `(ANR in |Process: |Force finishing activity |Process )${this.appId.replaceAll(".", "\\.")}\\b`
+    );
+    return adb(["logcat", "-d", "-s", "AndroidRuntime:E", "ActivityManager:E"])
+      .split("\n")
+      .filter((line) => own.test(line));
+  }
+
   saveLog() {
     writeFileSync(join(this.reportDir, "logcat.txt"), adb(["logcat", "-d"]));
   }
