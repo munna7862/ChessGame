@@ -131,6 +131,13 @@ test.describe("Dialogs on a phone (P14-S03)", () => {
             .map((el) => el.className)
         );
         expect(wide).toEqual([]);
+        // Names on tabs and buttons do not run into the next one.
+        const cut = await dialog.evaluate((root) =>
+          Array.from(root.querySelectorAll<HTMLElement>("button"))
+            .filter((el) => el.scrollWidth > el.clientWidth + 1)
+            .map((el) => el.textContent)
+        );
+        expect(cut).toEqual([]);
         // The dialog's last button can be reached.
         const last = dialog.locator("button").last();
         await last.scrollIntoViewIfNeeded();
@@ -184,6 +191,30 @@ test.describe("Dialogs on a phone (P14-S03)", () => {
     await choice.tap();
     await expect(page.getByTestId("strip-move-0")).toHaveText("a8=N");
   });
+});
+
+test("TC-P14S03-E2E-08: the coordinate trainer shows the whole board", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openFromMenu(page, "btn-open-training");
+  for (const size of [PHONE, ON_ITS_SIDE]) {
+    await page.setViewportSize(size);
+    const grid = page.locator(".coordinate-trainer__grid");
+    const board = await grid.boundingBox();
+    const corner = await page.getByTestId("trainer-square-h1").boundingBox();
+    expect(board).not.toBeNull();
+    expect(corner).not.toBeNull();
+    if (!board || !corner) continue;
+    expect(corner.x + corner.width).toBeLessThanOrEqual(
+      board.x + board.width + 1
+    );
+    expect(corner.y + corner.height).toBeLessThanOrEqual(
+      board.y + board.height + 1
+    );
+    expect(Math.abs(corner.width - corner.height)).toBeLessThanOrEqual(1);
+    if (size === PHONE) expect(corner.width).toBeGreaterThanOrEqual(40);
+  }
 });
 
 test.describe("Touch on the board (P14-S03)", () => {
