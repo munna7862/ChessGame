@@ -43,6 +43,7 @@
 /* The board: a square of the full width that shrinks when bars need room.
    Its height decides, and the width follows. */
 .app-container--phone .board-with-eval {
+  position: relative;
   display: flex;
   justify-content: center;
   align-items: stretch;

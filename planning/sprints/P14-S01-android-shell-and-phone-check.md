@@ -61,6 +61,8 @@ Recorded on the owner's phone, and compared with the server figures from 2026-12
 - **No-go for this engine build:** worse than that. The owner chooses between a native engine sprint and stopping.
 - **No-go for Capacitor:** its bridge, local server or a plugin fails and one working session does not solve it. Then the same check is run with Tauri's Android build. A fault in the WebView itself would be the same there.
 
+**Decided on 2026-12-22: go.** 106,786 positions a second in the first position on the owner's phone, and a smooth game with the evaluation bar on. How long the game lasted was not reported. Figures: [catalog](../../docs/testing/test_cases_catalog_P14_S01.md#2-owners-phone-check-chk-p14-01).
+
 **Memory** is recorded in CI from the emulator with `dumpsys meminfo`, as the sum of the app's process and its WebView renderer, with 600 MB as the point to look for a cause. Developer options on a phone show averages over hours, so the owner is not asked for a figure. The hash is already 16 MB, so making it smaller would save almost nothing.
 
 The limits are a judgement from the app's time limits, not a standard. The plan's review may change them before the build, not after the measurement.
@@ -89,7 +91,7 @@ The limits are a judgement from the app's time limits, not a standard. The plan'
 **Phone gate** (CHK-P14-01, the owner's; before v1.5.0 is released):
 
 - [ ] The test app installs and opens on the owner's phone, and in flight mode plays a full game against a level and ten moves against an Elo.
-- [ ] The engine's speed is recorded in the catalog, and the go or no-go is written down with its reason.
+- [x] The engine's speed is recorded in the catalog, and the go or no-go is written down with its reason.
 - [ ] A game in progress is still there after the app is closed and opened again.
 - [ ] Moves, captures and checks make their sounds.
 

@@ -42,7 +42,17 @@ The script for the owner is in the [Android packaging guide](../release/android_
 
 ## 3. Results
 
-**CHK-P14-01: partly run.** On 2026-12-22 the owner installed the test app on a phone and reported that it works, but that the screen moves up and down as the turns change (cause and fix: Sprint 2). The measurement, the phone's model and its Android version have not been received, so the engine's speed on a phone is still open. No figure is entered before it is measured on a phone. The emulator's results are in the PR record.
+**CHK-P14-01: go** (2026-12-22). The owner ran the test app on a phone and sent this measurement:
+
+| Phone    | Android | WebView        | Position   | Depth 14 in | Positions a second |
+| :------- | :------ | :------------- | :--------- | :---------- | :----------------- |
+| M2101K6I | 13      | 159.0.8154.107 | Start      | 898 ms      | 106,786            |
+|          |         |                | Middlegame | 1,488 ms    | 96,219             |
+|          |         |                | Endgame    | 261 ms      | 149,276            |
+
+The start position is above the plan's 100,000, by a small margin, and the owner reported the game smooth with the evaluation bar on. So the engine and the evaluation bar's default stay. In a middlegame the bar's 700 ms end before depth 14, so it shows a somewhat shallower evaluation than on Windows.
+
+The owner's one complaint was that the screen moved up and down as the turns changed (cause and fix: Sprint 2). **Not reported, so not known:** how long the owner played, heat, battery, sound, and the game after closing and opening the app. The emulator's results are in the PR record.
 
 ## 4. Notes
 

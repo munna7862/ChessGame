@@ -2,6 +2,7 @@ import React, { useState, useRef, useCallback, useMemo } from "react";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import type { ChessDomainError } from "../../domain/chess/errors";
 import { PgnFileService } from "../../domain/persistence/PgnFileService";
+import { getPhone } from "../../platform";
 import type { PgnPreview } from "./types";
 import "./PgnImportModal.css";
 
@@ -104,8 +105,10 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
       setClipboardFeedback("Pasted from clipboard!");
       setTimeout(() => setClipboardFeedback(null), 2000);
     } else {
-      setClipboardFeedback("Clipboard empty or access denied.");
-      setTimeout(() => setClipboardFeedback(null), 2500);
+      setClipboardFeedback(
+        "Clipboard empty or access denied. Paste into the box below instead."
+      );
+      setTimeout(() => setClipboardFeedback(null), 6000);
     }
   }, [fileService]);
 
@@ -177,7 +180,9 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
             <input
               type="file"
               ref={fileInputRef}
-              accept=".pgn,text/plain"
+              // Android knows no type for .pgn and would show such files greyed
+              // out, so a phone offers every file.
+              accept={getPhone() ? undefined : ".pgn,text/plain"}
               style={{ display: "none" }}
               onChange={handleFileUpload}
               data-testid="pgn-file-input"

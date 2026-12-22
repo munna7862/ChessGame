@@ -17,6 +17,8 @@ import {
   replacePgnCommentText,
 } from "./domain/chess/pgnCommentCommands";
 import type { TimeProvider } from "./domain/clock/types";
+import { LocalStoragePersistenceAdapter } from "./domain/persistence/adapters/LocalStoragePersistenceAdapter";
+import type { ExportOutcome } from "./domain/persistence/deviceFiles";
 import { PersistenceService } from "./domain/persistence/PersistenceService";
 import { Header } from "./components/Header";
 import { AboutModal } from "./components/AboutModal";
@@ -58,6 +60,14 @@ import {
   reportPgnMarks,
 } from "./features/analysis";
 import { useClock } from "./features/clock";
+import { ClockWaitNotice } from "./features/clock/ClockWaitNotice";
+import {
+  closeFrontDialog,
+  usePhoneEvents,
+  useScreenOn,
+} from "./features/phone/usePhoneEvents";
+import { getPhone } from "./platform";
+import { getSharedEngineService } from "./features/engine/useEngineOpponent";
 import {
   useGameSession,
   useGameRecovery,
@@ -152,6 +162,9 @@ const PhoneTestPage =
     : null;
 const PHONE_TEST_TAPS = 5;
 
+/** How long the app stays away before the engine's memory is freed. */
+const ENGINE_RELEASE_MS = 60_000;
+
 export interface AppProps {
   readonly timeProvider?: TimeProvider | undefined;
   readonly persistenceService?: PersistenceService | undefined;
@@ -167,9 +180,12 @@ export interface AppProps {
   readonly puzzleRandom?: (() => number) | undefined;
   /** The game session; tests pass one to act on the game directly. */
   readonly sessionController?: GameSessionController | undefined;
+  /** Where games are kept, when it is not the browser's own storage. */
+  readonly storage?: Storage | undefined;
 }
 
 interface AppContentProps {
+  readonly storage?: Storage | undefined;
   readonly timeProvider?: TimeProvider | undefined;
   readonly activePersistenceService: PersistenceService;
   readonly endgameDrills: readonly EndgameDrill[];
@@ -235,6 +251,7 @@ function librarySaveMessage(report: SaveGameReport): {
 
 const AppContent: React.FC<AppContentProps> = ({
   timeProvider,
+  storage,
   activePersistenceService,
   endgameDrills,
   puzzles: injectedPuzzles,
@@ -279,6 +296,8 @@ const AppContent: React.FC<AppContentProps> = ({
   const blindfold = useBlindfold();
   const [isTrainerOpen, setIsTrainerOpen] = useState<boolean>(false);
   const isPhone = usePhoneLayout();
+  const [isLeaveTrainingOpen, setIsLeaveTrainingOpen] =
+    useState<boolean>(false);
   const [isPhoneMenuOpen, setIsPhoneMenuOpen] = useState<boolean>(false);
   const closePhoneMenu = useCallback(() => setIsPhoneMenuOpen(false), []);
   const phoneMenuButtonRef = useRef<HTMLButtonElement>(null);
@@ -371,7 +390,20 @@ const AppContent: React.FC<AppContentProps> = ({
   // While a Computer vs Computer game is paused its clocks stay stopped,
   // whatever brings new moves (a recovered game, an imported PGN): Resume
   // starts them.
-  const areClocksHeld = isEngineVsEngine && isEnginePlaybackPaused;
+  //
+  // On a phone the app can be left at any moment (P14-S04). The engine then
+  // stops, and a running clock stops until the player taps the board again.
+  const [isAway, setIsAway] = useState<boolean>(false);
+  const [clockStoppedByLeaving, setClockStoppedByLeaving] =
+    useState<boolean>(false);
+  const isClockWaiting =
+    clockStoppedByLeaving &&
+    clock.status === "paused" &&
+    !sessionState.isGameOver;
+  // Another game, or a clock that runs again, ends the wait.
+  if (clockStoppedByLeaving && !isClockWaiting) setClockStoppedByLeaving(false);
+  const areClocksHeld =
+    (isEngineVsEngine && isEnginePlaybackPaused) || isClockWaiting;
 
   // Endgame drill: it runs while the game it started is on the board with
   // the user and the engine in their seats. Another game, a loaded FEN or a
@@ -444,7 +476,7 @@ const AppContent: React.FC<AppContentProps> = ({
     sessionState,
     clockRemainingMs: engineClockRemainingMs,
     clockIncrementMs: sessionState.timeControl?.incrementMs,
-    paused: (isEngineVsEngine && isEnginePlaybackPaused) || isHoldTargetReached,
+    paused: areClocksHeld || isHoldTargetReached || isAway,
     moveDelayMs: isEngineVsEngine
       ? ENGINE_PLAYBACK_DELAY_MS[enginePlaybackSpeed]
       : 0,
@@ -482,6 +514,7 @@ const AppContent: React.FC<AppContentProps> = ({
     sessionState.isGameOver ||
     isEngineThinking ||
     isEngineTurn ||
+    isClockWaiting ||
     (puzzleRun !== null && puzzleRun.phase !== "user");
   const handlePuzzleUserMove = puzzleRunner.handleUserMove;
 
@@ -632,7 +665,9 @@ const AppContent: React.FC<AppContentProps> = ({
     discardGame,
     clearSavedGame,
     dismissModal: dismissRecoveryModal,
+    saveNow,
   } = useGameRecovery({
+    savesSparingly: getPhone() !== null,
     persistenceService: activePersistenceService,
     sessionController,
     sessionState,
@@ -735,7 +770,7 @@ const AppContent: React.FC<AppContentProps> = ({
     (sessionState.isGameOver || sessionState.mode === "human_vs_human");
   const gameAnalysis = useGameAnalysis({
     moveHistory: sessionState.moveHistory,
-    available: canAnalyzeGame,
+    available: canAnalyzeGame && !isAway,
   });
 
   // An imported PGN with an evaluation on every move has its review built in.
@@ -835,7 +870,8 @@ const AppContent: React.FC<AppContentProps> = ({
       isEngineTurn ||
       isEngineThinking ||
       gameAnalysis.status === "running" ||
-      moveHint.searching,
+      moveHint.searching ||
+      isAway,
     multiPv: Math.max(1, settings.engineLines),
   });
 
@@ -860,7 +896,7 @@ const AppContent: React.FC<AppContentProps> = ({
   const liveOpening = useOpeningClassification({
     moveHistory: sessionState.moveHistory,
   });
-  const gameLibrary = useGameLibrary();
+  const gameLibrary = useGameLibrary({ storage });
   const libraryHandledIdsRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     if (!sessionState.isGameOver) return;
@@ -1848,8 +1884,15 @@ const AppContent: React.FC<AppContentProps> = ({
       });
     }
   };
+  const reportExport = (exported: Promise<ExportOutcome>) => {
+    void exported.then((outcome) => {
+      if (outcome === "failed") {
+        showToast("The file could not be exported", { variant: "warning" });
+      }
+    });
+  };
   const handleLibraryExportGame = (entry: LibraryEntry) => {
-    pgnFileService.downloadPgnFile(
+    const exported = pgnFileService.exportPgnFile(
       pgnFileService.generateDefaultFilename(
         entry.players.w.name,
         entry.players.b.name,
@@ -1857,18 +1900,21 @@ const AppContent: React.FC<AppContentProps> = ({
       ),
       entry.pgn
     );
+    reportExport(exported);
   };
   const handleLibraryExportShown = (entries: readonly LibraryEntry[]) => {
-    pgnFileService.downloadPgnFile(
+    const exported = pgnFileService.exportPgnFile(
       `chessforge-library-${localDay(Date.now())}.pgn`,
       entries.map((e) => e.pgn.trim()).join("\n\n") + "\n"
     );
+    reportExport(exported);
   };
   const handleLibraryExportRaw = (raw: string) => {
-    pgnFileService.downloadTextFile(
+    const exported = pgnFileService.exportTextFile(
       `chessforge-library-unreadable-${localDay(Date.now())}.json`,
       raw
     );
+    reportExport(exported);
   };
   const handleLibraryStartNew = () => {
     if (!gameLibrary.startNew()) {
@@ -2084,6 +2130,75 @@ const AppContent: React.FC<AppContentProps> = ({
         }
       : undefined,
   };
+
+  const engineReleaseRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const keepEngine = () => {
+    if (engineReleaseRef.current) clearTimeout(engineReleaseRef.current);
+    engineReleaseRef.current = null;
+  };
+  const handleLeaveApp = () => {
+    setIsAway(true);
+    if (isEngineVsEngine) {
+      if (!isEnginePlaybackPaused && !sessionState.isGameOver) {
+        handlePauseEnginePlayback();
+      }
+    } else if (clock.isRunning) {
+      clock.pauseClock();
+      setClockStoppedByLeaving(true);
+    }
+    if (moveHint.searching) moveHint.clearHint();
+    if (gameAnalysis.status === "running") {
+      showToast("The analysis stopped when you left the app", {
+        variant: "info",
+      });
+    }
+    saveNow();
+    keepEngine();
+    engineReleaseRef.current = setTimeout(
+      () => getSharedEngineService().release?.(),
+      ENGINE_RELEASE_MS
+    );
+  };
+  const handleReturnToApp = () => {
+    keepEngine();
+    setIsAway(false);
+  };
+  const handleContinueClock = () => {
+    setClockStoppedByLeaving(false);
+    clock.resumeClock();
+  };
+
+  // Back closes the innermost thing first. At the board it leaves the app,
+  // which keeps running.
+  const handleBack = () => {
+    if (isExploring && explore.pendingPromotion) {
+      explore.handlePromotionCancel();
+    } else if (pendingPromotion) {
+      handlePromotionCancel();
+    } else if (closeFrontDialog()) {
+      // Closed as Escape does.
+    } else if (window.scrollY > 0) {
+      showBoardOnPhone();
+    } else if (moveHint.hint) {
+      moveHint.clearHint();
+    } else if (isExploring) {
+      handleStopExplore();
+    } else if (activeSideLine !== null) {
+      handleExitSideLine();
+    } else if (reviewPlyIndex !== null) {
+      handleJumpToLive();
+    } else if (isPuzzleActive || isDrillInProgress) {
+      setIsLeaveTrainingOpen(true);
+    } else {
+      getPhone()?.minimize();
+    }
+  };
+  usePhoneEvents({
+    onBack: handleBack,
+    onLeave: handleLeaveApp,
+    onReturn: handleReturnToApp,
+  });
+  useScreenOn(clock.isRunning);
 
   useGlobalShortcuts({
     enabled: !isAnyModalOpen,
@@ -2498,6 +2613,9 @@ const AppContent: React.FC<AppContentProps> = ({
                 isExploring ? explore.handlePieceDrop : handlePieceDrop
               }
             />
+            {isClockWaiting && (
+              <ClockWaitNotice onContinue={handleContinueClock} />
+            )}
           </div>
 
           <PlayerPanel
@@ -2703,6 +2821,24 @@ const AppContent: React.FC<AppContentProps> = ({
         />
 
         <ConfirmationModal
+          isOpen={isLeaveTrainingOpen && (isPuzzleActive || isDrillInProgress)}
+          title={isPuzzleActive ? "Leave the puzzle?" : "End the drill?"}
+          message="The position stays on the board as an ordinary game."
+          confirmLabel={isPuzzleActive ? "Leave" : "End drill"}
+          cancelLabel="Stay"
+          variant="warning"
+          dialogTestId="leave-training-modal"
+          confirmTestId="btn-confirm-leave-training"
+          cancelTestId="btn-cancel-leave-training"
+          onConfirm={() => {
+            setIsLeaveTrainingOpen(false);
+            if (isPuzzleActive) handleExitPuzzle();
+            else handleExitDrill();
+          }}
+          onCancel={() => setIsLeaveTrainingOpen(false)}
+        />
+
+        <ConfirmationModal
           isOpen={isRestartModalOpen}
           title="Restart Game?"
           message="Are you sure you want to restart the current game? All move history and captured pieces will be reset to the starting position."
@@ -2847,6 +2983,7 @@ const AppContent: React.FC<AppContentProps> = ({
         <CoordinateTrainerModal
           isOpen={isTrainerOpen}
           onClose={() => setIsTrainerOpen(false)}
+          trainerOptions={{ away: isAway }}
         />
 
         <EndgameTrainerModal
@@ -2891,8 +3028,14 @@ export const App: React.FC<AppProps> = ({
   puzzles,
   puzzleRandom = Math.random,
   sessionController,
+  storage,
 }) => {
-  const [defaultPersistenceService] = useState(() => new PersistenceService());
+  const [defaultPersistenceService] = useState(
+    () =>
+      new PersistenceService(
+        storage ? { adapter: new LocalStoragePersistenceAdapter(storage) } : {}
+      )
+  );
   const activePersistenceService =
     persistenceService ?? defaultPersistenceService;
 
@@ -2909,6 +3052,7 @@ export const App: React.FC<AppProps> = ({
           puzzles={puzzles}
           puzzleRandom={puzzleRandom}
           sessionController={sessionController}
+          storage={storage}
         />
       </SettingsProvider>
     </ErrorBoundary>

@@ -2,6 +2,7 @@ import React, { useState, useRef, useCallback, useMemo } from "react";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import { validatePositionFen } from "../../domain/chess/adapters/variantAdapter";
 import { FenFileService } from "../../domain/persistence/FenFileService";
+import { getPhone } from "../../platform";
 import { STANDARD_FEN_PRESETS } from "./fenPresets";
 import { useToast } from "../../components/toastContext";
 import "./FenModal.css";
@@ -111,16 +112,20 @@ const FenModalContent: React.FC<FenModalContentProps> = ({
       setClipboardStatus("Pasted from clipboard!");
       setTimeout(() => setClipboardStatus(null), 2000);
     } else {
-      setClipboardStatus("Clipboard empty or access denied.");
-      setTimeout(() => setClipboardStatus(null), 2500);
+      setClipboardStatus(
+        "Clipboard empty or access denied. Paste into the box below instead."
+      );
+      setTimeout(() => setClipboardStatus(null), 6000);
     }
   }, [fileService]);
 
-  const handleDownloadFen = useCallback(() => {
+  const handleDownloadFen = useCallback(async () => {
     if (!validation.isValid) return;
     const filename = fileService.generateDefaultFilename();
-    const success = fileService.downloadFenFile(filename, inputFen.trim());
-    if (success) {
+    const outcome = await fileService.exportFenFile(filename, inputFen.trim());
+    if (outcome === "failed") {
+      showToast("The FEN could not be exported", { variant: "warning" });
+    } else if (outcome === "started") {
       setDownloadFeedback(true);
       setTimeout(() => setDownloadFeedback(false), 2000);
       showToast("FEN file saved");
@@ -322,11 +327,15 @@ const FenModalContent: React.FC<FenModalContentProps> = ({
               type="button"
               className="btn-fen btn-fen--secondary"
               data-testid="btn-download-fen"
-              onClick={handleDownloadFen}
+              onClick={() => void handleDownloadFen()}
               disabled={!validation.isValid}
               title="Download position as a .fen file"
             >
-              {downloadFeedback ? "✓ Saved!" : "💾 Save .FEN"}
+              {downloadFeedback
+                ? "✓ Saved!"
+                : getPhone()
+                  ? "Share .FEN"
+                  : "💾 Save .FEN"}
             </button>
           </div>
 

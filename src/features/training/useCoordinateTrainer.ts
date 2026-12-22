@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Square } from "../../domain/chess/types";
 import { pickTargetSquare, TRAINER_ROUND_MS } from "./coordinateTrainer";
 
-export type TrainerPhase = "ready" | "running" | "finished";
+export type TrainerPhase = "ready" | "running" | "paused" | "finished";
 
 export interface TrainerFeedback {
   readonly square: Square;
@@ -14,6 +14,8 @@ export interface TrainerFeedback {
 export interface UseCoordinateTrainerOptions {
   readonly durationMs?: number | undefined;
   readonly random?: (() => number) | undefined;
+  /** The app is behind another one: a running round stops and waits. */
+  readonly away?: boolean | undefined;
 }
 
 export interface UseCoordinateTrainerReturn {
@@ -28,6 +30,8 @@ export interface UseCoordinateTrainerReturn {
   readonly start: () => void;
   readonly answer: (square: Square) => void;
   readonly stop: () => void;
+  /** Goes on with a round that stopped while the app was away. */
+  readonly resume: () => void;
 }
 
 const TICK_MS = 100;
@@ -39,6 +43,7 @@ const TICK_MS = 100;
 export function useCoordinateTrainer({
   durationMs = TRAINER_ROUND_MS,
   random = Math.random,
+  away = false,
 }: UseCoordinateTrainerOptions = {}): UseCoordinateTrainerReturn {
   const [phase, setPhase] = useState<TrainerPhase>("ready");
   const [target, setTarget] = useState<Square | null>(null);
@@ -64,6 +69,15 @@ export function useCoordinateTrainer({
     }, TICK_MS);
     return () => clearInterval(tick);
   }, [phase]);
+
+  // While drawing, so that no tick comes between leaving and stopping.
+  if (away && phase === "running") setPhase("paused");
+
+  const resume = useCallback((): void => {
+    if (phase !== "paused") return;
+    endsAtRef.current = Date.now() + remainingMs;
+    setPhase("running");
+  }, [phase, remainingMs]);
 
   const start = useCallback((): void => {
     endsAtRef.current = Date.now() + durationMs;
@@ -111,5 +125,6 @@ export function useCoordinateTrainer({
     start,
     answer,
     stop,
+    resume,
   };
 }

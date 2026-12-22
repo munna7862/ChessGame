@@ -35,6 +35,11 @@ export interface UseGameRecoveryOptions {
   readonly clock: ClockInterface;
   readonly orientation: BoardOrientation;
   readonly setOrientation: (orientation: BoardOrientation) => void;
+  /**
+   * On a phone the clock's balance is saved every ten seconds and on leaving,
+   * not on every tick: each save is also written to a file (P14-S04).
+   */
+  readonly savesSparingly?: boolean | undefined;
   readonly onGameRestored?:
     ((snapshot: PersistedActiveGame) => void) | undefined;
 }
@@ -50,7 +55,11 @@ export interface UseGameRecoveryReturn {
    */
   readonly clearSavedGame: () => void;
   readonly dismissModal: () => void;
+  /** Saves the game as it is now, with the clock's exact balance. */
+  readonly saveNow: () => void;
 }
+
+const SPARING_SAVE_MS = 10_000;
 
 /**
  * Checks if a persisted active game is structurally and semantically recoverable.
@@ -105,6 +114,7 @@ export function useGameRecovery(
     clock,
     orientation,
     setOrientation,
+    savesSparingly = false,
     onGameRestored,
   } = options;
 
@@ -152,7 +162,7 @@ export function useGameRecovery(
   }, [onGameRestored]);
 
   // 2. Authoritative Auto-Save: Sync active game state to persistence on mutations
-  useEffect(() => {
+  const saveNow = useCallback(() => {
     if (!persistenceService) {
       return;
     }
@@ -183,6 +193,24 @@ export function useGameRecovery(
     sessionState,
     clock.whiteRemainingMs,
     clock.blackRemainingMs,
+    orientation,
+    persistenceService,
+    sessionController,
+  ]);
+
+  const saveNowRef = useRef(saveNow);
+  useEffect(() => {
+    saveNowRef.current = saveNow;
+  }, [saveNow]);
+  const clockStep = savesSparingly ? SPARING_SAVE_MS : 1;
+  const savedWhite = Math.ceil(clock.whiteRemainingMs / clockStep);
+  const savedBlack = Math.ceil(clock.blackRemainingMs / clockStep);
+  useEffect(() => {
+    saveNowRef.current();
+  }, [
+    sessionState,
+    savedWhite,
+    savedBlack,
     orientation,
     persistenceService,
     sessionController,
@@ -258,5 +286,6 @@ export function useGameRecovery(
     discardGame,
     clearSavedGame,
     dismissModal,
+    saveNow,
   };
 }

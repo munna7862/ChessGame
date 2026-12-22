@@ -29,7 +29,10 @@
   },
   "dependencies": {
     "@capacitor/android": "9.2.0",
+    "@capacitor/app": "9.0.3",
+    "@capacitor/clipboard": "9.0.3",
     "@capacitor/core": "9.2.0",
+    "@capacitor/share": "9.0.3",
     "@tauri-apps/api": "2.13.0",
     "chess.js": "1.4.0",
     "clsx": "^2.1.1",

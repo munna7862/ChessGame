@@ -11,6 +11,7 @@ import {
   type Result,
   type PersistenceError,
 } from "./errors";
+import { getDeviceFiles, type ExportOutcome } from "./deviceFiles";
 
 export interface PgnFileServiceOptions {
   readonly defaultFilenamePrefix?: string;
@@ -53,6 +54,31 @@ export class PgnFileService {
     return `${this.defaultPrefix}_${w}_vs_${b}_${timestamp}.pgn`;
   }
 
+  /** Exports PGN text: the share sheet on a phone, a download elsewhere. */
+  public async exportPgnFile(
+    filename: string,
+    content: string
+  ): Promise<ExportOutcome> {
+    const device = getDeviceFiles();
+    if (device) {
+      return device.shareText(
+        filename.endsWith(".pgn") ? filename : `${filename}.pgn`,
+        content
+      );
+    }
+    return this.downloadPgnFile(filename, content) ? "started" : "failed";
+  }
+
+  /** Exports any text under the given file name. */
+  public async exportTextFile(
+    filename: string,
+    content: string
+  ): Promise<ExportOutcome> {
+    const device = getDeviceFiles();
+    if (device) return device.shareText(filename, content);
+    return this.downloadTextFile(filename, content) ? "started" : "failed";
+  }
+
   /**
    * Triggers a safe local file download of the PGN content using standard Web Blob APIs.
    */
@@ -66,6 +92,7 @@ export class PgnFileService {
   /**
    * Downloads any text under the given file name, through the same browser
    * path as PGN files (used for an unreadable game library's stored text).
+   * True means that the browser was asked, not that the file was saved.
    */
   public downloadTextFile(safeFilename: string, content: string): boolean {
     try {
@@ -155,6 +182,8 @@ export class PgnFileService {
    * Copies PGN string to the system clipboard using navigator.clipboard with fallback.
    */
   public async copyToClipboard(text: string): Promise<boolean> {
+    const device = getDeviceFiles();
+    if (device) return device.copyText(text);
     try {
       if (
         typeof navigator !== "undefined" &&
@@ -189,6 +218,8 @@ export class PgnFileService {
    * Reads PGN string from clipboard if available and permitted.
    */
   public async readFromClipboard(): Promise<string | null> {
+    const device = getDeviceFiles();
+    if (device) return device.pasteText();
     try {
       if (
         typeof navigator !== "undefined" &&

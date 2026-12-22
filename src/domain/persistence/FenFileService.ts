@@ -4,6 +4,8 @@
  * Adheres strictly to the local-first mandate (zero network/telemetry, sandboxed client execution).
  */
 
+import { getDeviceFiles, type ExportOutcome } from "./deviceFiles";
+
 export interface FenFileServiceOptions {
   readonly defaultFilenamePrefix?: string;
 }
@@ -45,6 +47,21 @@ export class FenFileService {
       : `${this.defaultPrefix}_${timestamp}.fen`;
   }
 
+  /** Exports a FEN: the share sheet on a phone, a download elsewhere. */
+  public async exportFenFile(
+    filename: string,
+    fenContent: string
+  ): Promise<ExportOutcome> {
+    const device = getDeviceFiles();
+    if (device) {
+      return device.shareText(
+        filename.endsWith(".fen") ? filename : `${filename}.fen`,
+        fenContent.trim()
+      );
+    }
+    return this.downloadFenFile(filename, fenContent) ? "started" : "failed";
+  }
+
   /**
    * Triggers a safe local file download of the FEN content using standard Web Blob APIs.
    */
@@ -82,6 +99,8 @@ export class FenFileService {
    * Copies FEN string to the system clipboard using navigator.clipboard with fallback.
    */
   public async copyToClipboard(text: string): Promise<boolean> {
+    const device = getDeviceFiles();
+    if (device) return device.copyText(text.trim());
     try {
       if (
         typeof navigator !== "undefined" &&
@@ -116,6 +135,8 @@ export class FenFileService {
    * Reads FEN string from clipboard if available and permitted.
    */
   public async readFromClipboard(): Promise<string | null> {
+    const device = getDeviceFiles();
+    if (device) return (await device.pasteText())?.trim() || null;
     try {
       if (
         typeof navigator !== "undefined" &&

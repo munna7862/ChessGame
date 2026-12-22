@@ -280,6 +280,16 @@ export class EngineServiceImpl implements EngineService {
     }
   }
 
+  public release(): void {
+    if (this._state !== "ready") return;
+    if (this.bridge) {
+      this.bridge.postMessage({ type: "TERMINATE" });
+      this.bridge.terminate();
+    }
+    this.cleanupBridge();
+    this.setState("idle");
+  }
+
   public dispose(): void {
     if (this._state === "disposed") {
       return;

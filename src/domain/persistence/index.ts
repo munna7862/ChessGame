@@ -10,6 +10,7 @@ export * from "./migration";
 export * from "./adapters/InMemoryPersistenceAdapter";
 export * from "./adapters/LocalStoragePersistenceAdapter";
 export * from "./PersistenceService";
+export * from "./deviceFiles";
 export * from "./PgnFileService";
 export * from "./FenFileService";
 export * from "./settings";

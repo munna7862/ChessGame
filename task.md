@@ -65,7 +65,7 @@ Branch: `claude/p14-s01-android-shell`. Plan: `planning/sprints/P14-S01-android-
 - [x] **SDET-1414**: [SDET Architect] TC-P14S01-01 to -08, E2E-01 and -02, APK checks and the emulator smoke test.
 - [x] **SM-1415**: [Scrum Master] ADR-006, `AGENTS.md` and the other rule changes the plan names; packaging guide.
 - [x] **SM-1416**: [Scrum Master] Independent review; fixes; CI green; merged as #121.
-- [ ] **PO-1417**: [Product Owner] CHK-P14-01 on the owner's phone (the phone gate; it does not hold the merge).
+- [x] **PO-1417**: [Product Owner] CHK-P14-01 on the owner's phone: go, 106,786 positions a second (2026-12-22).
 
 ---
 
@@ -88,3 +88,15 @@ Branch: `claude/p14-s03-dialogs-and-touch`. Plan: `planning/sprints/P14-S03-dial
 - [x] **SDET-1432**: [SDET Architect] TC-P14S03-01 to -04, E2E-01 to -08, dialog reference screenshots.
 - [ ] **SM-1433**: [Scrum Master] Independent review; fixes; CI green; merge.
 - [ ] **PO-1434**: [Product Owner] CHK-P14-03 on the owner's phone (does not hold the merge).
+
+---
+
+## Phase 14 · Sprint 04: Behaving Like an Android App
+
+Branch: `claude/p14-s04-android-behaviour`. Plan: `planning/sprints/P14-S04-behaving-like-an-android-app.md`. PR record: `docs/pull_requests/pr_P14_S04_behaving_like_an_android_app.md`.
+
+- [x] **SDE-1441**: [Senior SDE] Back, leaving and returning, saves in files, share sheet, clipboard, screen on.
+- [x] **SEC-1442**: [Security Officer] Plugins and FileProvider listed in `docs/security-model.md` §12.
+- [x] **SDET-1443**: [SDET Architect] TC-P14S04-01 to -11 and the emulator tests AND-01 to -04.
+- [ ] **SM-1444**: [Scrum Master] Independent review; fixes; CI green; merge.
+- [ ] **PO-1445**: [Product Owner] CHK-P14-04 on the owner's phone (does not hold the merge).

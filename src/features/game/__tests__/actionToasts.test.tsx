@@ -60,7 +60,9 @@ describe("Phase 12 · Sprint 04: action toasts (TC-P12S04-21 to TC-P12S04-23)", 
     await act(async () => {
       fireEvent.click(screen.getByTestId("btn-copy-pgn"));
     });
-    fireEvent.click(screen.getByTestId("btn-download-pgn"));
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("btn-download-pgn"));
+    });
     const messages = screen.getAllByTestId("toast").map((t) => t.textContent);
     expect(messages.join(" | ")).toContain("PGN copied to clipboard");
     expect(messages.join(" | ")).toContain("PGN exported");
