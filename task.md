@@ -64,7 +64,7 @@ Branch: `claude/p14-s01-android-shell`. Plan: `planning/sprints/P14-S01-android-
 - [x] **SEC-1413**: [Security Officer] No permission, no backup, `docs/security-model.md` §12.
 - [x] **SDET-1414**: [SDET Architect] TC-P14S01-01 to -08, E2E-01 and -02, APK checks and the emulator smoke test.
 - [x] **SM-1415**: [Scrum Master] ADR-006, `AGENTS.md` and the other rule changes the plan names; packaging guide.
-- [ ] **SM-1416**: [Scrum Master] Independent review; fixes; CI green; merge.
+- [x] **SM-1416**: [Scrum Master] Independent review; fixes; CI green; merged as #121.
 - [ ] **PO-1417**: [Product Owner] CHK-P14-01 on the owner's phone (the phone gate; it does not hold the merge).
 
 ---
@@ -77,3 +77,14 @@ Branch: `claude/p14-s02-phone-play-screen`. Plan: `planning/sprints/P14-S02-phon
 - [x] **SDET-1422**: [SDET Architect] TC-P14S02-01 to -06, E2E-01 to -08, phone reference screenshots.
 - [ ] **SM-1423**: [Scrum Master] Independent review; fixes; CI green; merge.
 - [ ] **PO-1424**: [Product Owner] CHK-P14-02 on the owner's phone (does not hold the merge).
+
+---
+
+## Phase 14 · Sprint 03: Dialogs and Touch
+
+Branch: `claude/p14-s03-dialogs-and-touch`. Plan: `planning/sprints/P14-S03-dialogs-and-touch.md`. PR record: `docs/pull_requests/pr_P14_S03_dialogs_and_touch.md`.
+
+- [x] **SDE-1431**: [Senior SDE] Dialogs that fill the screen, 48 px controls, library cards, long press for marks and arrows.
+- [x] **SDET-1432**: [SDET Architect] TC-P14S03-01 to -04, E2E-01 to -08, dialog reference screenshots.
+- [ ] **SM-1433**: [Scrum Master] Independent review; fixes; CI green; merge.
+- [ ] **PO-1434**: [Product Owner] CHK-P14-03 on the owner's phone (does not hold the merge).
