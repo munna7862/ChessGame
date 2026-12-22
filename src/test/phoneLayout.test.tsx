@@ -175,14 +175,85 @@ describe("Phone layout (P14-S02)", () => {
     }
   });
 
+  it("TC-P14S02-03: Flip is in one place, also when there is no Hint", async () => {
+    render(<App />);
+    click("btn-open-phone-menu");
+    click("btn-open-puzzles");
+    fireEvent.click(await screen.findByTestId("btn-start-daily-puzzle"));
+    expect(screen.getByTestId("btn-phone-flip-board")).toBeInTheDocument();
+    click("btn-open-phone-menu");
+    expect(screen.queryByTestId("btn-flip-board")).not.toBeInTheDocument();
+  });
+
+  it("TC-P14S02-07: the game's shortcuts wait while the menu is open", () => {
+    render(<App />);
+    playMove("e2", "e4");
+    click("board-square-e7");
+    click("btn-open-phone-menu");
+    fireEvent.keyDown(document.body, { key: "u" });
+    fireEvent.keyDown(document.body, { key: "?" });
+    expect(screen.getByTestId("strip-move-0")).toBeInTheDocument();
+    expect(screen.queryByTestId("shortcuts-modal")).not.toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.queryByTestId("phone-menu")).not.toBeInTheDocument();
+    // Escape closed the menu and nothing else.
+    expect(screen.getByTestId("board-square-e7")).toHaveAttribute(
+      "aria-selected",
+      "true"
+    );
+    fireEvent.keyDown(document.body, { key: "u" });
+    expect(screen.queryByTestId("strip-move-0")).not.toBeInTheDocument();
+  });
+
+  it("TC-P14S02-07: the menu gives way to the result and does not come back", () => {
+    render(<App />);
+    playMove("f2", "f3");
+    playMove("e7", "e5");
+    playMove("g2", "g4");
+    click("btn-open-phone-menu");
+    playMove("d8", "h4");
+    expect(screen.getByTestId("game-result-modal")).toBeInTheDocument();
+    expect(screen.queryByTestId("phone-menu")).not.toBeInTheDocument();
+    click("btn-close-result");
+    expect(screen.queryByTestId("phone-menu")).not.toBeInTheDocument();
+
+    click("btn-open-phone-menu");
+    expect(screen.getByTestId("phone-menu")).toBeInTheDocument();
+    setPhoneSized(false);
+    setPhoneSized(true);
+    expect(screen.queryByTestId("phone-menu")).not.toBeInTheDocument();
+  });
+
+  it("TC-P14S02-02: a side line leaves the move that it replaces marked", () => {
+    render(<App />);
+    click("btn-open-phone-menu");
+    click("btn-import-pgn");
+    fireEvent.change(screen.getByTestId("pgn-import-textarea"), {
+      target: { value: "1. e4 e5 2. Nf3 (2. f4 exf4 3. Nf3) 2... Nc6 *" },
+    });
+    click("btn-confirm-import-pgn");
+    click("sideline-move-p2v0.1");
+    expect(window.scrollTo).toHaveBeenCalled();
+    const branch = screen.getByTestId("strip-move-2");
+    expect(branch).toHaveClass("move-strip__move--branch");
+    expect(branch).not.toHaveAttribute("aria-current");
+    click("btn-exit-sideline");
+    expect(branch).not.toHaveClass("move-strip__move--branch");
+  });
+
   it("TC-P14S02-04: a move chosen in the full list brings the board back", () => {
     render(<App />);
     playMove("e2", "e4");
     playMove("e7", "e5");
     click("strip-btn-all");
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("sidebar-section")).toHaveFocus();
+    // The list's own steps stay in the list.
+    click("history-btn-prev");
+    click("history-btn-next");
     expect(window.scrollTo).not.toHaveBeenCalled();
     click("move-cell-0");
+    expect(screen.getByTestId("strip-btn-all")).toHaveFocus();
     expect(window.scrollTo).toHaveBeenCalledWith(
       expect.objectContaining({ top: 0 })
     );
@@ -202,11 +273,21 @@ describe("Phone layout (P14-S02)", () => {
     playMove("e2", "e4");
     playMove("f7", "f6");
     playMove("d1", "h5");
-    expect(bar()).not.toHaveClass("board-status-bar--quiet");
+    // A check must not move the board; the player's panel shows it.
+    expect(bar()).toHaveClass("board-status-bar--quiet");
+    expect(screen.getByTestId("check-indicator")).toBeInTheDocument();
+    expect(screen.getByTestId("player-check-b")).toBeInTheDocument();
     playMove("g7", "g6");
     expect(bar()).toHaveClass("board-status-bar--quiet");
     click("strip-btn-prev");
     expect(bar()).not.toHaveClass("board-status-bar--quiet");
+  });
+
+  it("TC-P14S02-06: the Windows app never gets the phone layout", () => {
+    vi.stubGlobal("__TAURI_INTERNALS__", {});
+    render(<App />);
+    expect(screen.getByTestId("app-header")).toBeInTheDocument();
+    expect(screen.queryByTestId("move-strip")).not.toBeInTheDocument();
   });
 
   it("TC-P14S02-06: phone styles cannot reach the Windows app", () => {

@@ -95,6 +95,8 @@ export interface SavedGameOptions {
   readonly black: SavedPlayer;
   /** Settings to store with the game; the rest take their defaults. */
   readonly settings?: Readonly<Record<string, unknown>>;
+  /** Minutes left for each side of a 90-minute game; no clock when missing. */
+  readonly minutesLeft?: number | undefined;
 }
 
 /** A game as the app saves it, ready to be continued from the resume dialog. */
@@ -122,6 +124,19 @@ export function savedGameState(options: SavedGameOptions): string {
         w: player("w", options.white),
         b: player("b", options.black),
       },
+      ...(options.minutesLeft === undefined
+        ? {}
+        : {
+            clock: {
+              whiteMs: options.minutesLeft * 60_000,
+              blackMs: options.minutesLeft * 60_000,
+              timeControl: {
+                type: "classical",
+                initialMs: 90 * 60_000,
+                incrementMs: 30_000,
+              },
+            },
+          }),
       userOrientation: "w",
       startedAt: S1_SAVED_AT,
       updatedAt: S1_SAVED_AT,

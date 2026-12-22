@@ -122,6 +122,8 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
   hint,
   inMenu = false,
 }) => {
+  // The phone's bottom bar has Flip in the place of a missing Hint.
+  const isFlipOnBottomBar = inMenu && (hint === undefined || hidePlayerActions);
   const showHint = hint !== undefined && !hidePlayerActions && !inMenu;
   const primaryCount = hidePlayerActions
     ? 1
@@ -259,15 +261,17 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
         role="group"
         aria-label="Board and notation utilities"
       >
-        <button
-          type="button"
-          className="btn-control game-action-dock__util-btn"
-          data-testid="btn-flip-board"
-          onClick={onFlipBoard}
-        >
-          <FlipBoardIcon size={13} />
-          <span>Flip Board ({orientation === "w" ? "White" : "Black"})</span>
-        </button>
+        {!isFlipOnBottomBar && (
+          <button
+            type="button"
+            className="btn-control game-action-dock__util-btn"
+            data-testid="btn-flip-board"
+            onClick={onFlipBoard}
+          >
+            <FlipBoardIcon size={13} />
+            <span>Flip Board ({orientation === "w" ? "White" : "Black"})</span>
+          </button>
+        )}
         <button
           type="button"
           className="btn-control btn-control--warning game-action-dock__util-btn"
