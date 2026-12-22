@@ -28,3 +28,12 @@
 - [Reviewer] -> [SDET]: NON-BLOCKING - "Can be reached" would have passed with a body that cannot be scrolled. **Fixed**: the test looks for clipped boxes.
 - [Reviewer] -> [SM]: NON-BLOCKING - Touch on Windows, the phone script and the guide. **Fixed**.
 - [Reviewer] -> [SDE]: SUGGESTIONS - Taken: switches in forced colours, the coordinate trainer on its side, a click after a long press. Not taken: "1 moves" on a library card, and the small numbers under the strength slider, which does the same.
+
+## Verification
+
+| Gate                                    | Where | Result                                                                                                                    |
+| :-------------------------------------- | :---- | :------------------------------------------------------------------------------------------------------------------------ |
+| Format, lint, typecheck, unit, Windows  | CI    | Pass on `25c1123`                                                                                                         |
+| Browser tests and screenshots           | CI    | Pass on `25c1123`; the phone's references were looked at one by one, and no Windows reference changed                     |
+| Emulator, test and release-shaped build | CI    | Pass on `25c1123`                                                                                                         |
+| Phone (CHK-P14-03)                      | Owner | **Not run yet.** It does not hold this merge; the owner has the test build with Sprints 2 to 4 since 2026-12-22 07:05 UTC |
