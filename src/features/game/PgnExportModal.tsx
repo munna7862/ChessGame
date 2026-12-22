@@ -1,5 +1,6 @@
 import React, { useState, useRef, useCallback, useMemo } from "react";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
+import { useOnPhone } from "../../hooks/useOnPhone";
 import type { PgnTags } from "../../domain/chess/pgn";
 import { PgnFileService } from "../../domain/persistence/PgnFileService";
 import { getPhone } from "../../platform";
@@ -47,7 +48,7 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
 
   const [eventName, setEventName] = useState<string>("ChessForge Match");
   // Where the game was played, by the app's own name on each device.
-  const defaultSite = getPhone() ? "ChessForge" : "ChessForge Desktop";
+  const defaultSite = useOnPhone() ? "ChessForge" : "ChessForge Desktop";
   const [siteName, setSiteName] = useState<string>(defaultSite);
   const [roundNumber, setRoundNumber] = useState<string>("1");
   const [copiedFeedback, setCopiedFeedback] = useState<boolean>(false);

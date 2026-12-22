@@ -21,6 +21,20 @@ export function adb(args, options = {}) {
 
 export const shell = (command) => adb(["shell", command]);
 
+/** For the first commands: Android's services start after the phone does. */
+export async function shellOnceReady(command, seconds = 60) {
+  const until = Date.now() + seconds * 1000;
+  for (;;) {
+    try {
+      return shell(command);
+    } catch (error) {
+      if (Date.now() > until) throw error;
+      console.info(`Not ready yet: ${command}`);
+      await pause(2_000);
+    }
+  }
+}
+
 const decode = (text) =>
   text
     .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
@@ -149,7 +163,7 @@ export class Phone {
     while (Date.now() < until) {
       const nodes = readScreen();
       labels = nodes.map((n) => n.label);
-      if (this.closeOtherAppsError(nodes)) continue;
+      if (await this.closeOtherAppsError(nodes)) continue;
       const found = nodes.find((n) => n.visible && pattern.test(n.label));
       if (gone ? nodes.length > 0 && !found : found) return found;
       await pause(500);
@@ -164,7 +178,7 @@ export class Phone {
    * A slow emulator can report that its own launcher does not respond, and
    * that dialog lies over the app under test. Only another app's is closed.
    */
-  closeOtherAppsError(nodes) {
+  async closeOtherAppsError(nodes) {
     const error = nodes.find((n) => /isn't responding$/.test(n.label));
     if (!error) return false;
     if (/chessforge/i.test(error.label)) {
@@ -177,6 +191,9 @@ export class Phone {
     const x = Math.round((wait.left + wait.right) / 2);
     const y = Math.round((wait.top + wait.bottom) / 2);
     shell(`input tap ${x} ${y}`);
+    // The launcher can then come to the front, over the app under test.
+    await pause(2_000);
+    if (/launcher/i.test(this.front()) && this.isRunning()) this.launch();
     return true;
   }
 
@@ -188,6 +205,37 @@ export class Phone {
     console.info(`tap ${node.label.slice(0, 60)} at ${x},${y}`);
     shell(`input tap ${x} ${y}`);
     return node;
+  }
+
+  /**
+   * Fails unless every element is on the screen, at least so many dp each way,
+   * and none lies over another.
+   */
+  async fits(name, patterns, leastDp) {
+    const density = Number(
+      shell("wm density").match(/\d+/g)?.at(-1) ?? Number.NaN
+    );
+    const boxes = [];
+    for (const pattern of patterns) boxes.push(await this.see(pattern));
+    this.screenshot(name);
+    const least = (leastDp * density) / 160;
+    const trouble = boxes.flatMap((a, i) => [
+      ...(a.right - a.left < least || a.bottom - a.top < least
+        ? [`${a.label} is small or cut off`]
+        : []),
+      ...boxes
+        .slice(i + 1)
+        .filter(
+          (b) =>
+            a.left < b.right &&
+            b.left < a.right &&
+            a.top < b.bottom &&
+            b.top < a.bottom
+        )
+        .map((b) => `${a.label} and ${b.label} overlap`),
+    ]);
+    if (trouble.length > 0) throw new Error(`${name}: ${trouble.join("; ")}`);
+    console.info(`${name}: ${boxes.length} parts fit`);
   }
 
   screenshot(name) {

@@ -1,18 +1,25 @@
 /**
- * The emulator smoke test (TC-P14S01-AND-01 to -04, TC-P14S04-AND-01 to -04).
+ * The emulator test (TC-P14S01-AND-01 to -04, TC-P14S04-AND-01 to -04,
+ * TC-P14S05-AND-01 to -05).
  *
- *   node scripts/android/smoke.mjs <apk> <test|release> [report folder]
+ *   node scripts/android/smoke.mjs <apk> <test|release> [report folder] [--old-webview]
  *
  * With the network off: the app opens to the board, a move against the
  * computer is answered, and the unfinished game is offered again after the app
  * is closed and after it is installed over itself. Then the ways of a phone:
- * ended right after a move, the Back button, the share sheet, and ended by
- * Android in the background.
+ * ended right after a move, the Back button, the share sheet, ended by Android
+ * in the background, turned, folded, half of a split screen and larger text;
+ * and a game to its end. With --old-webview, only that the app says what to
+ * update.
  */
 import { setTimeout as pause } from "node:timers/promises";
-import { Phone, shell } from "./phone.mjs";
+import { Phone, shell, shellOnceReady } from "./phone.mjs";
 
-const [apk, kind, reportDir = "android-report"] = process.argv.slice(2);
+const options = process.argv.slice(2);
+const isWebViewOld = options.includes("--old-webview");
+const [apk, kind, reportDir = "android-report"] = options.filter(
+  (option) => !option.startsWith("--")
+);
 if (!apk || !["test", "release"].includes(kind)) {
   console.error("Usage: smoke.mjs <apk> <test|release> [report folder]");
   process.exit(2);
@@ -30,6 +37,29 @@ const phone = new Phone({
   reportDir,
 });
 
+/** What a player needs in sight in every window: the board and the buttons. */
+const IN_SIGHT = [/^Square a1, /, /^Square h8, /, /^New Game$/, /^More$/];
+
+/** A window of so many dp, as on a folding phone or in a split screen. */
+function resize(width, height) {
+  const density = Number(shell("wm density").match(/\d+/g)?.at(-1));
+  const px = (dp) => Math.round((dp * density) / 160);
+  shell(`wm size ${px(width)}x${px(height)}`);
+}
+
+/** Below WebView 91 the engine cannot run, and the app says what to update. */
+async function oldWebViewIsExplained() {
+  phone.install(apk);
+  phone.launch();
+  await phone.see(/needs a newer Android System WebView/, { seconds: 120 });
+  phone.screenshot("old-webview");
+}
+
+async function play(from, piece, to) {
+  await phone.tap(new RegExp(`^Square ${from}, .*${piece}`, "i"));
+  await phone.tap(new RegExp(`^Square ${to}, .*legal (move|capture) target`, "i"));
+}
+
 async function offerIsShown(step, moves = SAVED_MOVES) {
   phone.launch();
   await phone.see(/^Continue Game$/, { seconds: 90 });
@@ -38,9 +68,9 @@ async function offerIsShown(step, moves = SAVED_MOVES) {
   phone.screenshot(step);
 }
 
-try {
-  shell("svc wifi disable; svc data disable");
-  shell("cmd connectivity airplane-mode enable");
+async function wholeFlow() {
+  await shellOnceReady("svc wifi disable && svc data disable");
+  await shellOnceReady("cmd connectivity airplane-mode enable");
   const airplaneMode = shell("settings get global airplane_mode_on").trim();
   if (airplaneMode !== "1") throw new Error("Airplane mode did not turn on.");
   // Keeps most dialogs about other apps away; see closeOtherAppsError() for
@@ -135,6 +165,62 @@ try {
   await pause(1_000);
   await phone.killInBackground();
   await offerIsShown("after-kill");
+
+  // TC-P14S05-AND-01: turned on its side and back, the game goes on and every
+  // touch lands on its square.
+  await phone.tap(/^Continue Game$/);
+  shell("wm user-rotation lock 1");
+  await phone.fits("on-its-side", IN_SIGHT, 38);
+  await play("g1", "White Knight", "f3");
+  await phone.see(/^Square f3, .*White Knight/i);
+  shell("wm user-rotation lock 0");
+  await phone.fits("upright-again", IN_SIGHT, 40);
+  await play("b8", "Black Knight", "c6");
+
+  // TC-P14S05-AND-02: a folding phone opened, and half of a split screen.
+  resize(673, 841);
+  await phone.fits("unfolded", IN_SIGHT, 48);
+  await play("f1", "White Bishop", "b5");
+  resize(411, 457);
+  await phone.fits("half-screen", IN_SIGHT, 28);
+  await play("a7", "Black Pawn", "a6");
+  shell("wm size reset");
+  await phone.see(/^Square a6, .*Black Pawn/i);
+
+  // TC-P14S05-AND-03: larger text while a game is on, and after a new start.
+  shell("settings put system font_scale 1.3");
+  await phone.see(/^Square a6, .*Black Pawn/i);
+  phone.forceStop();
+  await offerIsShown("larger-text-offer", /^6 plies/);
+  await phone.tap(/^Continue Game$/);
+  await phone.fits("larger-text", IN_SIGHT, 40);
+  await phone.tap(/^More$/);
+  await phone.see(/^Settings$/);
+  phone.screenshot("larger-text-menu");
+  phone.back();
+  await phone.see(/^Settings$/, { gone: true });
+  shell("settings put system font_scale 1.0");
+
+  // TC-P14S05-AND-04: a game to its end; the result is read out by name.
+  await phone.tap(/^New Game$/);
+  await phone.tap(/^\W*Human vs Human$/);
+  await phone.tap(/^Start Game$/);
+  await play("f2", "White Pawn", "f3");
+  await play("e7", "Black Pawn", "e5");
+  await play("g2", "White Pawn", "g4");
+  await play("d8", "Black Queen", "h4");
+  await phone.see(/Wins!$/);
+  phone.screenshot("result");
+  await phone.tap(/^Review Board$/);
+  await phone.see(/^Square e1, .*White King, in checkmate/i);
+}
+
+try {
+  console.info(
+    `Android ${shell("getprop ro.build.version.release").trim()}, ${shell("dumpsys webviewupdate").match(/Current WebView package.*/)?.[0] ?? "WebView unknown"}`
+  );
+  // TC-P14S05-AND-05 is the short way.
+  await (isWebViewOld ? oldWebViewIsExplained() : wholeFlow());
 
   const trouble = phone.crashes();
   if (trouble.length > 0) {
