@@ -13,7 +13,7 @@ Both are signed with the public test key. A real release is built in Sprint 6 wi
 
 ## 2. Building
 
-CI (`.github/workflows/android.yml`) builds and checks both on every pull request, then plays a move in each on an emulator with the network off.
+CI (`.github/workflows/android.yml`) builds and checks both on every pull request, then plays them on emulators from Android 8 to 16 with the network off.
 
 On your own computer you need Node.js 24, Java 21 and the Android SDK (platform 37):
 
@@ -30,7 +30,7 @@ With an emulator running, or a phone connected with USB debugging:
 node scripts/android/smoke.mjs <path to the APK> test
 ```
 
-It turns on airplane mode and leaves it on.
+It turns on airplane mode and leaves it on. On a phone of your own the steps that change the screen's size, its rotation and the text size leave traces too when the test stops half-way: `adb shell wm size reset`, `adb shell wm user-rotation free` and `adb shell settings put system font_scale 1.0` undo them.
 
 ## 3. Trying It on a Phone (CHK-P14-01)
 
@@ -52,3 +52,14 @@ About 30 minutes. The phone needs Android 8 or newer.
 Send back the measurement, the phone's model and Android version, and anything that looked wrong, moved by itself or was hard to hit.
 
 A later test build installs over this one and keeps its games.
+
+## 4. The Long Test (CHK-P14-05)
+
+The phone does this alone. It shows whether 30 minutes of analysis heat the phone, slow the engine down or make Android end the app.
+
+1. Charge the phone above 50%, unplug it, and close other apps.
+2. Open **ChessForge Test**, tap **More**, then the version number five times, then **Run the long test**.
+3. Leave the phone on a table with the page open. The screen stays on by itself.
+4. After 30 minutes tap **Copy** and paste the text on the pull request or to Claude.
+
+If the app closed by itself, open the same page and tap **Show the last long test**: it says how many minutes it reached. That is a result too.
