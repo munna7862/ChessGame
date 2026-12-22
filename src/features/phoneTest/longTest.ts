@@ -4,6 +4,7 @@ import {
   BENCHMARK_POSITIONS,
   openEngine,
   parseSearchInfo,
+  type OpenEngine,
   type PhoneInfo,
 } from "./engineBenchmark";
 
@@ -15,6 +16,8 @@ import {
 
 export const LONG_TEST_MINUTES = 30;
 const SEARCH_MS = 5_000;
+/** A minute of the test is this much analysis. */
+const SEARCHES_A_MINUTE = 12;
 const STORAGE_KEY = "chessforge_long_test";
 
 export interface LongTestMinute extends PhoneCondition {
@@ -27,6 +30,8 @@ export interface LongTest {
   readonly plannedMinutes: number;
   readonly start: PhoneCondition;
   readonly minutes: readonly LongTestMinute[];
+  /** Time in which the phone did not let the app work, in the background. */
+  readonly pausedSeconds: number;
 }
 
 export function loadLongTest(storage: Storage = localStorage): LongTest | null {
@@ -65,41 +70,60 @@ export async function runLongTest(
     plannedMinutes,
     start: await readCondition(),
     minutes: [],
+    pausedSeconds: 0,
   };
   const note = (change: Partial<LongTest>) => {
     test = { ...test, ...change };
-    storage.setItem(STORAGE_KEY, JSON.stringify(test));
+    try {
+      storage.setItem(STORAGE_KEY, JSON.stringify(test));
+    } catch {
+      // Full storage: the page still shows the result.
+    }
     onMinute(test);
   };
   note({});
-  const engine = openEngine(createWorker, signal);
+  let engine: OpenEngine | null = null;
   try {
+    engine = openEngine(createWorker, signal);
     await engine.ask(["uci"], /^uciok/);
-    const startedAt = now();
     let searches = 0;
-    for (let minute = 1; minute <= plannedMinutes; minute += 1) {
-      const minuteStartedAt = now();
+    while (test.minutes.length < plannedMinutes) {
       let nodes = 0;
-      do {
+      let searchedMs = 0;
+      for (let i = 0; i < SEARCHES_A_MINUTE; i += 1) {
         const position =
           BENCHMARK_POSITIONS[searches % BENCHMARK_POSITIONS.length]!;
         searches += 1;
+        // Nothing remembered, so every minute has the same work.
+        await engine.ask(["ucinewgame", "isready"], /^readyok/);
+        const startedAt = now();
         const lines = await engine.ask(
           [`position fen ${position.fen}`, `go movetime ${SEARCH_MS}`],
           /^bestmove/
         );
+        const tookMs = now() - startedAt;
+        // Far longer than asked for: the phone let the app sleep.
+        if (tookMs > 2 * SEARCH_MS) {
+          test = {
+            ...test,
+            pausedSeconds:
+              test.pausedSeconds + Math.round((tookMs - SEARCH_MS) / 1000),
+          };
+        }
+        searchedMs += tookMs;
         nodes += lines.reduce(
           (most, line) => Math.max(most, parseSearchInfo(line)?.nodes ?? 0),
           0
         );
-      } while (now() - startedAt < minute * 60_000);
-      const seconds = Math.max(0.001, (now() - minuteStartedAt) / 1000);
+      }
       note({
         minutes: [
           ...test.minutes,
           {
             ...(await readCondition()),
-            positionsPerSecond: Math.round(nodes / seconds),
+            positionsPerSecond: Math.round(
+              (nodes * 1000) / Math.max(1, searchedMs)
+            ),
           },
         ],
       });
@@ -108,7 +132,7 @@ export async function runLongTest(
   } catch {
     note({ state: signal.aborted ? "stopped" : "failed" });
   } finally {
-    engine.close();
+    engine?.close();
   }
   return test;
 }
@@ -158,6 +182,11 @@ export function formatLongTest(
       : [
           `Speed: ${speed(speeds[0]!)} to ${speed(speeds[speeds.length - 1]!)} positions a second, slowest ${speed(Math.min(...speeds))}`,
         ]),
+    ...(test.pausedSeconds > 0
+      ? [
+          `Paused by the phone for ${test.pausedSeconds} s: run it again with the page open`,
+        ]
+      : []),
     `Battery: ${range(test, "batteryPercent", "%")}${wasCharging ? ", charging" : ""}`,
     `Heat: ${range(test, "batteryCelsius", " °C", { name: "highest", pick: (v) => Math.max(...v) })}`,
     `Free memory: ${range(test, "freeMemoryMb", " MB", { name: "lowest", pick: (v) => Math.min(...v) })}`,

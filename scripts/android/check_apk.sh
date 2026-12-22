@@ -2,11 +2,14 @@
 # Checks a built APK (P14-S01): identity, version, permissions, signature and
 # release settings. Reads the APK itself, after manifests are merged.
 #
-#   scripts/android/check_apk.sh <apk> <test|release>
+#   scripts/android/check_apk.sh <apk> <test|release> [SHA-256 of the certificate]
+#
+# Without the last, the APK must be signed with the public test key.
 set -euo pipefail
 
 apk="$1"
 kind="$2"
+owners_key="${3:-}"
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 tools="$(ls -d "${ANDROID_HOME:?}"/build-tools/* | sort -V | tail -n 1)"
 
@@ -38,20 +41,23 @@ grep -q "dataExtractionRules" <<<"$manifest" ||
 
 # Counted, not `grep -q`: that stops reading early, which fails the pipe.
 page_files="$(unzip -p "$apk" 'assets/public/assets/*.js' | grep -c "Engine speed on this phone" || true)"
+battery_plugin="$(unzip -p "$apk" 'classes*.dex' | grep -ac "PhoneConditionPlugin" || true)"
 engine_files="$(unzip -l "$apk" | grep -c "assets/public/vendor/stockfish/stockfish-19-lite-single.wasm" || true)"
 
 if [ "$kind" = "release" ]; then
   grep -q "^application-debuggable" <<<"$badging" && fail "The release build is debuggable."
   [ "$page_files" -eq 0 ] || fail "The measuring page is in the release build."
+  [ "$battery_plugin" -eq 0 ] || fail "The battery plugin is in the release build."
 else
   [ "$page_files" -gt 0 ] || fail "The measuring page is missing from the test app."
+  [ "$battery_plugin" -gt 0 ] || fail "The battery plugin is missing from the test app."
 fi
 [ "$engine_files" -eq 1 ] || fail "The engine is missing."
 
 config="$(unzip -p "$apk" assets/capacitor.config.json)"
 node -e '
   const config = JSON.parse(process.argv[1]);
-  if (config.android?.minWebViewVersion !== 91) process.exit(1);
+  if (config.android?.minWebViewVersion !== 109) process.exit(1);
   if (config.server?.errorPath !== "webview-update.html") process.exit(1);
 ' "$config" || fail "The oldest WebView or its page is not set."
 [ "$(unzip -l "$apk" | grep -c "assets/public/webview-update.html" || true)" -eq 1 ] ||
@@ -62,6 +68,8 @@ node -e '
 test_key="62f4aa338f66cc607d732549e3439c2b82d1e8c2dd97ae64efe9439eec8f1d8f"
 certificates="$("$tools/apksigner" verify --print-certs "$apk")"
 grep "SHA-256 digest" <<<"$certificates"
-grep -q "certificate SHA-256 digest: $test_key" <<<"$certificates" ||
-  fail "Not signed with the test key."
+expected_key="${owners_key:-$test_key}"
+[ "$owners_key" != "$test_key" ] || fail "The public test key cannot sign a release."
+grep -q "certificate SHA-256 digest: $expected_key" <<<"$certificates" ||
+  fail "Not signed with the expected key ($expected_key)."
 ls -lh "$apk" | awk '{print "Size: " $5}'

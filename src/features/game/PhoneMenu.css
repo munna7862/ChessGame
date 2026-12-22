@@ -100,7 +100,7 @@
   text-align: left;
 }
 
-@media (orientation: landscape) {
+@media (orientation: landscape) and (min-width: 520px) {
   .phone-menu {
     max-width: 720px;
   }

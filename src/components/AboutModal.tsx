@@ -1,6 +1,7 @@
 import React, { useRef } from "react";
 import { useOnPhone } from "../hooks/useOnPhone";
 import { useFocusTrap } from "../hooks/useFocusTrap";
+import { EngineLicence } from "./EngineLicence";
 import "./AboutModal.css";
 
 export interface AboutModalProps {
@@ -16,7 +17,7 @@ export interface AboutModalProps {
 export const AboutModal: React.FC<AboutModalProps> = ({
   isOpen,
   onClose,
-  version = "v1.4.0",
+  version = "v1.5.0",
 }) => {
   const isOnPhone = useOnPhone();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -125,6 +126,8 @@ export const AboutModal: React.FC<AboutModalProps> = ({
             Puzzles come from the Lichess puzzle database
             (database.lichess.org), released under CC0.
           </p>
+
+          <EngineLicence />
         </div>
 
         <footer className="about-modal__footer">

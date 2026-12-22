@@ -132,7 +132,7 @@ export const DIFFICULTY_PRESETS: readonly EngineDifficultyPreset[] = [
     level: 8,
     id: "grandmaster",
     label: "Grandmaster",
-    description: "Full Stockfish strength with bounded desktop thinking limits",
+    description: "Full Stockfish strength with bounded thinking limits",
     skillLevel: 20,
     depth: 22,
     movetimeMs: 5000,

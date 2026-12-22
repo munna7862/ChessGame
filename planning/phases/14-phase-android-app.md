@@ -84,7 +84,7 @@ Measured on 2026-12-22 on `main` at `5704c95`, in Chromium with touch at 360×64
 - **Least privilege.** No storage, location, camera or notification permission. Files leave through Android's share sheet.
 - **Same content security policy**, with no loosening. If Capacitor's bridge needs more, that goes to the Security Officer's review first.
 - **No secrets in the repository.** The release signing key stays with the owner and in GitHub secrets. Test builds are signed with a fixed test key in the repository that protects nothing: without it every CI build would have a new signature and Android would refuse to update one test build with the next. Test builds have their own app id (`.debug`) and name, so they sit beside the released app.
-- **WebView 91 or newer.** The engine uses WebAssembly SIMD. On an older WebView the app shows a page that says to update Android System WebView.
+- **WebView 109 or newer** (91 until Sprint 5, which found no way to test the versions before 109). The engine uses WebAssembly SIMD. On an older WebView the app shows a page that says to update Android System WebView.
 - **No cloud backup.** Android's automatic backup is off, so games stay on the phone, as they stay on the computer. A game leaves only when the user shares it.
 
 ### Rules This Phase Changes

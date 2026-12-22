@@ -532,22 +532,72 @@ describe("On a phone (P14-S04)", () => {
     );
   });
 
-  it("TC-P14S05-02: the computer's move is spoken, and an undone one is not", async () => {
+  const spoken = () => screen.getByTestId("board-live-announcer").textContent;
+  /** The computer answers the search that is open. */
+  async function computerPlays(uci: string): Promise<void> {
+    await advance(100);
+    const search = bridge
+      .getRequests()
+      .filter((r) => r.type === "SEARCH")
+      .at(-1);
+    if (search?.type !== "SEARCH") throw new Error("no search");
+    await act(async () => {
+      bridge.respondBestMove(search.request.searchToken, uci);
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+  }
+
+  it("TC-P14S05-02: the computer's move is spoken, and one that comes back is not", async () => {
     await openApp();
     startGame("computer");
     play("e2", "e4");
-    const spoken = () => screen.getByTestId("board-live-announcer").textContent;
     expect(spoken()).toBe("White Pawn moved from e2 to e4.");
-    await advance(100);
-    const search = bridge.getRequests().find((r) => r.type === "SEARCH");
-    if (search?.type !== "SEARCH") throw new Error("no search");
-    await act(async () => {
-      bridge.respondBestMove(search.request.searchToken, "g8f6");
-      await vi.advanceTimersByTimeAsync(1_000);
-    });
+    await computerPlays("g8f6");
     expect(spoken()).toBe("Black Knight moved from g8 to f6.");
+    play("d2", "d4");
+    await computerPlays("d7d5");
     click("btn-undo-move");
     expect(spoken()).toBe("Move undone. Position restored.");
+  });
+
+  it("TC-P14S05-02: while the player looks back, the move and the return are spoken", async () => {
+    await openApp();
+    startGame("computer");
+    play("e2", "e4");
+    await computerPlays("e7e5");
+    play("g1", "f3");
+    click("history-btn-prev");
+    await computerPlays("b8c6");
+    expect(spoken()).toBe(
+      "Black Knight moved from b8 to c6. Returned to the live position."
+    );
+  });
+
+  it("TC-P14S05-02: a game that was imported says so, not its last move", async () => {
+    await openApp();
+    startGame("computer");
+    play("e2", "e4");
+    click("btn-import-pgn");
+    fireEvent.change(screen.getByTestId("pgn-import-textarea"), {
+      target: { value: "1. e4 e5 *" },
+    });
+    click("btn-confirm-import-pgn");
+    await advance(0);
+    expect(spoken()).not.toContain("moved from");
+  });
+
+  it("TC-P14S05-01: the player's own promotion is spoken by name", async () => {
+    await openApp();
+    click("btn-fen-workflow");
+    fireEvent.change(screen.getByTestId("fen-input-textarea"), {
+      target: { value: "2n4k/1P6/8/8/8/8/8/K7 w - - 0 1" },
+    });
+    click("btn-load-fen");
+    play("b7", "c8");
+    click("promotion-choice-n");
+    expect(spoken()).toBe(
+      "White Pawn moved from b7 to c8, captured Black Knight on c8, promoted to Knight."
+    );
   });
 
   it("TC-P14S05-03: in the phone app no name speaks of keys or a desktop, in a wide window too", async () => {
@@ -566,5 +616,14 @@ describe("On a phone (P14-S04)", () => {
     expect(
       (screen.getByTestId("pgn-export-textarea") as HTMLTextAreaElement).value
     ).toContain('[Site "ChessForge"]');
+    click("btn-close-pgn-export-modal");
+    play("f2", "f3");
+    play("e7", "e5");
+    play("g2", "g4");
+    play("d8", "h4");
+    await advance(0);
+    const library = fake.savedFiles.get("chessforge_library_v1.json");
+    expect(library).toContain("ChessForge");
+    expect(library).not.toContain("ChessForge Desktop");
   });
 });

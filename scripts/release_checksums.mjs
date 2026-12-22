@@ -35,12 +35,12 @@ export function formatChecksumLine(hash, filename) {
 /**
  * Scans a directory recursively for release bundle files.
  * @param {string} dirPath - Directory to scan.
- * @param {string[]} [extensions=['.exe', '.msi', '.zip', '.tar.gz']] - Target file extensions.
+ * @param {string[]} [extensions=['.exe', '.msi', '.apk', '.zip', '.tar.gz']] - Target file extensions.
  * @returns {string[]} - List of absolute file paths found.
  */
 export function scanReleaseFiles(
   dirPath,
-  extensions = [".exe", ".msi", ".zip", ".tar.gz"]
+  extensions = [".exe", ".msi", ".apk", ".zip", ".tar.gz"]
 ) {
   const results = [];
   if (!fs.existsSync(dirPath)) {
@@ -75,7 +75,13 @@ export function scanReleaseFiles(
  * @returns {{ entries: Array<{ filePath: string, filename: string, hash: string, line: string }>, content: string }}
  */
 export function generateChecksums(dirPath, options = {}) {
-  const extensions = options.extensions || [".exe", ".msi", ".zip", ".tar.gz"];
+  const extensions = options.extensions || [
+    ".exe",
+    ".msi",
+    ".apk",
+    ".zip",
+    ".tar.gz",
+  ];
   const useBasename = options.useBasename !== false;
   const files = scanReleaseFiles(dirPath, extensions);
 
