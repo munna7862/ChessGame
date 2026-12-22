@@ -42,7 +42,7 @@ The script for the owner is in the [Android packaging guide](../release/android_
 
 ## 3. Results
 
-**CHK-P14-01: not run yet.** No figure is entered before it is measured on a phone. The emulator's results are in the PR record.
+**CHK-P14-01: partly run.** On 2026-12-22 the owner installed the test app on a phone and reported that it works, but that the screen moves up and down as the turns change (cause and fix: Sprint 2). The measurement, the phone's model and its Android version have not been received, so the engine's speed on a phone is still open. No figure is entered before it is measured on a phone. The emulator's results are in the PR record.
 
 ## 4. Notes
 
