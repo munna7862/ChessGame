@@ -44,18 +44,17 @@ export function parseSearchInfo(
   return { depth: Number(depth), nodes: Number(nodes) };
 }
 
-/**
- * Runs the positions one after another on an engine of their own and reports
- * each. Times are taken here, not from the engine, so they include what a
- * player would wait for. Aborting ends the engine at once.
- */
-export async function runEngineBenchmark(
+export interface OpenEngine {
+  /** Sends commands and collects lines up to the one that `ends` matches. */
+  ask(commands: readonly string[], ends: RegExp): Promise<string[]>;
+  close(): void;
+}
+
+/** An engine of its own. Its failure or an abort ends the open question. */
+export function openEngine(
   createWorker: () => IWorkerLike,
-  {
-    now = () => performance.now(),
-    signal,
-  }: { readonly now?: () => number; readonly signal?: AbortSignal } = {}
-): Promise<BenchmarkResult[]> {
+  signal?: AbortSignal
+): OpenEngine {
   const worker = createWorker();
   let onLine: (line: string) => void = () => undefined;
   let onFailure: (error: Error) => void = () => undefined;
@@ -69,26 +68,50 @@ export async function runEngineBenchmark(
   worker.addEventListener("error", handleError);
   const handleAbort = () => onFailure(new Error("Stopped"));
   signal?.addEventListener("abort", handleAbort);
+  return {
+    ask: (commands, ends) =>
+      new Promise((resolve, reject) => {
+        if (signal?.aborted) {
+          reject(new Error("Stopped"));
+          return;
+        }
+        const lines: string[] = [];
+        onFailure = reject;
+        onLine = (line) => {
+          lines.push(line);
+          if (ends.test(line)) resolve(lines);
+        };
+        for (const command of commands) worker.postMessage(command);
+      }),
+    close: () => {
+      signal?.removeEventListener("abort", handleAbort);
+      worker.removeEventListener("message", handleMessage);
+      worker.removeEventListener("error", handleError);
+      worker.terminate();
+    },
+  };
+}
 
-  /** Sends commands and collects lines up to the one that `ends` matches. */
-  const ask = (commands: readonly string[], ends: RegExp): Promise<string[]> =>
-    new Promise((resolve, reject) => {
-      const lines: string[] = [];
-      onFailure = reject;
-      onLine = (line) => {
-        lines.push(line);
-        if (ends.test(line)) resolve(lines);
-      };
-      for (const command of commands) worker.postMessage(command);
-    });
-
+/**
+ * Runs the positions one after another on an engine of their own and reports
+ * each. Times are taken here, not from the engine, so they include what a
+ * player would wait for. Aborting ends the engine at once.
+ */
+export async function runEngineBenchmark(
+  createWorker: () => IWorkerLike,
+  {
+    now = () => performance.now(),
+    signal,
+  }: { readonly now?: () => number; readonly signal?: AbortSignal } = {}
+): Promise<BenchmarkResult[]> {
+  const engine = openEngine(createWorker, signal);
   try {
-    await ask(["uci"], /^uciok/);
+    await engine.ask(["uci"], /^uciok/);
     const results: BenchmarkResult[] = [];
     for (const position of BENCHMARK_POSITIONS) {
-      await ask(["ucinewgame", "isready"], /^readyok/);
+      await engine.ask(["ucinewgame", "isready"], /^readyok/);
       const startedAt = now();
-      const lines = await ask(
+      const lines = await engine.ask(
         [
           `position fen ${position.fen}`,
           `go depth ${BENCHMARK_DEPTH} movetime ${BENCHMARK_LIMIT_MS}`,
@@ -111,10 +134,7 @@ export async function runEngineBenchmark(
     }
     return results;
   } finally {
-    signal?.removeEventListener("abort", handleAbort);
-    worker.removeEventListener("message", handleMessage);
-    worker.removeEventListener("error", handleError);
-    worker.terminate();
+    engine.close();
   }
 }
 

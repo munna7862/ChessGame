@@ -66,6 +66,7 @@ import {
   usePhoneEvents,
   useScreenOn,
 } from "./features/phone/usePhoneEvents";
+import { describeMove } from "./features/board/moveAnnouncement";
 import { getPhone } from "./platform";
 import { getSharedEngineService } from "./features/engine/useEngineOpponent";
 import {
@@ -657,6 +658,22 @@ const AppContent: React.FC<AppContentProps> = ({
       resetLastMove();
     }
   }, [sessionState.moveHistory, setLastMove, resetLastMove]);
+
+  // Screen readers hear the computer's move, as they hear the player's own.
+  const spokenMoveCountRef = useRef(sessionState.moveHistory.length);
+  useEffect(() => {
+    const { moveHistory, players } = sessionState;
+    const isOneMore = moveHistory.length === spokenMoveCountRef.current + 1;
+    spokenMoveCountRef.current = moveHistory.length;
+    const last = moveHistory[moveHistory.length - 1];
+    if (
+      isOneMore &&
+      last?.piece &&
+      players[last.piece.color].type === "engine"
+    ) {
+      setAnnouncement(describeMove(last));
+    }
+  }, [sessionState, setAnnouncement]);
 
   const {
     isRecoveryModalOpen,

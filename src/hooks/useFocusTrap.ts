@@ -69,7 +69,7 @@ export function useFocusTrap({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       // All traps listen on the window; only the front dialog's answers.
-      if (openTraps.at(-1) !== trapRef.current) return;
+      if (openTraps[openTraps.length - 1] !== trapRef.current) return;
       if (e.key === "Escape" && onEscape) {
         e.preventDefault();
         e.stopPropagation();

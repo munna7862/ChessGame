@@ -925,7 +925,8 @@ export class GameSessionController implements IGameSessionController {
       fen =
         anchor.ply < 0 ? history[0]?.beforeFen : history[anchor.ply]?.afterFen;
     } else {
-      fen = sideLinePathNodes(tree, anchor.path)?.at(-1)?.fenAfter;
+      const nodes = sideLinePathNodes(tree, anchor.path);
+      fen = nodes?.[nodes.length - 1]?.fenAfter;
     }
     if (fen === undefined) {
       return err(

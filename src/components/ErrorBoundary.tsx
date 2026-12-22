@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { getPhone } from "../platform";
 import "./ErrorBoundary.css";
 
 export interface ErrorBoundaryProps {
@@ -94,7 +95,7 @@ export class ErrorBoundary extends Component<
   public handleCopyDiagnostics = async (): Promise<void> => {
     const { error, errorInfo } = this.state;
     const diagnosticReport = {
-      app: "ChessForge Desktop",
+      app: getPhone() ? "ChessForge Android" : "ChessForge Desktop",
       timestamp: new Date().toISOString(),
       userAgent:
         typeof navigator !== "undefined" ? navigator.userAgent : "unknown",
@@ -221,7 +222,8 @@ export class ErrorBoundary extends Component<
               data-testid="error-boundary-details"
             >
               <summary className="error-boundary-details__summary">
-                Technical Diagnostics (Click to Expand)
+                Technical Diagnostics{" "}
+                {getPhone() ? "(Tap to Expand)" : "(Click to Expand)"}
               </summary>
               <div className="error-boundary-details__content">
                 {error?.stack && (

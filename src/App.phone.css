@@ -346,7 +346,7 @@
 
 /* A phone on its side: the board on the left at full height, the rest beside
    it. The board leaves the flow, so the rest is one column. */
-@media (orientation: landscape) {
+@media (orientation: landscape) and (min-width: 520px) {
   .app-container--phone .board-section {
     --phone-board: min(
       calc(var(--phone-height) - 2 * var(--phone-gap)),
@@ -363,5 +363,48 @@
     left: var(--phone-gap);
     width: calc(var(--phone-board) + var(--phone-eval));
     height: var(--phone-board);
+  }
+}
+
+/* Half of a split screen (P14-S05): too short for the upright layout and too
+   narrow to put anything beside the board. The players share one line, the
+   board and the buttons come next, and the moves are below them. */
+@media (max-width: 519px) and (max-height: 500px) {
+  .app-container--phone .board-section {
+    flex-flow: row wrap;
+    align-content: flex-start;
+    justify-content: flex-start;
+    height: auto;
+    min-height: var(--phone-height);
+  }
+
+  .app-container--phone .board-section > * {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+
+  .app-container--phone .board-section > .player-panel {
+    order: -1;
+    flex: 0 0 calc(50% - var(--phone-gap) / 2);
+    min-width: 0;
+  }
+
+  .app-container--phone .player-panel__avatar,
+  .app-container--phone .player-panel .captured-pieces-tray {
+    display: none;
+  }
+
+  .app-container--phone .board-section > .board-with-eval {
+    flex-basis: 100%;
+    /* The players' line, the buttons and the gaps around them. */
+    height: min(
+      calc(100vw - 2 * var(--phone-gap) - var(--phone-eval)),
+      max(200px, calc(var(--phone-height) - 98px - 4 * var(--phone-gap)))
+    );
+  }
+
+  .app-container--phone .move-strip {
+    order: 1;
+    height: 50px;
   }
 }

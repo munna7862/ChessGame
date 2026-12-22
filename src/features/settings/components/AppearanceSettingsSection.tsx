@@ -1,4 +1,5 @@
 import React from "react";
+import { useOnPhone } from "../../../hooks/useOnPhone";
 import type {
   BoardTheme,
   PieceSet,
@@ -132,6 +133,7 @@ const PIECE_SET_OPTIONS: readonly PieceSetOption[] = [
 ];
 
 export const AppearanceSettingsSection: React.FC = () => {
+  const isOnPhone = useOnPhone();
   const { settings, setBoardTheme, setUiTheme, setPieceSet } = useSettings();
 
   return (
@@ -140,7 +142,9 @@ export const AppearanceSettingsSection: React.FC = () => {
         <div className="settings-group-header">
           <label className="settings-group-title">App Surface Theme</label>
           <span className="settings-group-subtitle">
-            Style the desktop window, sidebars, clocks, and dialogs
+            {isOnPhone
+              ? "Style the app, its panels, clocks, and dialogs"
+              : "Style the desktop window, sidebars, clocks, and dialogs"}
           </span>
         </div>
 
