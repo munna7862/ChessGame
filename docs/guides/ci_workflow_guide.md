@@ -87,7 +87,7 @@ graph TD
 A separate workflow with read-only access and no secrets, on Node.js 24 because Capacitor's tool needs it:
 
 - **Build and check the APKs:** the test app and a release-shaped app, then `scripts/android/check_apk.sh` on each. The test app is kept for 30 days as `ChessForge-Test`.
-- **Play a move on an emulator:** `scripts/android/smoke.mjs` on each APK with the network off. Screenshots and the phone's log are kept for 14 days as `android-report-test` and `android-report-release`.
+- **Play on Android 16, 12 and 8:** `scripts/android/smoke.mjs` on emulators with the network off. Screenshots and the phone's log are kept for 14 days as `android-report-<package>-<API level>`.
 
 See the [Android packaging guide](../release/android_packaging_guide.md).
 

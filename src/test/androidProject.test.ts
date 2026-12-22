@@ -109,4 +109,35 @@ describe("Android project (P14-S01)", () => {
     for (const [, version] of capacitor)
       expect(version).toMatch(/^\d+\.\d+\.\d+$/);
   });
+
+  it("TC-P14S05-05: the battery plugin is in the test app only", () => {
+    const java = "java/io/github/munna7862/chessforge";
+    expect(
+      fs.existsSync(
+        path.join(
+          rootDir,
+          `android/app/src/debug/${java}/PhoneConditionPlugin.java`
+        )
+      )
+    ).toBe(true);
+    for (const file of [
+      `release/${java}/TestPlugins.java`,
+      `main/${java}/MainActivity.java`,
+    ]) {
+      expect(read(`android/app/src/${file}`)).not.toContain("PhoneCondition");
+    }
+  });
+
+  it("TC-P14S05-05: the emulators cover the oldest Android the app installs on", () => {
+    const oldest = /minSdkVersion = (\d+)/.exec(
+      read("android/variables.gradle")
+    )?.[1];
+    const levels = [
+      ...read(".github/workflows/android.yml").matchAll(
+        /^\s+api-level: (\d+)$/gm
+      ),
+    ].map((m) => m[1]);
+    expect(levels).toContain(oldest);
+    expect(new Set(levels).size).toBe(3);
+  });
 });

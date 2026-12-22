@@ -666,11 +666,7 @@ const AppContent: React.FC<AppContentProps> = ({
     const isOneMore = moveHistory.length === spokenMoveCountRef.current + 1;
     spokenMoveCountRef.current = moveHistory.length;
     const last = moveHistory[moveHistory.length - 1];
-    if (
-      isOneMore &&
-      last?.piece &&
-      players[last.piece.color].type === "engine"
-    ) {
+    if (isOneMore && last && players[last.piece.color].type === "engine") {
       setAnnouncement(describeMove(last));
     }
   }, [sessionState, setAnnouncement]);
