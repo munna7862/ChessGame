@@ -14,9 +14,28 @@ jobs:
         run: |
           $p = ConvertTo-SecureString "throwaway-Probe-1234" -AsPlainText -Force
           .\scripts\android\create_release_key.ps1 -Folder "$env:RUNNER_TEMP\k" -Password $p
-          Get-ChildItem "$env:RUNNER_TEMP\k"
-          try { .\scripts\android\create_release_key.ps1 -Folder "$env:RUNNER_TEMP\k" -Password $p; exit 1 } catch { "refused: $_" }
-          try { .\scripts\android\create_release_key.ps1 -Folder "$env:RUNNER_TEMP\k2" -Password (ConvertTo-SecureString "short" -AsPlainText -Force); exit 1 } catch { "refused: $_" }
+          $k = "$env:RUNNER_TEMP\k"
+          $before = (Get-FileHash "$k\chessforge-release.keystore").Hash
+          $text = Get-Content "$k\ANDROID_KEYSTORE_BASE64.txt" -Raw
+          Remove-Item "$k\ANDROID_KEYSTORE_BASE64.txt"
+          .\scripts\android\create_release_key.ps1 -Folder $k -Password $p
+          if ((Get-FileHash "$k\chessforge-release.keystore").Hash -ne $before) { "BAD: key changed"; exit 1 }
+          if ((Get-Content "$k\ANDROID_KEYSTORE_BASE64.txt" -Raw) -cne $text) { "BAD: text differs"; exit 1 }
+          function Refused($folder, $word) {
+            try { .\scripts\android\create_release_key.ps1 -Folder $folder -Password (ConvertTo-SecureString $word -AsPlainText -Force) } catch { "refused: $_"; return }
+            "BAD: accepted $word"; exit 1
+          }
+          Refused $k "wrong-Password-1234"
+          Refused "$env:RUNNER_TEMP\k2" "short"
+          Refused "$env:RUNNER_TEMP\k2" "with a space 1234"
+          Refused "$env:RUNNER_TEMP\k2" ("throwaway-1234" + [char]0xE4)
+          New-Item -ItemType Directory "$env:RUNNER_TEMP\a b" | Out-Null
+          Push-Location "$env:RUNNER_TEMP\a b"
+          & "$env:GITHUB_WORKSPACE\scripts\android\create_release_key.ps1" -Folder "my keys" -Password $p
+          Get-Content "$HOME\nothing.txt" -Raw -ErrorAction SilentlyContinue
+          if (-not (Test-Path "$env:RUNNER_TEMP\a b\my keys\ANDROID_KEYSTORE_BASE64.txt")) { "BAD: relative folder"; exit 1 }
+          Pop-Location
+          "SCRIPT GOOD"
           exit 0
       - name: and with PowerShell 7
         shell: pwsh
