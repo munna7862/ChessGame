@@ -76,7 +76,15 @@ release
 Interactive Polish app themes, drag-and-drop,
 ply scrubbing, arrows &
 eval bar
-------------------------------------------------------------------------
+
+13 Feature Sprints Analysis, puzzles, trainers,
+(sprint plans only, no Stockfish 19, hints and the
+phase file) game library, v1.1 to v1.4
+
+14 Android App The same app on Android
+(proposed) phones, v1.5.0
+
+---
 
 ## Dependency flow
 
@@ -104,6 +112,10 @@ eval bar
 11
  ↓
 12
+ ↓
+13
+ ↓
+14
 ```
 
 Phase 03 is the critical domain foundation. Phase 04 can begin once the

@@ -39,3 +39,15 @@ Branch: `claude/p13-s40-release-v1.4.0`. Plan: `planning/sprints/P13-S40-release
 - **Current Persona:** Scrum Master
 - **Handoff Target:** Kira's review on #69, then merge; then CHK-40-01 and the tag by the owner
 - **Sprint Status:** **IN REVIEW**
+
+---
+
+## Planning: Phase 14, ChessForge on Android Phones (2026-12-22)
+
+Branch: `claude/p14-mobile-plan`. Documents only, asked for by the owner on 2026-12-22 (Claim 42 on #69). Nothing is built until the owner says yes to the plan.
+
+- [x] **SDET-1401**: [SDET Architect] Measure today's app at four phone sizes in CI (runs 50968292474 and 50970111106; the temporary test is removed).
+- [x] **SDE-1402**: [Dev Architect] Compare Capacitor, Tauri mobile, a web app and a native rewrite against current documentation.
+- [x] **SM-1403**: [Scrum Master] Phase plan, first sprint plan and its test catalog; phase index.
+- [ ] **SM-1404**: [Scrum Master] Kira's review on #69.
+- [ ] **PO-1405**: [Product Owner] The owner's yes, with decisions 1 (where it is released) and 2 (licence).
