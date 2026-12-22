@@ -102,9 +102,10 @@ jobs:
             android: "16"
             api-level: 36
           # Its WebView is version 91, the oldest that can run the engine.
-          - kind: release
+          - kind: test
             android: "12"
             api-level: 31
+            options: --read-page
           # The oldest Android. Its emulator's WebView is too old for the
           # engine, so this checks that the app says what to update.
           - kind: test
