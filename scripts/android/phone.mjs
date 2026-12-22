@@ -93,9 +93,9 @@ export function density() {
 export class Phone {
   constructor({ appId, reportDir }) {
     this.appId = appId;
+    this.reportDir = reportDir;
     /** Whether the test left this app in front. */
     this.isExpected = false;
-    this.reportDir = reportDir;
     this.shots = 0;
     mkdirSync(reportDir, { recursive: true });
   }
@@ -210,8 +210,8 @@ export class Phone {
   }
 
   /**
-   * After such an error the launcher can come to the front, over the app under
-   * test. The app is then brought back, if it still runs: a crash stays one.
+   * A slow launcher can come to the front late, over the app under test. The
+   * app is then brought back, if it still runs: a crash stays one.
    */
   async comeBack() {
     if (!this.isExpected || !/launcher/i.test(this.front())) return;
