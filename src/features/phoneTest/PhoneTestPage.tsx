@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { version as appVersion } from "../../../package.json";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
+import { readPhoneCondition } from "../../platform/phoneCondition";
+import { useScreenOn } from "../phone/usePhoneEvents";
 import {
   createDefaultStockfishWorker,
   type IWorkerLike,
@@ -10,6 +12,13 @@ import {
   formatBenchmark,
   runEngineBenchmark,
 } from "./engineBenchmark";
+import {
+  formatLongTest,
+  loadLongTest,
+  LONG_TEST_MINUTES,
+  runLongTest,
+  type LongTest,
+} from "./longTest";
 import "./PhoneTestPage.css";
 
 export interface PhoneTestPageProps {
@@ -17,7 +26,7 @@ export interface PhoneTestPageProps {
   readonly createWorker?: () => IWorkerLike;
 }
 
-type Status = "idle" | "running" | "done" | "failed";
+type Status = "idle" | "running" | "long" | "done" | "failed";
 
 /** The test app's measuring page, opened by five taps on the version. */
 export const PhoneTestPage: React.FC<PhoneTestPageProps> = ({
@@ -26,6 +35,8 @@ export const PhoneTestPage: React.FC<PhoneTestPageProps> = ({
 }) => {
   const [status, setStatus] = useState<Status>("idle");
   const [report, setReport] = useState("");
+  const [hasLastLongTest] = useState(() => loadLongTest() !== null);
+  useScreenOn(status === "long");
   const [copyResult, setCopyResult] = useState<"" | "copied" | "failed">("");
   const measurementRef = useRef<AbortController | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -62,6 +73,33 @@ export const PhoneTestPage: React.FC<PhoneTestPageProps> = ({
     }
   };
 
+  const showLongTest = async (test: LongTest, isRunning = false) => {
+    setReport(
+      formatLongTest(test, await describePhone(), appVersion, isRunning)
+    );
+    setStatus(isRunning ? "long" : "done");
+  };
+
+  const runLong = async () => {
+    const measurement = new AbortController();
+    measurementRef.current = measurement;
+    setStatus("long");
+    setCopyResult("");
+    setReport("");
+    const test = await runLongTest(createWorker, {
+      readCondition: readPhoneCondition,
+      signal: measurement.signal,
+      onMinute: (sofar) => {
+        if (sofar.state === "running" && !measurement.signal.aborted) {
+          void showLongTest(sofar, true);
+        }
+      },
+    });
+    if (!measurement.signal.aborted) await showLongTest(test);
+  };
+
+  const isBusy = status === "running" || status === "long";
+
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(report);
@@ -92,10 +130,37 @@ export const PhoneTestPage: React.FC<PhoneTestPageProps> = ({
           className="btn-control btn-control--accent"
           data-testid="btn-run-benchmark"
           onClick={() => void run()}
-          disabled={status === "running"}
+          disabled={isBusy}
         >
           {status === "running" ? "Measuring…" : "Run the measurement"}
         </button>
+        <p>
+          The long test analyses for {LONG_TEST_MINUTES} minutes and notes
+          speed, battery, heat and memory. Leave the phone unplugged and this
+          page open. Closing it stops the test.
+        </p>
+        <button
+          type="button"
+          className="btn-control"
+          data-testid="btn-run-long-test"
+          onClick={() => void runLong()}
+          disabled={isBusy}
+        >
+          {status === "long" ? "Testing…" : "Run the long test"}
+        </button>
+        {hasLastLongTest && !isBusy && (
+          <button
+            type="button"
+            className="btn-control"
+            data-testid="btn-last-long-test"
+            onClick={() => {
+              const last = loadLongTest();
+              if (last) void showLongTest(last);
+            }}
+          >
+            Show the last long test
+          </button>
+        )}
         {report !== "" && (
           <pre
             className="phone-test__report"

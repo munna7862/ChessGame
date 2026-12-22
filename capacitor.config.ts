@@ -22,8 +22,9 @@ const config: CapacitorConfig = {
     SystemBars: { style: "DARK" },
   },
   android: {
-    // Stockfish 19 Lite uses WebAssembly SIMD, which needs Chromium 91.
-    minWebViewVersion: 91,
+    // The oldest WebView that the emulator tests play on (P14-S05). The engine
+    // itself, with WebAssembly SIMD, would need 91.
+    minWebViewVersion: 109,
   },
 };
 

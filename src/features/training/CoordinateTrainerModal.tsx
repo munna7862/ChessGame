@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import { useOnPhone } from "../../hooks/useOnPhone";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import {
   TRAINER_FILES,
@@ -29,6 +30,7 @@ const CoordinateTrainer: React.FC<{
   readonly onClose: () => void;
   readonly trainerOptions?: UseCoordinateTrainerOptions | undefined;
 }> = ({ onClose, trainerOptions }) => {
+  const isOnPhone = useOnPhone();
   const containerRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const [orientation, setOrientation] = useState<"w" | "b">("w");
@@ -133,7 +135,9 @@ const CoordinateTrainer: React.FC<{
                   ? "Time!"
                   : trainer.phase === "paused"
                     ? "Paused while you were away"
-                    : "Click Start, then click each square named here"}
+                    : isOnPhone
+                      ? "Tap Start, then tap each square named here"
+                      : "Click Start, then click each square named here"}
             </p>
             <div className="coordinate-trainer__stats">
               <span data-testid="trainer-clock" aria-label="Time left">

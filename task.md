@@ -100,3 +100,15 @@ Branch: `claude/p14-s04-android-behaviour`. Plan: `planning/sprints/P14-S04-beha
 - [x] **SDET-1443**: [SDET Architect] TC-P14S04-01 to -11 and the emulator tests AND-01 to -04.
 - [ ] **SM-1444**: [Scrum Master] Independent review; fixes; CI green; merge.
 - [ ] **PO-1445**: [Product Owner] CHK-P14-04 on the owner's phone (does not hold the merge).
+
+---
+
+## Phase 14 · Sprint 05: Mobile Quality Gate
+
+Branch: `claude/p14-s05-mobile-quality`. Plan: `planning/sprints/P14-S05-mobile-quality-gate.md`. PR record: `docs/pull_requests/pr_P14_S05_mobile_quality_gate.md`.
+
+- [x] **SDE-1451**: [Senior SDE] Split-screen layout, large text, spoken moves, a phone's words, WebView 109 as the oldest.
+- [x] **SDE-1452**: [Senior SDE] The long test and its battery plugin, in the test app only.
+- [x] **SDET-1453**: [SDET Architect] TC-P14S05-01 to -05, E2E-01 to -08, the `phone` project, the emulator tests AND-01 to -05.
+- [ ] **SM-1454**: [Scrum Master] Independent review; fixes; CI green; merge.
+- [ ] **PO-1455**: [Product Owner] CHK-P14-05, the long test on the owner's phone (does not hold the merge).

@@ -9,6 +9,7 @@ import type {
   PromotionPieceType,
 } from "../../domain/chess/types";
 import type { ChessGame } from "../../domain/chess/ports";
+import { describeMove } from "./moveAnnouncement";
 import { getPieceAriaLabel } from "./pieceUtils";
 import type {
   LegalDestination,
@@ -219,15 +220,7 @@ export function useBoardInteraction({
           san: executedMove.san,
         });
         setFocusedSquare(pendingPromotion.to);
-        const checkText = executedMove.isCheckmate
-          ? ", checkmate"
-          : executedMove.isCheck
-            ? ", check"
-            : "";
-        const colorName = pendingPromotion.color === "w" ? "White" : "Black";
-        setAnnouncement(
-          `${colorName} pawn promoted to ${pieceType} on ${pendingPromotion.to}${checkText}.`
-        );
+        setAnnouncement(describeMove(executedMove));
 
         setPendingPromotion(null);
         clearSelection(false);
@@ -353,20 +346,7 @@ export function useBoardInteraction({
             san: executedMove.san,
           });
           setFocusedSquare(square);
-          const movePiece = executedMove.piece
-            ? getPieceAriaLabel(executedMove.piece)
-            : "Piece";
-          const captureText = executedMove.captured
-            ? `, captured ${getPieceAriaLabel(executedMove.captured)} on ${executedMove.to}`
-            : "";
-          const checkText = executedMove.isCheckmate
-            ? ", checkmate"
-            : executedMove.isCheck
-              ? ", check"
-              : "";
-          setAnnouncement(
-            `${movePiece} moved from ${executedMove.from} to ${executedMove.to}${captureText}${checkText}.`
-          );
+          setAnnouncement(describeMove(executedMove));
 
           clearSelection(false);
           onMoveExecuted?.(executedMove);
@@ -469,20 +449,7 @@ export function useBoardInteraction({
           viaDrag: true,
         });
         setFocusedSquare(to);
-        const movePiece = executedMove.piece
-          ? getPieceAriaLabel(executedMove.piece)
-          : "Piece";
-        const captureText = executedMove.captured
-          ? `, captured ${getPieceAriaLabel(executedMove.captured)} on ${executedMove.to}`
-          : "";
-        const checkText = executedMove.isCheckmate
-          ? ", checkmate"
-          : executedMove.isCheck
-            ? ", check"
-            : "";
-        setAnnouncement(
-          `${movePiece} moved from ${executedMove.from} to ${executedMove.to}${captureText}${checkText}.`
-        );
+        setAnnouncement(describeMove(executedMove));
 
         clearSelection(false);
         onMoveExecuted?.(executedMove);

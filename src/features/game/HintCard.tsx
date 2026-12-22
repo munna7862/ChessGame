@@ -1,4 +1,5 @@
 import React, { useId, useState } from "react";
+import { useOnPhone } from "../../hooks/useOnPhone";
 import type { MoveExplanation } from "../../domain/chess/moveExplanation";
 import { LightbulbIcon } from "../../components/icons/AppIcons";
 import "./HintCard.css";
@@ -21,6 +22,7 @@ export const HintCard: React.FC<HintCardProps> = ({
   explain,
   onDismiss,
 }) => {
+  const isOnPhone = useOnPhone();
   const tooltipId = useId();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -90,7 +92,7 @@ export const HintCard: React.FC<HintCardProps> = ({
         className="hint-card__close"
         data-testid="btn-hint-dismiss"
         aria-label="Hide the hint"
-        title="Hide the hint (Escape)"
+        title={isOnPhone ? undefined : "Hide the hint (Escape)"}
         onClick={onDismiss}
       >
         ×

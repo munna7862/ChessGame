@@ -1,5 +1,6 @@
 import React, { useState, useRef, useCallback, useMemo } from "react";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
+import { useOnPhone } from "../../hooks/useOnPhone";
 import type { PgnTags } from "../../domain/chess/pgn";
 import { PgnFileService } from "../../domain/persistence/PgnFileService";
 import { getPhone } from "../../platform";
@@ -46,7 +47,9 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
   const { showToast } = useToast();
 
   const [eventName, setEventName] = useState<string>("ChessForge Match");
-  const [siteName, setSiteName] = useState<string>("ChessForge Desktop");
+  // Where the game was played, by the app's own name on each device.
+  const defaultSite = useOnPhone() ? "ChessForge" : "ChessForge Desktop";
+  const [siteName, setSiteName] = useState<string>(defaultSite);
   const [roundNumber, setRoundNumber] = useState<string>("1");
   const [copiedFeedback, setCopiedFeedback] = useState<boolean>(false);
   const [downloadFeedback, setDownloadFeedback] = useState<boolean>(false);
@@ -86,7 +89,7 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
 
     const tags: Partial<PgnTags> = {
       Event: eventName.trim() || "ChessForge Match",
-      Site: siteName.trim() || "ChessForge Desktop",
+      Site: siteName.trim() || defaultSite,
       Date: dateStr,
       Round: roundNumber.trim() || "1",
       White: players.w.name,
@@ -111,6 +114,7 @@ export const PgnExportModal: React.FC<PgnExportModalProps> = ({
       hasSideLines: withSideLines,
     };
   }, [
+    defaultSite,
     isOpen,
     eventName,
     siteName,

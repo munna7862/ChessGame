@@ -1,4 +1,5 @@
 import React from "react";
+import { useOnPhone } from "../../hooks/useOnPhone";
 import type { BoardOrientation } from "../board";
 import {
   BlindfoldIcon,
@@ -122,6 +123,7 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
   hint,
   inMenu = false,
 }) => {
+  const isOnPhone = useOnPhone();
   // The phone's bottom bar has Flip in the place of a missing Hint.
   const isFlipOnBottomBar = inMenu && (hint === undefined || hidePlayerActions);
   const showHint = hint !== undefined && !hidePlayerActions && !inMenu;
@@ -364,7 +366,11 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
                 data-testid="btn-open-library"
                 onClick={onOpenLibrary}
                 aria-keyshortcuts="Control+L"
-                title="Your finished games (Ctrl+L)"
+                title={
+                  isOnPhone
+                    ? "Your finished games"
+                    : "Your finished games (Ctrl+L)"
+                }
               >
                 <LibraryIcon size={13} />
                 <span>Library</span>

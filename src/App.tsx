@@ -66,6 +66,7 @@ import {
   usePhoneEvents,
   useScreenOn,
 } from "./features/phone/usePhoneEvents";
+import { describeMove } from "./features/board/moveAnnouncement";
 import { getPhone } from "./platform";
 import { getSharedEngineService } from "./features/engine/useEngineOpponent";
 import {
@@ -147,6 +148,7 @@ import type { PgnDrawings } from "./domain/chess/pgnCommentCommands";
 import { soundService } from "./services/sound";
 import type { SettingsService } from "./domain/persistence/settings";
 import { version as appVersion } from "../package.json";
+import { useOnPhone } from "./hooks/useOnPhone";
 import { usePhoneLayout } from "./hooks/usePhoneLayout";
 import "./App.css";
 import "./App.phone.css";
@@ -296,6 +298,7 @@ const AppContent: React.FC<AppContentProps> = ({
   const blindfold = useBlindfold();
   const [isTrainerOpen, setIsTrainerOpen] = useState<boolean>(false);
   const isPhone = usePhoneLayout();
+  const isOnPhone = useOnPhone();
   const [isLeaveTrainingOpen, setIsLeaveTrainingOpen] =
     useState<boolean>(false);
   const [isPhoneMenuOpen, setIsPhoneMenuOpen] = useState<boolean>(false);
@@ -658,6 +661,26 @@ const AppContent: React.FC<AppContentProps> = ({
     }
   }, [sessionState.moveHistory, setLastMove, resetLastMove]);
 
+  // Screen readers hear the computer's move, as they hear the player's own.
+  // Not in a game between computers at full speed, four moves a second.
+  const isTooFastToSpeak = isEngineVsEngine && enginePlaybackSpeed === "fast";
+  const spokenRef = useRef({
+    gameId: sessionState.id,
+    moves: sessionState.moveHistory.length,
+  });
+  useEffect(() => {
+    const { id, moveHistory, players } = sessionState;
+    const before = spokenRef.current;
+    spokenRef.current = { gameId: id, moves: moveHistory.length };
+    // A resumed, imported or opened game says so itself.
+    if (before.gameId !== id || moveHistory.length !== before.moves + 1) return;
+    const last = moveHistory[moveHistory.length - 1];
+    if (!last || isTooFastToSpeak) return;
+    if (players[last.piece.color].type === "engine") {
+      setAnnouncement(describeMove(last));
+    }
+  }, [sessionState, isTooFastToSpeak, setAnnouncement]);
+
   const {
     isRecoveryModalOpen,
     recoverableGame,
@@ -924,7 +947,7 @@ const AppContent: React.FC<AppContentProps> = ({
       ending === "timeout";
     if (!played) return;
     const entry = buildLibraryEntry(sessionState, {
-      pgn: exportPgn(),
+      pgn: exportPgn(isOnPhone ? { Site: "ChessForge" } : {}),
       eco: liveOpening.opening?.eco,
       opening: liveOpening.opening?.name,
       now: Date.now(),
@@ -941,6 +964,7 @@ const AppContent: React.FC<AppContentProps> = ({
     isPuzzleActive,
     activeDrill,
     exportPgn,
+    isOnPhone,
     liveOpening.opening,
     gameLibrary,
     showToast,
@@ -1299,6 +1323,10 @@ const AppContent: React.FC<AppContentProps> = ({
   // When a new move lands (e.g. the engine replies) while the user is reviewing,
   // the review is dropped automatically; tell the user why the board changed.
   const activeReviewRef = useRef<{ key: string; ply: number } | null>(null);
+  const latestMoveRef = useRef(sessionState.moveHistory[moveCount - 1]);
+  useEffect(() => {
+    latestMoveRef.current = sessionState.moveHistory[moveCount - 1];
+  }, [sessionState.moveHistory, moveCount]);
   const prevHistoryRef = useRef<{ key: string; count: number }>({
     key: historyKey,
     count: moveCount,
@@ -1309,7 +1337,10 @@ const AppContent: React.FC<AppContentProps> = ({
     if (prev.key === historyKey) return;
     const active = activeReviewRef.current;
     if (active && active.key === prev.key && moveCount > prev.count) {
-      setAnnouncement("A new move was played. Returned to the live position.");
+      const played = latestMoveRef.current;
+      setAnnouncement(
+        `${played ? describeMove(played) : "A new move was played."} Returned to the live position.`
+      );
       showToast("New move played. Back to the live position.", {
         variant: "info",
       });

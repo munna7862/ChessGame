@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import { useOnPhone } from "../../hooks/useOnPhone";
 import type { Move } from "../../domain/chess/types";
 import type { PieceSet } from "../../domain/persistence/schema";
 import type { BookMove, OpeningInfo } from "../../domain/openings";
@@ -181,6 +182,7 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
   className = "",
   reducedMotion = false,
 }) => {
+  const isOnPhone = useOnPhone();
   const renderNotes = (plyIndex: number | undefined): React.ReactNode => {
     const note =
       plyIndex === undefined ? undefined : annotations?.get(plyIndex);
@@ -402,7 +404,7 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
               className="move-history-panel__transport-btn"
               data-testid="history-btn-start"
               aria-label="Go to starting position"
-              title="Start (Home)"
+              title={isOnPhone ? undefined : "Start (Home)"}
               disabled={!canGoToStart}
               onClick={() => goToPly(-1)}
             >
@@ -413,7 +415,7 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
               className="move-history-panel__transport-btn"
               data-testid="history-btn-prev"
               aria-label="Previous move"
-              title="Previous (Left arrow)"
+              title={isOnPhone ? undefined : "Previous (Left arrow)"}
               disabled={!canStepBack}
               onClick={stepBack}
             >
@@ -424,7 +426,7 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
               className="move-history-panel__transport-btn"
               data-testid="history-btn-next"
               aria-label="Next move"
-              title="Next (Right arrow)"
+              title={isOnPhone ? undefined : "Next (Right arrow)"}
               disabled={!canStepForward}
               onClick={stepForward}
             >
@@ -435,7 +437,7 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
               className="move-history-panel__transport-btn"
               data-testid="history-btn-live"
               aria-label="Jump to live position"
-              title="Live (End)"
+              title={isOnPhone ? undefined : "Live (End)"}
               disabled={!canGoLive}
               onClick={() => goToPly(totalMoves - 1)}
             >

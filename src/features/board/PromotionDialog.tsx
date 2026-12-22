@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useCallback, useMemo } from "react";
+import { useOnPhone } from "../../hooks/useOnPhone";
 import clsx from "clsx";
 import {
   isValidSquare,
@@ -33,6 +34,7 @@ export const PromotionDialog: React.FC<PromotionDialogProps> = ({
   disabled = false,
   className,
 }) => {
+  const isOnPhone = useOnPhone();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
@@ -164,7 +166,11 @@ export const PromotionDialog: React.FC<PromotionDialogProps> = ({
               className="promotion-piece-btn"
               data-testid={`promotion-choice-${opt.type}`}
               data-piece-type={opt.type}
-              aria-label={`Promote to ${opt.name} (${opt.hotkey})`}
+              aria-label={
+                isOnPhone
+                  ? `Promote to ${opt.name}`
+                  : `Promote to ${opt.name} (${opt.hotkey})`
+              }
               disabled={disabled}
               onClick={(e) => {
                 e.stopPropagation();

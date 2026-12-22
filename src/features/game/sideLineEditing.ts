@@ -259,7 +259,7 @@ function previousTarget(
   tree: CheckedPgnGameTree,
   parsed: ParsedPath
 ): SideLineTarget | null {
-  const last = parsed.segments.at(-1);
+  const last = parsed.segments[parsed.segments.length - 1];
   if (!last) {
     return { kind: "main", ply: parsed.ply - 1 };
   }
@@ -430,7 +430,7 @@ export function sideLineStep(
   const parsed = parsePath(path);
   if (!parsed || !nodeAt(tree, parsed)) return null;
   if (direction === -1) return previousTarget(tree, parsed);
-  const last = parsed.segments.at(-1)!;
+  const last = parsed.segments[parsed.segments.length - 1]!;
   const next: ParsedPath = {
     ply: parsed.ply,
     segments: [...parsed.segments.slice(0, -1), [last[0], last[1] + 1]],

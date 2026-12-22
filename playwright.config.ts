@@ -29,7 +29,15 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
+      testIgnore: "**/phone-*.spec.ts",
       use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // The Android app's page in a phone's browser: touch, a phone's pixel
+      // density and Chromium's mobile mode (P14-S05).
+      name: "phone",
+      testMatch: "**/phone-*.spec.ts",
+      use: { ...devices["Pixel 7"] },
     },
   ],
   webServer: {

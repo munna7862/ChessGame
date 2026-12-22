@@ -92,12 +92,15 @@
 
 .phone-menu .btn-control {
   justify-content: flex-start;
-  height: 48px;
+  min-height: 48px;
   padding: 0 12px;
   font-size: 0.85rem;
+  /* A long name takes a second line when the phone's text is large. */
+  white-space: normal;
+  text-align: left;
 }
 
-@media (orientation: landscape) {
+@media (orientation: landscape) and (min-width: 520px) {
   .phone-menu {
     max-width: 720px;
   }

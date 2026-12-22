@@ -38,20 +38,23 @@ grep -q "dataExtractionRules" <<<"$manifest" ||
 
 # Counted, not `grep -q`: that stops reading early, which fails the pipe.
 page_files="$(unzip -p "$apk" 'assets/public/assets/*.js' | grep -c "Engine speed on this phone" || true)"
+battery_plugin="$(unzip -p "$apk" 'classes*.dex' | grep -ac "PhoneConditionPlugin" || true)"
 engine_files="$(unzip -l "$apk" | grep -c "assets/public/vendor/stockfish/stockfish-19-lite-single.wasm" || true)"
 
 if [ "$kind" = "release" ]; then
   grep -q "^application-debuggable" <<<"$badging" && fail "The release build is debuggable."
   [ "$page_files" -eq 0 ] || fail "The measuring page is in the release build."
+  [ "$battery_plugin" -eq 0 ] || fail "The battery plugin is in the release build."
 else
   [ "$page_files" -gt 0 ] || fail "The measuring page is missing from the test app."
+  [ "$battery_plugin" -gt 0 ] || fail "The battery plugin is missing from the test app."
 fi
 [ "$engine_files" -eq 1 ] || fail "The engine is missing."
 
 config="$(unzip -p "$apk" assets/capacitor.config.json)"
 node -e '
   const config = JSON.parse(process.argv[1]);
-  if (config.android?.minWebViewVersion !== 91) process.exit(1);
+  if (config.android?.minWebViewVersion !== 109) process.exit(1);
   if (config.server?.errorPath !== "webview-update.html") process.exit(1);
 ' "$config" || fail "The oldest WebView or its page is not set."
 [ "$(unzip -l "$apk" | grep -c "assets/public/webview-update.html" || true)" -eq 1 ] ||

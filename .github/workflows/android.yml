@@ -1,5 +1,6 @@
 # The Android app (Phase 14): builds the test app and a release-shaped app,
-# checks both APKs, and plays a move in each on an emulator without a network.
+# checks both APKs, and plays both on emulators without a network, from the
+# oldest Android the app installs on to the newest.
 name: Android
 
 on:
@@ -86,7 +87,7 @@ jobs:
           retention-days: 1
 
   emulator:
-    name: Play a move on an emulator (${{ matrix.kind }})
+    name: Play on Android ${{ matrix.android }} (${{ matrix.kind }})
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -95,11 +96,22 @@ jobs:
       matrix:
         include:
           - kind: test
-            artifact: ChessForge-Test
-            apk: ChessForge-Test.apk
+            android: "16"
+            api-level: 36
           - kind: release
-            artifact: release-shape-do-not-install
-            apk: release-shape.apk
+            android: "16"
+            api-level: 36
+          # Its WebView is version 109, the oldest that the app accepts.
+          - kind: test
+            android: "13"
+            api-level: 33
+            options: --webview=109
+          # The oldest Android. Its emulator's WebView is too old, so
+          # this checks that the app says what to update.
+          - kind: test
+            android: "8"
+            api-level: 26
+            options: --old-webview
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -112,7 +124,7 @@ jobs:
       - name: Download the app
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ${{ matrix.artifact }}
+          name: ${{ matrix.kind == 'test' && 'ChessForge-Test' || 'release-shape-do-not-install' }}
           path: apk
 
       - name: Let the emulator use hardware acceleration
@@ -121,22 +133,22 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Smoke test
+      - name: Play
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: 35
+          api-level: ${{ matrix.api-level }}
           arch: x86_64
           target: google_apis
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: node scripts/android/smoke.mjs apk/${{ matrix.apk }} ${{ matrix.kind }} android-report
+          script: node scripts/android/smoke.mjs apk/*.apk ${{ matrix.kind }} android-report ${{ matrix.options }}
 
       - name: Upload screenshots and the phone's log
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: android-report-${{ matrix.kind }}
+          name: android-report-${{ matrix.kind }}-${{ matrix.api-level }}
           path: android-report/
           if-no-files-found: warn
           retention-days: 14
