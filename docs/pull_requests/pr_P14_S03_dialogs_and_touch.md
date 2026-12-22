@@ -31,9 +31,9 @@
 
 ## Verification
 
-| Gate                                    | Where | Result                                                                                                                    |
-| :-------------------------------------- | :---- | :------------------------------------------------------------------------------------------------------------------------ |
-| Format, lint, typecheck, unit, Windows  | CI    | Pass on `25c1123`                                                                                                         |
-| Browser tests and screenshots           | CI    | Pass on `25c1123`; the phone's references were looked at one by one, and no Windows reference changed                     |
-| Emulator, test and release-shaped build | CI    | Pass on `25c1123`                                                                                                         |
-| Phone (CHK-P14-03)                      | Owner | **Not run yet.** It does not hold this merge; the owner has the test build with Sprints 2 to 4 since 2026-12-22 07:05 UTC |
+| Gate                                    | Where | Result                                                                                                          |
+| :-------------------------------------- | :---- | :-------------------------------------------------------------------------------------------------------------- |
+| Format, lint, typecheck, unit, Windows  | CI    | Pass on `25c1123`                                                                                               |
+| Browser tests and screenshots           | CI    | Pass on `25c1123`; the phone's references were looked at one by one, and no Windows reference changed           |
+| Emulator, test and release-shaped build | CI    | Pass on `25c1123`                                                                                               |
+| Phone (CHK-P14-03)                      | Owner | **Not run yet.** It does not hold this merge; the owner has the test build with Sprints 2 to 4 since 2026-12-22 |
