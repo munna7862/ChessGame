@@ -1,0 +1,27 @@
+# Temporary, on this branch only: the phone tests alone, without retries.
+name: Probe scroll
+on:
+  push:
+    branches: [claude/p14-probe-scroll]
+permissions:
+  contents: read
+concurrency:
+  group: probe-scroll
+  cancel-in-progress: true
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/e2e/scrollprobe --retries=0 --workers=2 --timeout=60000 --reporter=list
