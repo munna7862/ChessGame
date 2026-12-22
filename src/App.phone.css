@@ -170,20 +170,23 @@
 }
 
 .app-container--phone .player-panel__name {
-  min-width: 2.5rem;
+  min-width: 2.25rem;
 }
 
 .app-container--phone .captured-pieces-tray {
   gap: 4px;
 }
 
+/* Captured pieces overlap a little. */
 .app-container--phone .captured-pieces-tray__glyph {
   width: 14px;
   height: 14px;
+  margin-right: -4px;
 }
 
 .app-container--phone .captured-pieces-tray__list {
-  min-width: calc(var(--captured-columns, 1) * 15px);
+  min-width: calc(var(--captured-columns, 1) * 11px);
+  padding-right: 4px;
 }
 
 /* The clock on one line. */
@@ -270,21 +273,21 @@
 
 /* Studying a game with engine lines on a short phone: the players' panels
    leave their room to the board. */
-@media (max-height: 700px) and (orientation: portrait) {
+@media (max-height: 700px) {
   .app-container--phone .board-section--studying > .player-panel {
     display: none;
   }
 }
 
 /* An engine error waits for an answer, so it lies over the board and pushes
-   nothing off the screen. */
+   nothing off the screen. It stands above the bottom bar, clear of messages. */
 .app-container--phone .engine-error-banner {
   position: absolute;
-  top: var(--phone-gap);
+  bottom: calc(54px + 2 * var(--phone-gap));
   left: var(--phone-gap);
   right: var(--phone-gap);
   z-index: 30;
-  max-height: calc(100% - 2 * var(--phone-gap));
+  max-height: calc(100% - 54px - 3 * var(--phone-gap));
   margin: 0;
   padding: 12px;
   background: #0f172a;
