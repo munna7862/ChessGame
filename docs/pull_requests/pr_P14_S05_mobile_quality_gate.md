@@ -31,3 +31,10 @@
 - [Reviewer] -> [SDET]: NON-BLOCKING - Nothing checked the battery plugin in a built app. **Fixed**: in both packages, and once on an emulator (AND-06).
 - [Reviewer] -> [SDET]: NON-BLOCKING - Unnamed fields that hold a value passed. **Fixed**.
 - [Reviewer] -> [SDE]: SUGGESTIONS - All taken: the version of the oldest WebView is checked, a review's bar no longer moves the buttons under the finger, nothing is spoken at full speed between computers, and every search of the long test starts empty. The lint rule for old WebViews is gone, since the oldest is now 109.
+
+## Verification
+
+- **CI on the pull request's last commit** is the record: lint, types, Vitest, Playwright E2E with the `phone` project, screenshots, the Windows build, the APK checks, and the emulators with Android 16 (both packages), 13 and 8. It merges only when all are green.
+- **Screenshots:** four phone references are retaken, for words that changed (no "arrow keys", "Site ChessForge", the menu). They were looked at one by one. No Windows reference changed.
+- **Found by the emulator during the sprint:** the new check of large text asked the whole version badge to grow by a fifth, but its padding stays, so 82 px became 92. The check now allows for that; the text itself grew by 30%.
+- **CHK-P14-05 on the owner's phone: not run yet.** It holds v1.5.0, not this merge.
