@@ -14,6 +14,7 @@ export interface MoveStripProps {
   readonly canStepSideLineForward?: boolean | undefined;
   /** Goes to the full move list, with its comments, opening and analysis. */
   readonly onShowAll: () => void;
+  readonly showAllButtonRef?: React.Ref<HTMLButtonElement> | undefined;
   readonly reducedMotion?: boolean | undefined;
 }
 
@@ -31,6 +32,7 @@ export const MoveStrip: React.FC<MoveStripProps> = ({
   onSideLineStep,
   canStepSideLineForward,
   onShowAll,
+  showAllButtonRef,
   reducedMotion = false,
 }) => {
   const listRef = useRef<HTMLDivElement>(null);
@@ -45,6 +47,13 @@ export const MoveStrip: React.FC<MoveStripProps> = ({
     canStepSideLineForward,
   });
 
+  // A side line's path starts with the ply that it replaces. That move stays
+  // marked, without being called the one shown.
+  const shownPly =
+    activeSideLine === undefined
+      ? nav.currentPly
+      : Number.parseInt(activeSideLine.slice(1), 10);
+
   useEffect(() => {
     const list = listRef.current;
     if (!list) return;
@@ -58,10 +67,15 @@ export const MoveStrip: React.FC<MoveStripProps> = ({
     showActive(reducedMotion ? "auto" : "smooth");
     // Turning the phone, or a bar that comes or goes, changes the strip.
     if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => showActive("auto"));
+    let isFirstReport = true;
+    const observer = new ResizeObserver(() => {
+      // The first report only says that observing began.
+      if (!isFirstReport) showActive("auto");
+      isFirstReport = false;
+    });
     observer.observe(list);
     return () => observer.disconnect();
-  }, [moveHistory.length, nav.currentPly, reducedMotion]);
+  }, [moveHistory.length, shownPly, reducedMotion]);
 
   return (
     <section className="move-strip" data-testid="move-strip" aria-label="Moves">
@@ -84,16 +98,16 @@ export const MoveStrip: React.FC<MoveStripProps> = ({
           <span className="move-strip__empty">No moves yet</span>
         ) : (
           moveHistory.map((move, ply) => {
-            const isActive =
-              activeSideLine === undefined && ply === nav.currentPly;
+            const isMarked = ply === shownPly;
+            const isActive = isMarked && activeSideLine === undefined;
             const button = (
               <button
                 key={ply}
-                ref={isActive ? activeRef : undefined}
+                ref={isMarked ? activeRef : undefined}
                 type="button"
                 className={`move-strip__move${
                   isActive ? " move-strip__move--active" : ""
-                }`}
+                }${isMarked && !isActive ? " move-strip__move--branch" : ""}`}
                 data-testid={`strip-move-${ply}`}
                 aria-current={isActive ? "step" : undefined}
                 aria-label={`Move ${Math.floor(ply / 2) + 1}, ${
@@ -129,6 +143,7 @@ export const MoveStrip: React.FC<MoveStripProps> = ({
       </button>
       <button
         type="button"
+        ref={showAllButtonRef}
         className="move-strip__step move-strip__all"
         data-testid="strip-btn-all"
         aria-label="All moves and analysis"

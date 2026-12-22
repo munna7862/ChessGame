@@ -281,6 +281,7 @@ const AppContent: React.FC<AppContentProps> = ({
   const [isPhoneMenuOpen, setIsPhoneMenuOpen] = useState<boolean>(false);
   const closePhoneMenu = useCallback(() => setIsPhoneMenuOpen(false), []);
   const phoneMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const showMovesButtonRef = useRef<HTMLButtonElement>(null);
   const sidebarRef = useRef<HTMLDivElement>(null);
   const [isPhoneTestOpen, setIsPhoneTestOpen] = useState<boolean>(false);
   const versionTapsRef = useRef(0);
@@ -1946,7 +1947,7 @@ const AppContent: React.FC<AppContentProps> = ({
       : sessionState.players.w.name;
   const offeringColorLabel = sessionState.turn === "w" ? "White" : "Black";
 
-  const isAnyModalOpen =
+  const isDialogOpen =
     isNewGameModalOpen ||
     isRestartModalOpen ||
     isResignModalOpen ||
@@ -1964,11 +1965,18 @@ const AppContent: React.FC<AppContentProps> = ({
     isPuzzlesOpen ||
     isLibraryOpen ||
     pendingLibraryGame !== null;
+  // The phone's menu gives way to any dialog that opens by itself, such as
+  // the result, and does not come back when a folding phone is opened.
+  const isPhoneMenuShown = isPhone && isPhoneMenuOpen && !isDialogOpen;
+  if (isPhoneMenuOpen && !isPhoneMenuShown) setIsPhoneMenuOpen(false);
+  const isAnyModalOpen = isDialogOpen || isPhoneMenuShown;
 
+  const isInCheck =
+    gameStatus.isCheck &&
+    gameStatus.state !== "checkmate" &&
+    !gameStatus.isOver;
   const hasCriticalStatus =
-    (gameStatus.isCheck &&
-      gameStatus.state !== "checkmate" &&
-      !gameStatus.isOver) ||
+    isInCheck ||
     gameStatus.state === "checkmate" ||
     gameStatus.state === "resigned" ||
     gameStatus.inDraw;
@@ -1976,10 +1984,15 @@ const AppContent: React.FC<AppContentProps> = ({
   // On a phone the full move list is below the first screen.
   const phoneScroll: ScrollBehavior =
     settings.reducedMotion || prefersReducedMotion ? "auto" : "smooth";
-  const showMovesOnPhone = () =>
+  // The focus goes along, for people who do not see the page scroll.
+  const showMovesOnPhone = () => {
+    sidebarRef.current?.focus({ preventScroll: true });
     sidebarRef.current?.scrollIntoView({ behavior: phoneScroll });
+  };
   const showBoardOnPhone = () => {
-    if (isPhone) window.scrollTo({ top: 0, behavior: phoneScroll });
+    if (!isPhone) return;
+    showMovesButtonRef.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: phoneScroll });
   };
 
   // The same parts for both layouts: beside the board on a desktop, around it
@@ -2119,7 +2132,11 @@ const AppContent: React.FC<AppContentProps> = ({
         <div
           className={`board-section${
             activeDrill || activePuzzle ? " board-section--training" : ""
-          }${showEvalBar ? " board-section--eval" : ""}`}
+          }${showEvalBar ? " board-section--eval" : ""}${
+            showEngineLines && isReviewingHistory
+              ? " board-section--studying"
+              : ""
+          }`}
           data-testid="board-section"
         >
           {isPhone && playbackBar}
@@ -2162,7 +2179,9 @@ const AppContent: React.FC<AppContentProps> = ({
             className={`board-status-bar ${
               hasCriticalStatus ? "board-status-bar--alert" : ""
             }${
-              hasCriticalStatus || isReviewingHistory
+              // On a phone a check shows on the player's panel and the board,
+              // so that the board does not move under the finger.
+              (hasCriticalStatus && !isInCheck) || isReviewingHistory
                 ? ""
                 : " board-status-bar--quiet"
             }`}
@@ -2529,6 +2548,7 @@ const AppContent: React.FC<AppContentProps> = ({
                 onSideLineStep={handleSideLineStep}
                 canStepSideLineForward={canStepSideLineForward}
                 onShowAll={showMovesOnPhone}
+                showAllButtonRef={showMovesButtonRef}
                 reducedMotion={settings.reducedMotion || prefersReducedMotion}
               />
               <div className="phone-bottom">
@@ -2553,6 +2573,9 @@ const AppContent: React.FC<AppContentProps> = ({
           ref={sidebarRef}
           className="sidebar-section"
           data-testid="sidebar-section"
+          tabIndex={isPhone ? -1 : undefined}
+          role={isPhone ? "group" : undefined}
+          aria-label={isPhone ? "All moves and analysis" : undefined}
         >
           {!isPhone && (
             <>
@@ -2570,14 +2593,9 @@ const AppContent: React.FC<AppContentProps> = ({
             pieceSet={settings.pieceSet}
             players={sessionState.players}
             activePlyIndex={reviewPlyIndex ?? undefined}
-            onSelectMove={(ply) => {
-              handleSelectHistoryPly(ply);
-              showBoardOnPhone();
-            }}
-            onJumpToLive={() => {
-              handleJumpToLive();
-              showBoardOnPhone();
-            }}
+            onSelectMove={handleSelectHistoryPly}
+            onMoveTapped={showBoardOnPhone}
+            onJumpToLive={handleJumpToLive}
             opening={openingClassification.opening}
             bookMoves={bookMoves}
             moveMarks={moveMarks}
@@ -2802,7 +2820,7 @@ const AppContent: React.FC<AppContentProps> = ({
           onClose={() => setIsShortcutsModalOpen(false)}
         />
 
-        {isPhone && isPhoneMenuOpen && (
+        {isPhoneMenuShown && (
           <PhoneMenu
             dock={dockProps}
             version={`v${appVersion}`}

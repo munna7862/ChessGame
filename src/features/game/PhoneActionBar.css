@@ -34,7 +34,7 @@
 }
 
 .phone-action-bar__btn--on {
-  color: #c084fc;
+  color: var(--accent-primary, #38bdf8);
 }
 
 .phone-action-bar__btn:focus-visible {
