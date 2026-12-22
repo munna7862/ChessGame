@@ -1,7 +1,7 @@
 import React, { useRef } from "react";
 import { useOnPhone } from "../hooks/useOnPhone";
 import { useFocusTrap } from "../hooks/useFocusTrap";
-import { EngineLicence } from "./EngineLicence";
+import { Licences } from "./Licences";
 import "./AboutModal.css";
 
 export interface AboutModalProps {
@@ -127,7 +127,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({
             (database.lichess.org), released under CC0.
           </p>
 
-          <EngineLicence />
+          <Licences />
         </div>
 
         <footer className="about-modal__footer">

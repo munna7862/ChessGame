@@ -40,7 +40,7 @@ describe("Phase 11 · Sprint 06: v1.0 Release and Post-Release Baseline Validati
 
       expect(packageJson.version).toBe("1.5.0");
       expect(tauriConf.version).toBe("1.5.0");
-      expect(cargoToml).toMatch(/version\s*=\s*"1\.4\.0"/);
+      expect(cargoToml).toMatch(/version\s*=\s*"1\.5\.0"/);
     });
 
     it("should define correct release bundle configuration in tauri.conf.json", () => {

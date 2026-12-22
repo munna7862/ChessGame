@@ -81,23 +81,23 @@
   border-top: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.15));
 }
 
-.engine-licence {
+.licences {
   color: var(--text-muted, #64748b);
   font-size: 0.8rem;
 }
 
-.engine-licence__address {
+.licences__address {
   user-select: text;
   overflow-wrap: anywhere;
 }
 
-.engine-licence summary {
+.licences summary {
   padding: 0.5rem 0;
   color: var(--accent-primary, #38bdf8);
   cursor: pointer;
 }
 
-.engine-licence__text {
+.licences__text {
   max-height: 40vh;
   margin: 0;
   padding: 0.75rem;

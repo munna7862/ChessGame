@@ -3,11 +3,11 @@
 [![CI](https://github.com/munna7862/ChessGame/actions/workflows/ci.yml/badge.svg)](https://github.com/munna7862/ChessGame/actions/workflows/ci.yml)
 [![Release Automation](https://github.com/munna7862/ChessGame/actions/workflows/release.yml/badge.svg)](https://github.com/munna7862/ChessGame/actions/workflows/release.yml)
 
-ChessForge is an offline chess app for Windows, built with Tauri v2, React 19, TypeScript and Stockfish compiled to WebAssembly. It has no backend, no accounts and no telemetry.
+ChessForge is an offline chess app for Windows and Android, built with React 19, TypeScript and Stockfish compiled to WebAssembly, in Tauri v2 on Windows and Capacitor 9 on Android. It has no backend, no accounts and no telemetry.
 
 ## Status
 
-**v1.4.0** (December 2026). All 11 planned phases of v1 are complete, followed by the v1.1, v1.2, v1.3 and v1.4 updates; v1.4 adds Stockfish 19 with Elo opponents, move hints and a game library. See [CHANGELOG.md](CHANGELOG.md). Download the Windows installer (`ChessForge_1.4.0_x64-setup.exe` or `.msi`) from [Releases](https://github.com/munna7862/ChessGame/releases/latest); each release includes `checksums.txt`.
+**v1.5.0** (December 2026). v1.5 brings the whole app to Android phones; v1.4 added Stockfish 19 with Elo opponents, move hints and a game library. See [CHANGELOG.md](CHANGELOG.md). Download from [Releases](https://github.com/munna7862/ChessGame/releases/latest): the Windows installer (`ChessForge_1.5.0_x64-setup.exe` or `.msi`) or the Android app (`ChessForge_1.5.0_android.apk`, Android 8 or newer). Each release includes `checksums.txt`.
 
 ## Features
 
@@ -20,13 +20,20 @@ ChessForge is an offline chess app for Windows, built with Tauri v2, React 19, T
 - Board themes, sound effects, keyboard play and screen-reader move announcements.
 - Training: a coordinate drill, blindfold mode, an endgame trainer with eight drills, and 600 tactics puzzles with a daily puzzle, practice by difficulty and theme, and saved streaks.
 
+## Licence
+
+ChessForge is free software under the [GNU General Public License, version 3](LICENSE). It comes with no warranty. The other software in the app and its licences: [third-party.txt](public/licences/third-party.txt).
+
 ## Credits
+
+The engine is [Stockfish](https://stockfishchess.org) 19 Lite in Nathan Rugg's [stockfish.js](https://github.com/nmrugg/stockfish.js), under the GNU GPL v3 (`public/vendor/stockfish/Copying.txt`).
 
 The puzzles are a selection from the [Lichess puzzle database](https://database.lichess.org/#puzzles), released under CC0. `scripts/build_puzzle_set.mjs` rebuilds the set from the database file.
 
 ## Tech stack
 
 - Tauri v2 (Rust shell, least-privilege capabilities), Microsoft Edge WebView2
+- Capacitor 9 for Android ([building it](docs/release/android_packaging_guide.md))
 - React 19, TypeScript, Vite
 - `chess.js` 1.4, Stockfish 19 Lite (single-threaded WebAssembly, vendored; see `docs/engine/stockfish_vendor.md`), Zod
 - Vitest, Testing Library, fast-check (property tests), Playwright

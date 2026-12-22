@@ -50,7 +50,7 @@ describe("Phase 11 · Sprint 01: Release Versioning and Changelog Integrity", ()
 
       const cargoContent = fs.readFileSync(cargoPath, "utf-8");
       expect(cargoContent).toMatch(/name\s*=\s*"chessforge"/);
-      expect(cargoContent).toMatch(/version\s*=\s*"1\.4\.0"/);
+      expect(cargoContent).toMatch(/version\s*=\s*"1\.5\.0"/);
     });
 
     it("TC-VER-05: Header component displays exact version badge v1.5.0", () => {
