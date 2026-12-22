@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createSafeStorage, restoreNewerCopies } from "../safeStorage";
+import {
+  createSafeStorage,
+  READ_LIMIT_MS,
+  restoreNewerCopies,
+} from "../safeStorage";
 
 /**
  * Phase 14 · Sprint 04: saves that survive Android ending the app.
@@ -105,6 +109,24 @@ describe("Saves in web storage and in a file (P14-S04)", () => {
     phone.read.mockRejectedValueOnce(new Error("no disk"));
     await restoreNewerCopies(localStorage, phone, [KEY]);
     expect(localStorage.getItem(KEY)).toBe("1. e4 e5");
+  });
+
+  it("TC-P14S04-02: a phone that never answers does not keep the app from opening", async () => {
+    vi.useFakeTimers();
+    try {
+      const phone = fakeFiles();
+      phone.read.mockReturnValue(new Promise(() => undefined));
+      localStorage.setItem(KEY, "1. e4");
+      let isDone = false;
+      void restoreNewerCopies(localStorage, phone, [KEY]).then(() => {
+        isDone = true;
+      });
+      await vi.advanceTimersByTimeAsync(READ_LIMIT_MS);
+      expect(isDone).toBe(true);
+      expect(localStorage.getItem(KEY)).toBe("1. e4");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("TC-P14S04-03: writes one file at a time and skips what is already out of date", async () => {

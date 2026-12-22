@@ -115,6 +115,15 @@ try {
     `Sharing opened ${await phone.waitForFront(/chooser|resolver/i)}`
   );
   phone.screenshot("share-sheet");
+  if (kind === "test") {
+    // Android opens the sheet even when it was given no file.
+    const files = shell(`run-as ${phone.appId} ls -l cache/share`);
+    console.info(files.trim());
+    if (!/\s[1-9]\d* .*\.pgn/.test(files)) throw new Error("No file to share.");
+    if (/Sharing failed/.test(shell("logcat -d"))) {
+      throw new Error("The share sheet has no file.");
+    }
+  }
   phone.back();
   await phone.waitForFront(new RegExp(phone.appId.replaceAll(".", "\\.")));
   phone.back();
@@ -124,8 +133,7 @@ try {
   await phone.tap(/^Square e5, .*legal move target/i);
   phone.home();
   await pause(1_000);
-  phone.killInBackground();
-  if (phone.isRunning()) throw new Error("The app was not ended.");
+  await phone.killInBackground();
   await offerIsShown("after-kill");
 
   const trouble = phone.crashes();

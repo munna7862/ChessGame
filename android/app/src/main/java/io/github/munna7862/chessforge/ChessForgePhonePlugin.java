@@ -26,6 +26,8 @@ public class ChessForgePhonePlugin extends Plugin {
     /** A plain file name: no folder, and no name that starts with a dot. */
     private static final Pattern FILE_NAME = Pattern.compile("[A-Za-z0-9_][A-Za-z0-9._-]{0,119}");
 
+    private static final long SHARED_FILES_KEPT_MS = 60 * 60 * 1000;
+
     @PluginMethod
     public void save(PluginCall call) {
         File target = file(call, getContext().getFilesDir(), "saves");
@@ -67,7 +69,7 @@ public class ChessForgePhonePlugin extends Plugin {
         }
     }
 
-    /** Writes the one file that is shared next, and returns its address. */
+    /** Writes the file that is shared next, and returns its address. */
     @PluginMethod
     public void prepareShare(PluginCall call) {
         File target = file(call, getContext().getCacheDir(), "share");
@@ -78,7 +80,11 @@ public class ChessForgePhonePlugin extends Plugin {
         }
         File[] older = target.getParentFile().listFiles();
         if (older != null) {
-            for (File file : older) file.delete();
+            // An app that was just given one may still be reading it.
+            long limit = System.currentTimeMillis() - SHARED_FILES_KEPT_MS;
+            for (File file : older) {
+                if (file.lastModified() < limit) file.delete();
+            }
         }
         try (FileOutputStream out = new FileOutputStream(target)) {
             out.write(text.getBytes(StandardCharsets.UTF_8));

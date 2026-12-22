@@ -25,10 +25,15 @@ function unsubscribe(handle: Promise<PluginListenerHandle>): Unsubscribe {
 const warn = (what: string) => (error: unknown) =>
   console.warn(`[ChessForge] ${what} failed:`, error);
 
+let isSharing = false;
+
 async function shareText(
   filename: string,
   content: string
 ): Promise<ExportOutcome> {
+  // A second tap while the sheet opens: the first one is on its way.
+  if (isSharing) return "cancelled";
+  isSharing = true;
   try {
     const { uri } = await Native.prepareShare({
       name: filename,
@@ -43,6 +48,8 @@ async function shareText(
     }
     warn("Sharing")(error);
     return "failed";
+  } finally {
+    isSharing = false;
   }
 }
 

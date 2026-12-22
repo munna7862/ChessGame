@@ -12,11 +12,11 @@ The app does what a phone's owner expects: Back goes back, leaving it costs neit
 - The clock, the engine and the coordinate trainer go on while another app is in front.
 - Games are in web storage, which Chromium writes to disk seconds later. Android can end an app in the background at any time.
 - Exports use a browser download, which the WebView ignores while the app says "PGN exported".
-- Android knows no type for `.pgn`, so its file picker greys such files out.
+- Android may know no type for `.pgn`; its file picker then greys such files out.
 
 ## Scope
 
-1. **Back:** promotion, then the dialog in front (as Escape does), then the board when the list below is shown, a hint, trying moves, a side line, review, and a puzzle or drill, which asks first. At the board it puts the app in the background without ending it.
+1. **Back:** promotion, then the dialog in front (as Escape does; with a saved game to resume the app goes to the background instead, so the game is not lost), then the board when the list below is shown, a hint, trying moves, a side line, review, and a puzzle or drill, which asks first. At the board it puts the app in the background without ending it.
 2. **Leaving the app,** also for the share sheet and the file picker: the computer's search, the evaluation and a running analysis stop, the game is saved, and after a minute the engine's worker ends. A running clock stops and **waits for a tap** on return. Computer vs Computer waits for Resume. A round of the coordinate trainer waits for Continue. Without a clock, the computer goes on by itself.
 3. **Saving:** the game with the settings, and the library, are also written to a file at once. Each write has a number, and at start the copy with the higher one wins. The clock's balance is saved with every move, every ten seconds and on leaving.
 4. **Exports** open the share sheet. In every version the app no longer says that a file was saved when it only started a download that failed.

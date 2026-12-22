@@ -1,18 +1,24 @@
 .clock-wait-notice {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: 25;
+  z-index: 900;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   border: none;
-  border-radius: 8px;
   background: rgba(15, 23, 42, 0.88);
   color: #f8fafc;
   font: inherit;
   cursor: pointer;
+}
+
+/* On a phone's layout only the board, so New Game and More stay in reach. */
+.app-container--phone .clock-wait-notice {
+  position: absolute;
+  z-index: 25;
+  border-radius: 8px;
 }
 
 .clock-wait-notice__title {

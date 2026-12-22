@@ -99,9 +99,17 @@ export class Phone {
     shell(`am force-stop ${this.appId}`);
   }
 
-  /** Ends the process the way Android does when it needs the memory. */
-  killInBackground() {
-    shell(`am kill ${this.appId}`);
+  /**
+   * Ends the process the way Android does when it needs the memory. Android
+   * refuses for some seconds after the app was in front.
+   */
+  async killInBackground(seconds = 60) {
+    const until = Date.now() + seconds * 1000;
+    while (this.isRunning()) {
+      if (Date.now() > until) throw new Error("The app was not ended.");
+      shell(`am kill ${this.appId}`);
+      await pause(1_000);
+    }
   }
 
   /** The app in front, as package/activity. */

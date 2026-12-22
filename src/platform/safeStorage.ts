@@ -42,6 +42,19 @@ function put(storage: Storage, key: string, copy: SavedCopy): void {
   storage.setItem(key + REVISION_SUFFIX, String(copy.revision));
 }
 
+/** The app opens without the copies when the phone does not answer. */
+export const READ_LIMIT_MS = 3_000;
+
+function withinLimit<T>(answer: Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const limit = setTimeout(
+      () => reject(new Error("no answer")),
+      READ_LIMIT_MS
+    );
+    answer.then(resolve, reject).finally(() => clearTimeout(limit));
+  });
+}
+
 /** Brings back what web storage lost. Runs before the app reads anything. */
 export async function restoreNewerCopies(
   storage: Storage,
@@ -50,7 +63,7 @@ export async function restoreNewerCopies(
 ): Promise<void> {
   for (const key of keys) {
     try {
-      const copy = parseCopy(await phone.read(fileName(key)));
+      const copy = parseCopy(await withinLimit(phone.read(fileName(key))));
       if (copy && copy.revision > revisionOf(storage, key)) {
         put(storage, key, copy);
       }

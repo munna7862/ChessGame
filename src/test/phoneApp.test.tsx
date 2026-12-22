@@ -325,4 +325,210 @@ describe("On a phone (P14-S04)", () => {
     expect(screen.getByTestId("trainer-target")).toHaveTextContent("Find");
     expect(screen.getByTestId("trainer-clock").textContent).not.toBe(left);
   });
+
+  const plies = (text: string) =>
+    expect(screen.getByTestId("move-count-badge")).toHaveTextContent(text);
+
+  it("TC-P14S04-04: Undo while the clock waits takes back one move, as while the computer thinks", async () => {
+    await openApp();
+    startGame("computer", "preset-10---0--rapid-");
+    play("e2", "e4");
+    await advance(100);
+    await act(async () => {
+      const search = bridge.getRequests().at(-1);
+      if (search?.type !== "SEARCH") throw new Error("no search");
+      bridge.respondBestMove(search.request.searchToken, "e7e5");
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    play("g1", "f3");
+    await advance(100);
+    plies("3 plies");
+    await phoneSays("leave");
+    await phoneSays("return");
+    expect(shown("clock-wait-notice")).toBe(true);
+    click("btn-undo-move");
+    plies("2 plies");
+  });
+
+  it("TC-P14S04-04: time that ran out just before leaving ends the game", async () => {
+    await openApp();
+    startGame("human", "preset-1---0--bullet-");
+    play("e2", "e4");
+    await advance(59_900);
+    // The last tick has not come when the app is left.
+    time.advanceBy(200);
+    await phoneSays("leave");
+    await phoneSays("return");
+    expect(shown("game-result-modal")).toBe(true);
+    expect(shown("clock-wait-notice")).toBe(false);
+  });
+
+  it("TC-P14S04-05: Computer vs Computer waits for Resume", async () => {
+    await openApp();
+    click("btn-reset-game");
+    click("mode-engine-vs-engine");
+    click("btn-submit-new-game");
+    await advance(2_000);
+    const before = searches();
+    expect(before).toBeGreaterThan(0);
+    await phoneSays("leave");
+    await phoneSays("return");
+    await advance(5_000);
+    expect(searches()).toBe(before);
+    expect(screen.getByTestId("engine-playback-bar")).toHaveTextContent(
+      "Resume"
+    );
+  });
+
+  it("TC-P14S04-05: returning in time keeps the engine's worker", async () => {
+    await openApp();
+    startGame("computer");
+    play("e2", "e4");
+    await advance(100);
+    await phoneSays("leave");
+    await advance(30_000);
+    await phoneSays("return");
+    await advance(45_000);
+    expect(engine.state).toBe("thinking");
+    const worker = bridge;
+    await phoneSays("leave");
+    await phoneSays("return");
+    await advance(100);
+    expect(bridge).toBe(worker);
+  });
+
+  it("TC-P14S04-05: a running analysis stops, and the app says so on return", async () => {
+    await openApp();
+    play("e2", "e4");
+    play("e7", "e5");
+    click("btn-analyze-game");
+    await advance(100);
+    const before = searches();
+    expect(before).toBeGreaterThan(0);
+    await phoneSays("leave");
+    await advance(20_000);
+    expect(searches()).toBe(before);
+    await phoneSays("return");
+    expect(screen.getByTestId("toast")).toHaveTextContent(
+      "The analysis stopped when you left the app"
+    );
+  });
+
+  it("TC-P14S04-06: Back closes only the dialog in front", async () => {
+    await openApp();
+    for (const [from, to] of [
+      ["f2", "f3"],
+      ["e7", "e5"],
+      ["g2", "g4"],
+      ["d8", "h4"],
+    ] as const) {
+      play(from, to);
+    }
+    click("btn-close-result");
+    startGame("human");
+    play("e2", "e4");
+    click("btn-open-library");
+    fireEvent.click(screen.getAllByTestId(/^library-open-game-session/)[0]!);
+    await advance(0);
+    expect(shown("library-open-confirm-modal")).toBe(true);
+    await phoneSays("back");
+    expect(shown("library-open-confirm-modal")).toBe(false);
+    expect(shown("library-modal")).toBe(true);
+    await phoneSays("back");
+    expect(shown("library-modal")).toBe(false);
+  });
+
+  it("TC-P14S04-06: Back cancels a promotion, and a side line before the review", async () => {
+    await openApp();
+    click("btn-import-pgn");
+    fireEvent.change(screen.getByTestId("pgn-import-textarea"), {
+      target: { value: "1. e4 e5 2. Nf3 (2. f4 exf4 3. Nf3) 2... Nc6 *" },
+    });
+    click("btn-confirm-import-pgn");
+    click("sideline-move-p2v0.1");
+    click("btn-explore-side-line");
+    await phoneSays("back");
+    expect(shown("btn-stop-explore")).toBe(false);
+    expect(shown("sideline-banner")).toBe(true);
+    await phoneSays("back");
+    expect(shown("sideline-banner")).toBe(false);
+
+    click("btn-fen-workflow");
+    fireEvent.change(screen.getByTestId("fen-input-textarea"), {
+      target: { value: "8/P6k/8/8/8/8/8/K7 w - - 0 1" },
+    });
+    click("btn-load-fen");
+    play("a7", "a8");
+    expect(shown("promotion-dialog")).toBe(true);
+    await phoneSays("back");
+    expect(shown("promotion-dialog")).toBe(false);
+    expect(fake.phone.minimize).not.toHaveBeenCalled();
+  });
+
+  it("TC-P14S04-06: a saved game's question stays when Back leaves the app", async () => {
+    await openApp();
+    play("e2", "e4");
+    await advance(0);
+    cleanup();
+    await openApp();
+    await phoneSays("back");
+    expect(fake.phone.minimize).toHaveBeenCalledTimes(1);
+    expect(shown("game-recovery-modal")).toBe(true);
+  });
+
+  it("TC-P14S04-06: Back in a scrolled page shows the board on a phone and leaves a tablet's app", async () => {
+    vi.spyOn(window, "scrollY", "get").mockReturnValue(400);
+    await openApp();
+    // jsdom has no window size, so this is the wide layout.
+    await phoneSays("back");
+    expect(fake.phone.minimize).toHaveBeenCalledTimes(1);
+    cleanup();
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    await openApp();
+    await phoneSays("back");
+    expect(window.scrollTo).toHaveBeenCalled();
+    expect(fake.phone.minimize).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("TC-P14S04-07: a finished game is in the library's file", async () => {
+    await openApp();
+    play("f2", "f3");
+    play("e7", "e5");
+    play("g2", "g4");
+    play("d8", "h4");
+    await advance(0);
+    expect(fake.savedFiles.get("chessforge_library_v1.json")).toContain("Qh4#");
+    // Not offered again.
+    expect(savedGame()).toBeNull();
+  });
+
+  it("TC-P14S04-08: a failed library export says so", async () => {
+    await openApp();
+    play("f2", "f3");
+    play("e7", "e5");
+    play("g2", "g4");
+    play("d8", "h4");
+    click("btn-close-result");
+    click("btn-open-library");
+    fake.phone.files.shareText.mockResolvedValueOnce("failed");
+    await act(async () => click("btn-library-export-shown"));
+    expect(screen.getByTestId("toast")).toHaveTextContent(
+      "The file could not be exported"
+    );
+  });
+
+  it("TC-P14S04-09: a FEN is copied through the phone", async () => {
+    await openApp();
+    click("btn-fen-workflow");
+    await act(async () => click("btn-copy-current-fen"));
+    expect(fake.phone.files.copyText).toHaveBeenCalledWith(
+      expect.stringMatching(/^rnbqkbnr/)
+    );
+  });
 });

@@ -804,21 +804,23 @@ const AppContent: React.FC<AppContentProps> = ({
     !isEngineVsEngine &&
     !isPuzzleActive &&
     activeDrill === null;
-  const hintDisabledReason: string | null = !isHintGame
-    ? null
-    : sessionState.isGameOver
-      ? "No hints: the game is over"
-      : reviewSnapshot !== null
-        ? "Hints are for the live position: go to the last move"
-        : pendingPromotion
-          ? "Choose the promotion piece first"
-          : gameAnalysis.status === "running"
-            ? "Wait for the game analysis to finish"
-            : isEngineTurn ||
-                isEngineThinking ||
-                sessionState.players[sessionState.turn].type !== "human"
-              ? "Wait for the computer's move"
-              : null;
+  const hintDisabledReason: string | null = isClockWaiting
+    ? "The clock is stopped: tap the board to go on."
+    : !isHintGame
+      ? null
+      : sessionState.isGameOver
+        ? "No hints: the game is over"
+        : reviewSnapshot !== null
+          ? "Hints are for the live position: go to the last move"
+          : pendingPromotion
+            ? "Choose the promotion piece first"
+            : gameAnalysis.status === "running"
+              ? "Wait for the game analysis to finish"
+              : isEngineTurn ||
+                  isEngineThinking ||
+                  sessionState.players[sessionState.turn].type !== "human"
+                ? "Wait for the computer's move"
+                : null;
   const moveHint = useMoveHint({
     fen: sessionState.position.fen,
     sessionId: sessionState.id,
@@ -1373,6 +1375,8 @@ const AppContent: React.FC<AppContentProps> = ({
 
   const handlePauseEnginePlayback = () => {
     setIsEnginePlaybackPaused(true);
+    // Time that ran out since the last tick still ends the game.
+    clock.checkTimeout();
     clock.pauseClock();
     setAnnouncement("Game paused.");
   };
@@ -1645,7 +1649,8 @@ const AppContent: React.FC<AppContentProps> = ({
       return;
     }
 
-    if (isEngineThinking) {
+    // While the clock waits the computer does not think, though it is its turn.
+    if (isEngineThinking || (isClockWaiting && isEngineTurn)) {
       void cancelThinking();
       const res = undoMove();
       if (res.success) {
@@ -2132,6 +2137,7 @@ const AppContent: React.FC<AppContentProps> = ({
   };
 
   const engineReleaseRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const analysisStoppedRef = useRef<boolean>(false);
   const keepEngine = () => {
     if (engineReleaseRef.current) clearTimeout(engineReleaseRef.current);
     engineReleaseRef.current = null;
@@ -2143,15 +2149,12 @@ const AppContent: React.FC<AppContentProps> = ({
         handlePauseEnginePlayback();
       }
     } else if (clock.isRunning) {
+      clock.checkTimeout();
       clock.pauseClock();
       setClockStoppedByLeaving(true);
     }
     if (moveHint.searching) moveHint.clearHint();
-    if (gameAnalysis.status === "running") {
-      showToast("The analysis stopped when you left the app", {
-        variant: "info",
-      });
-    }
+    analysisStoppedRef.current ||= gameAnalysis.status === "running";
     saveNow();
     keepEngine();
     engineReleaseRef.current = setTimeout(
@@ -2162,6 +2165,12 @@ const AppContent: React.FC<AppContentProps> = ({
   const handleReturnToApp = () => {
     keepEngine();
     setIsAway(false);
+    if (analysisStoppedRef.current) {
+      analysisStoppedRef.current = false;
+      showToast("The analysis stopped when you left the app", {
+        variant: "info",
+      });
+    }
   };
   const handleContinueClock = () => {
     setClockStoppedByLeaving(false);
@@ -2175,9 +2184,12 @@ const AppContent: React.FC<AppContentProps> = ({
       explore.handlePromotionCancel();
     } else if (pendingPromotion) {
       handlePromotionCancel();
+    } else if (isRecoveryModalOpen) {
+      // Closing the question would let the next game replace the saved one.
+      getPhone()?.minimize();
     } else if (closeFrontDialog()) {
       // Closed as Escape does.
-    } else if (window.scrollY > 0) {
+    } else if (isPhone && window.scrollY > 0) {
       showBoardOnPhone();
     } else if (moveHint.hint) {
       moveHint.clearHint();

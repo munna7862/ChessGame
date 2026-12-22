@@ -74,7 +74,7 @@ describe("Android project (P14-S01)", () => {
     expect(gradle).not.toMatch(/versionCode\s+\d/);
   });
 
-  it("TC-P14S04-11: only one exported file at a time can be read by another app", () => {
+  it("TC-P14S04-11: only exported files can be read by another app", () => {
     const manifest = read("android/app/src/main/AndroidManifest.xml");
     const provider = /<provider[\s\S]*?<\/provider>/.exec(manifest)?.[0] ?? "";
     expect(provider).toContain('android:exported="false"');

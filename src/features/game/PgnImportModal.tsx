@@ -180,7 +180,7 @@ export const PgnImportModal: React.FC<PgnImportModalProps> = ({
             <input
               type="file"
               ref={fileInputRef}
-              // Android knows no type for .pgn and would show such files greyed
+              // Android may know no type for .pgn and show such files greyed
               // out, so a phone offers every file.
               accept={getPhone() ? undefined : ".pgn,text/plain"}
               style={{ display: "none" }}

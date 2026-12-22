@@ -14,7 +14,7 @@ function draw(root: HTMLElement, storage?: Storage): void {
   );
 }
 
-/** Loaded only on a phone, so the Windows app does not carry it. */
+/** Loaded only on a phone, so the Windows app never runs it. */
 async function drawOnPhone(root: HTMLElement): Promise<void> {
   try {
     const [{ startOnPhone }, { capacitorPhone }] = await Promise.all([
