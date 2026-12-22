@@ -184,7 +184,7 @@
 }
 
 .app-container--phone .captured-pieces-tray__list {
-  min-width: calc(var(--captured-columns, 1) * 11px);
+  min-width: calc(var(--captured-columns, 1) * 11px + 4px);
   padding-right: 4px;
 }
 
@@ -292,10 +292,6 @@
   background: #0f172a;
   box-sizing: border-box;
   overflow-y: auto;
-}
-
-.app-container--phone .engine-error-banner .btn-engine-action {
-  min-height: 44px;
 }
 
 /* The moves take the room that is left, and never less than one line. */

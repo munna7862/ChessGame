@@ -22,10 +22,12 @@ import { LONG_PRESS_MS } from "../useTouchMarks";
 class TestPointerEvent extends MouseEvent {
   readonly pointerId: number;
   readonly pointerType: string;
+  readonly isPrimary: boolean;
   constructor(type: string, init: PointerEventInit = {}) {
     super(type, init);
     this.pointerId = init.pointerId ?? 1;
     this.pointerType = init.pointerType ?? "touch";
+    this.isPrimary = this.pointerId === 1;
   }
 }
 
@@ -175,6 +177,54 @@ describe("Arrows and marks by touch (P14-S03)", () => {
     down("d4");
     hold();
     up("d4", { clientX: -30, clientY: 100 });
+    expect(screen.queryByTestId("board-annotation-overlay")).toBeNull();
+  });
+
+  it("TC-P14S03-05: a finger that trembles while it rests picks nothing up", () => {
+    const { onSquareClick } = setup();
+    const near = (px: number) => ({
+      clientX: at("e2").clientX + px,
+      clientY: at("e2").clientY,
+    });
+    down("e2");
+    move("e2", near(7));
+    expect(screen.queryByTestId("board-drag-ghost")).toBeNull();
+    hold();
+    up("e2", near(7));
+    fireEvent.click(square("e2"));
+    expect(highlight("e2")).not.toBeNull();
+    expect(onSquareClick).not.toHaveBeenCalled();
+
+    // A click later on, as a screen reader sends it, is a new one.
+    hold(100);
+    fireEvent.click(square("e2"));
+    expect(onSquareClick).toHaveBeenCalledWith("e2");
+  });
+
+  it("TC-P14S03-06: a second finger that rests leaves the first one's piece in hand", () => {
+    const { onPieceDrop } = setup();
+    down("g1");
+    move("g1", { clientX: at("g1").clientX, clientY: at("g1").clientY - 30 });
+    expect(screen.getByTestId("board-drag-ghost")).toBeInTheDocument();
+    down("a4", 2);
+    hold(LONG_PRESS_MS * 2);
+    expect(screen.getByTestId("board-drag-ghost")).toBeInTheDocument();
+    expect(highlight("a4")).toBeNull();
+    fireEvent.pointerUp(square("a4"), { pointerId: 2, ...at("a4") });
+    expect(onPieceDrop).not.toHaveBeenCalled();
+    expect(screen.getByTestId("board-drag-ghost")).toBeInTheDocument();
+  });
+
+  it("TC-P14S03-07: resting a finger on the promotion choice draws nothing", () => {
+    render(
+      <Board
+        position={createChessAdapter().getPosition()}
+        pendingPromotion={{ from: "e7", to: "e8", color: "w" }}
+      />
+    );
+    const queen = screen.getByTestId("promotion-choice-q");
+    fireEvent.pointerDown(queen, { pointerId: 1, button: 0, ...at("e8") });
+    hold(LONG_PRESS_MS * 2);
     expect(screen.queryByTestId("board-annotation-overlay")).toBeNull();
   });
 });

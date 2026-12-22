@@ -46,7 +46,8 @@ export interface UseTouchMarksResult {
 /**
  * Arrows and marks by touch (P14-S03), which the mouse draws with its right
  * button: rest a finger on a square, then lift it to mark the square or move
- * it to another one for an arrow. A second finger ends the press.
+ * it to another one for an arrow. A second finger ends the press
+ * and never starts one.
  */
 export function useTouchMarks({
   squareAt,
@@ -78,9 +79,9 @@ export function useTouchMarks({
 
   const onPointerDown = useCallback<Handler>(
     (event) => {
-      const isSecondFinger = pressRef.current !== null;
       stop();
-      if (isSecondFinger) return;
+      // Not the first finger down: the other one may be dragging a piece.
+      if (!event.isPrimary) return;
       const square = squareAt(event);
       if (!square) return;
       pressRef.current = {
