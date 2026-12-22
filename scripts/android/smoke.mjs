@@ -45,7 +45,7 @@ try {
 
   phone.install(apk);
   phone.launch();
-  await phone.see(/^White to move/, { seconds: 120 });
+  await phone.see(/^Square e2, .*White Pawn/i, { seconds: 120 });
   phone.screenshot("board");
 
   await phone.tap(/^New Game$/);

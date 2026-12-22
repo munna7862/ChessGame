@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import type { Move } from "../../domain/chess/types";
 import type { PieceSet } from "../../domain/persistence/schema";
 import type { BookMove, OpeningInfo } from "../../domain/openings";
@@ -15,6 +15,7 @@ import {
   pgnCommentText,
 } from "../../domain/chess/pgnCommentCommands";
 import { SideLineView } from "./SideLineView";
+import { useMoveNavigation } from "./useMoveNavigation";
 import { scrollRowIntoContainer } from "./scrollRowIntoContainer";
 import "./MoveHistoryPanel.css";
 
@@ -227,45 +228,26 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
 
   const movePairs = groupMovesIntoPairs(moveHistory);
   const totalMoves = moveHistory.length;
-  const currentPly = activePlyIndex ?? (totalMoves > 0 ? totalMoves - 1 : -1);
   const isReviewing = activePlyIndex !== undefined;
-  const canNavigate = Boolean(onSelectMove) && totalMoves > 0;
-  const canGoBack = canNavigate && currentPly > -1;
-  const canGoForward = canNavigate && isReviewing;
-  // While a side line is shown, Previous and Next step through it.
-  const inSideLine =
-    activeSideLine !== undefined && onSideLineStep !== undefined;
-  const canStepBack = inSideLine ? canNavigate : canGoBack;
-  const canStepForward = inSideLine
-    ? canNavigate && canStepSideLineForward
-    : canGoForward;
-  const canGoToStart = canGoBack || (inSideLine && canNavigate);
-  const canGoLive = canGoForward || (inSideLine && canNavigate);
-
-  const goToPly = useCallback(
-    (targetPly: number) => {
-      if (!onSelectMove || totalMoves === 0) return;
-      if (targetPly >= totalMoves - 1) {
-        if (onJumpToLive) {
-          onJumpToLive();
-        } else {
-          onSelectMove(totalMoves - 1);
-        }
-        return;
-      }
-      onSelectMove(Math.max(targetPly, -1));
-    },
-    [onSelectMove, onJumpToLive, totalMoves]
-  );
-
-  const stepBack = () => {
-    if (inSideLine) onSideLineStep(-1);
-    else goToPly(currentPly - 1);
-  };
-  const stepForward = () => {
-    if (inSideLine) onSideLineStep(1);
-    else goToPly(currentPly + 1);
-  };
+  const {
+    currentPly,
+    canNavigate,
+    canStepBack,
+    canStepForward,
+    canGoToStart,
+    canGoLive,
+    goToPly,
+    stepBack,
+    stepForward,
+  } = useMoveNavigation({
+    totalMoves,
+    activePlyIndex,
+    onSelectMove,
+    onJumpToLive,
+    activeSideLine,
+    onSideLineStep,
+    canStepSideLineForward,
+  });
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
     if (!canNavigate) return;

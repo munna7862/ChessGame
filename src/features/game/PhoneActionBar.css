@@ -1,0 +1,54 @@
+/* Shown only in the phone layout (P14-S02). */
+.phone-action-bar {
+  display: flex;
+  width: 100%;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  background: var(--surface-card, rgba(15, 23, 42, 0.85));
+  border: 1px solid var(--border-default, rgba(51, 65, 85, 0.8));
+  border-radius: 8px;
+}
+
+.phone-action-bar__btn {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 52px;
+  padding: 0 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary, #f8fafc);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.phone-action-bar__btn:disabled {
+  color: var(--text-muted, #64748b);
+}
+
+.phone-action-bar__btn--on {
+  color: #c084fc;
+}
+
+.phone-action-bar__btn:focus-visible {
+  outline: 2px solid var(--accent-primary, #38bdf8);
+  outline-offset: -2px;
+}
+
+.phone-action-bar__menu-icon {
+  height: 20px;
+  font-size: 1.5rem;
+  line-height: 20px;
+}
+
+.phone-action-bar .game-action-dock__spinner {
+  width: 16px;
+  height: 16px;
+}

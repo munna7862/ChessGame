@@ -1,0 +1,280 @@
+import { test, expect, type Page } from "@playwright/test";
+import {
+  P1_PGN,
+  S1_MOVES,
+  openSavedEngineGame,
+  pageMetrics,
+  isInWindow,
+  savedGameState,
+  seedSavedGame,
+} from "./helpers/layoutFixtures";
+
+/**
+ * Phase 14 · Sprint 02: the phone's play screen. Like the Windows layout
+ * guards, these measure the page instead of comparing pictures.
+ * Reference: docs/testing/test_cases_catalog_P14_S02.md
+ */
+
+const PORTRAIT = [
+  // 360×640 less a status bar and navigation buttons.
+  { width: 360, height: 568 },
+  { width: 360, height: 640 },
+  { width: 360, height: 800 },
+  { width: 412, height: 915 },
+  // An unfolded folding phone.
+  { width: 673, height: 841 },
+] as const;
+
+const LANDSCAPE = [
+  { width: 640, height: 360 },
+  { width: 844, height: 390 },
+] as const;
+
+const SIZES = [...PORTRAIT, ...LANDSCAPE];
+
+/** On the first screen in every game. */
+const PLAY_SCREEN = [
+  "main-chessboard",
+  "player-panel-w",
+  "player-panel-b",
+  "move-strip",
+  "btn-reset-game",
+  "btn-undo-move",
+  "btn-hint",
+  "btn-open-phone-menu",
+];
+
+test.use({ hasTouch: true, isMobile: true });
+
+async function boardWidth(page: Page): Promise<number> {
+  const box = await page.getByTestId("main-chessboard").boundingBox();
+  if (!box) throw new Error("the board is not rendered");
+  expect(Math.abs(box.width - box.height)).toBeLessThanOrEqual(1);
+  return box.width;
+}
+
+async function expectOnFirstScreen(page: Page, ids: string[]): Promise<void> {
+  const m = await pageMetrics(page);
+  expect(m.scrollY).toBe(0);
+  expect(m.scrollWidth).toBe(m.innerWidth);
+  for (const id of ids) {
+    expect(await isInWindow(page, id), `${id} is on the first screen`).toBe(
+      true
+    );
+  }
+  // Nothing on the first screen lies over anything else.
+  const overlaps = await page.getByTestId("board-section").evaluate((el) => {
+    const boxes = Array.from(el.children)
+      .map((child) => ({
+        name: child.getAttribute("data-testid") ?? child.className,
+        rect: child.getBoundingClientRect(),
+      }))
+      .filter(({ rect }) => rect.width > 1 && rect.height > 1);
+    return boxes.flatMap((a, i) =>
+      boxes
+        .slice(i + 1)
+        .filter(
+          (b) =>
+            a.rect.left < b.rect.right - 1 &&
+            b.rect.left < a.rect.right - 1 &&
+            a.rect.top < b.rect.bottom - 1 &&
+            b.rect.top < a.rect.bottom - 1
+        )
+        .map((b) => `${a.name} and ${b.name}`)
+    );
+  });
+  expect(overlaps).toEqual([]);
+}
+
+/** A two-player game of 60 plies, continued from storage. */
+async function openLongGame(
+  page: Page,
+  settings: Readonly<Record<string, unknown>> = {}
+): Promise<void> {
+  await seedSavedGame(
+    page,
+    savedGameState({
+      id: "phone-long-game",
+      mode: "human_vs_human",
+      moves: S1_MOVES,
+      white: { name: "White", type: "human" },
+      black: { name: "Black", type: "human" },
+      settings,
+    })
+  );
+  await page.goto("/");
+  await page.getByTestId("btn-continue-game").tap();
+  await expect(page.getByTestId("strip-move-59")).toBeVisible();
+}
+
+test.describe("Phone play screen (P14-S02)", () => {
+  for (const size of SIZES) {
+    const at = `${size.width}×${size.height}`;
+    const isPortrait = size.height > size.width;
+
+    test(`TC-P14S02-E2E-01: a new game fits one screen at ${at}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      await page.goto("/");
+      await expect(page.getByTestId("app-header")).toHaveCount(0);
+      await expectOnFirstScreen(page, PLAY_SCREEN);
+      const width = await boardWidth(page);
+      if (isPortrait) {
+        // The board takes the width, so the squares are finger-sized.
+        const most = Math.min(size.width - 8, size.height - 212);
+        expect(width).toBeGreaterThanOrEqual(most - 4);
+        expect(width / 8).toBeGreaterThanOrEqual(43);
+      } else {
+        expect(width).toBeGreaterThanOrEqual(size.height - 12);
+      }
+    });
+
+    test(`TC-P14S02-E2E-02: a 60-ply game and its review fit one screen at ${at}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      await openLongGame(page);
+      await expectOnFirstScreen(page, PLAY_SCREEN);
+      // The latest move is in the strip's visible part.
+      await expect
+        .poll(() =>
+          page.getByTestId("strip-move-59").evaluate((el) => {
+            const move = el.getBoundingClientRect();
+            const list = el.parentElement?.getBoundingClientRect();
+            return (
+              list !== undefined &&
+              move.top >= list.top - 1 &&
+              move.bottom <= list.bottom + 1
+            );
+          })
+        )
+        .toBe(true);
+
+      await page.getByTestId("strip-btn-prev").tap();
+      await expect(page.getByTestId("history-review-banner")).toContainText(
+        "Reviewing ply 59 of 60"
+      );
+      await expectOnFirstScreen(page, [...PLAY_SCREEN, "board-status-bar"]);
+      expect((await boardWidth(page)) / 8).toBeGreaterThanOrEqual(38);
+      await page.getByTestId("strip-btn-next").tap();
+      await expect(page.getByTestId("history-review-banner")).toHaveCount(0);
+    });
+
+    test(`TC-P14S02-E2E-03: Computer vs Computer with the evaluation bar fits at ${at}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      await openSavedEngineGame(page, { showEvalBar: true });
+      await expect(page.getByTestId("evaluation-bar")).toBeVisible();
+      await expectOnFirstScreen(page, [
+        "engine-playback-bar",
+        "evaluation-bar",
+        "main-chessboard",
+        "player-panel-w",
+        "player-panel-b",
+        "move-strip",
+        "btn-open-phone-menu",
+      ]);
+      expect((await boardWidth(page)) / 8).toBeGreaterThanOrEqual(36);
+    });
+
+    test(`TC-P14S02-E2E-04: a puzzle and a drill fit at ${at}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      await page.goto("/");
+      await page.getByTestId("btn-open-phone-menu").tap();
+      await page.getByTestId("btn-open-puzzles").tap();
+      await page.getByTestId("btn-start-daily-puzzle").tap();
+      await expectOnFirstScreen(page, [
+        "puzzle-bar",
+        "main-chessboard",
+        "move-strip",
+        "btn-open-phone-menu",
+      ]);
+      expect((await boardWidth(page)) / 8).toBeGreaterThanOrEqual(40);
+
+      await page.getByTestId("btn-puzzle-exit").tap();
+      await page.getByTestId("btn-open-phone-menu").tap();
+      await page.getByTestId("btn-open-endgame-training").tap();
+      await page.getByTestId("drill-option-kqk").tap();
+      await page.getByTestId("btn-start-drill").tap();
+      await expect(page.getByTestId("drill-goal-text")).toBeVisible();
+      await expectOnFirstScreen(page, [
+        "main-chessboard",
+        "move-strip",
+        "btn-open-phone-menu",
+      ]);
+      expect((await boardWidth(page)) / 8).toBeGreaterThanOrEqual(40);
+    });
+  }
+
+  test("TC-P14S02-E2E-05: play, ask for a hint and take a move back by touch", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.goto("/");
+    await page.getByTestId("btn-reset-game").tap();
+    await page.getByTestId("mode-human-vs-engine").tap();
+    await page.getByTestId("btn-submit-new-game").tap();
+    await page.getByTestId("board-square-e2").tap();
+    await page.getByTestId("board-square-e4").tap();
+    await expect(page.getByTestId("strip-move-1")).toBeVisible({
+      timeout: 15_000,
+    });
+
+    const before = await boardWidth(page);
+    await page.getByTestId("btn-hint").tap();
+    await expect(page.getByTestId("hint-card")).toBeVisible({
+      timeout: 15_000,
+    });
+    expect(await isInWindow(page, "hint-card")).toBe(true);
+    expect(await boardWidth(page)).toBe(before);
+
+    await page.getByTestId("btn-undo-move").tap();
+    await expect(page.getByTestId("strip-move-1")).toHaveCount(0);
+  });
+
+  test("TC-P14S02-E2E-06: the full move list is below, and choosing a move shows the board", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await openLongGame(page);
+    await page.getByTestId("strip-btn-all").tap();
+    await expect.poll(() => isInWindow(page, "move-history-panel")).toBe(true);
+    expect((await pageMetrics(page)).scrollY).toBeGreaterThan(0);
+    await page.getByTestId("move-cell-59").tap();
+    await expect.poll(async () => (await pageMetrics(page)).scrollY).toBe(0);
+  });
+
+  test("TC-P14S02-E2E-07: turning the phone keeps the game, and a wide window has the Windows layout", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 412, height: 915 });
+    await openLongGame(page);
+    await page.setViewportSize({ width: 915, height: 412 });
+    await expectOnFirstScreen(page, PLAY_SCREEN);
+    await expect(page.getByTestId("strip-move-59")).toBeVisible();
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await expect(page.getByTestId("app-header")).toBeVisible();
+    await expect(page.getByTestId("move-strip")).toHaveCount(0);
+    await expect(page.getByTestId("move-cell-59")).toBeVisible();
+  });
+
+  test("TC-P14S02-E2E-08: bars for an imported game and engine lines share the first screen", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/");
+    await page.getByTestId("btn-open-phone-menu").tap();
+    await page.getByTestId("btn-import-pgn").tap();
+    await page.getByTestId("pgn-import-textarea").fill(P1_PGN);
+    await page.getByTestId("btn-confirm-import-pgn").tap();
+    await expect(page.getByTestId("strip-move-30")).toBeVisible();
+    await page.getByTestId("btn-open-phone-menu").tap();
+    await page.getByTestId("btn-toggle-blindfold").tap();
+    await expect(page.getByTestId("blindfold-bar")).toBeVisible();
+    await expectOnFirstScreen(page, [...PLAY_SCREEN, "blindfold-bar"]);
+  });
+});
