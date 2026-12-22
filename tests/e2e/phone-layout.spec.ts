@@ -441,7 +441,16 @@ test.describe("Phone play screen (P14-S02)", () => {
       ]) {
         expect(await isInWindow(page, id), id).toBe(true);
       }
-      await page.getByTestId("btn-engine-fallback-2p").tap();
+      // A plain touch where the button is: tap() may scroll the page first,
+      // and this is about what the page does by itself.
+      const answer = await page
+        .getByTestId("btn-engine-fallback-2p")
+        .boundingBox();
+      if (!answer) throw new Error("the answer is not rendered");
+      await page.touchscreen.tap(
+        answer.x + answer.width / 2,
+        answer.y + answer.height / 2
+      );
       await expect(page.getByTestId("engine-error-banner")).toHaveCount(0);
       await expectOnFirstScreen(page, PLAY_SCREEN);
     });
