@@ -34,7 +34,7 @@ const SIZES = [...PORTRAIT, ...LANDSCAPE];
 
 /** On the first screen in every game. */
 const PLAY_SCREEN = [
-  "main-chessboard",
+  "chess-board-wrapper",
   "player-panel-w",
   "player-panel-b",
   "move-strip",
@@ -47,7 +47,7 @@ const PLAY_SCREEN = [
 test.use({ hasTouch: true, isMobile: true });
 
 async function boardWidth(page: Page): Promise<number> {
-  const box = await page.getByTestId("main-chessboard").boundingBox();
+  const box = await page.getByTestId("chess-board-wrapper").boundingBox();
   if (!box) throw new Error("the board is not rendered");
   expect(Math.abs(box.width - box.height)).toBeLessThanOrEqual(1);
   return box.width;
@@ -218,7 +218,7 @@ test.describe("Phone play screen (P14-S02)", () => {
       await expectOnFirstScreen(page, [
         "engine-playback-bar",
         "evaluation-bar",
-        "main-chessboard",
+        "chess-board-wrapper",
         "player-panel-w",
         "player-panel-b",
         "move-strip",
@@ -237,7 +237,7 @@ test.describe("Phone play screen (P14-S02)", () => {
       await page.getByTestId("btn-start-daily-puzzle").tap();
       await expectOnFirstScreen(page, [
         "puzzle-bar",
-        "main-chessboard",
+        "chess-board-wrapper",
         "move-strip",
         "btn-open-phone-menu",
       ]);
@@ -250,7 +250,7 @@ test.describe("Phone play screen (P14-S02)", () => {
       await page.getByTestId("btn-start-drill").tap();
       await expect(page.getByTestId("drill-goal-text")).toBeVisible();
       await expectOnFirstScreen(page, [
-        "main-chessboard",
+        "chess-board-wrapper",
         "move-strip",
         "btn-open-phone-menu",
       ]);
