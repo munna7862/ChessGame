@@ -63,7 +63,7 @@ describe("Android project (P14-S01)", () => {
   it("TC-P14S01-08: the app id, the WebView floor and the page to show below it", () => {
     const config = read("capacitor.config.ts");
     expect(config).toContain('appId: "io.github.munna7862.chessforge"');
-    expect(config).toContain("minWebViewVersion: 91");
+    expect(config).toContain("minWebViewVersion: 109");
     const errorPage = /errorPath: "([^"]+)"/.exec(config)?.[1] ?? "";
     expect(read(`public/${errorPage}`)).toContain("Android System WebView");
     const gradle = read("android/app/build.gradle");

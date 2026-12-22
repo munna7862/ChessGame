@@ -302,19 +302,20 @@ export class Phone {
 
   /**
    * Memory in MB: the app's process and the WebView renderer, which runs the
-   * page and the engine in a process of its own.
+   * page and the engine in a process of its own. Read from the kernel, which
+   * takes the emulator's root: before Android 15 `dumpsys meminfo` asks the
+   * renderer itself, and that crashes it.
    */
   memory() {
-    const total = (process) => {
-      const out = shell(`dumpsys meminfo ${process}`);
-      const kb = /TOTAL PSS:\s+(\d+)|^\s*TOTAL\s+(\d+)/m.exec(out);
-      return kb ? Math.round(Number(kb[1] ?? kb[2]) / 1024) : 0;
+    const total = (pid) => {
+      const out = shell(`su 0 cat /proc/${pid}/smaps_rollup`);
+      return Math.round(Number(/^Pss:\s+(\d+)/m.exec(out)?.[1] ?? 0) / 1024);
     };
     const renderers = shell("ps -A -o PID,NAME")
       .split("\n")
-      .filter((line) => /webview.*sandboxed_process|sandboxed_process.*webview/i.test(line))
+      .filter((line) => /webview.*sandboxed_process/i.test(line))
       .map((line) => line.trim().split(/\s+/)[0]);
-    const app = total(this.appId);
+    const app = total(shell(`pidof ${this.appId}`).trim());
     const renderer = renderers.reduce((sum, pid) => sum + total(pid), 0);
     if (app === 0 || renderer === 0) {
       throw new Error(

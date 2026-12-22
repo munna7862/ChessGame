@@ -54,7 +54,7 @@ fi
 config="$(unzip -p "$apk" assets/capacitor.config.json)"
 node -e '
   const config = JSON.parse(process.argv[1]);
-  if (config.android?.minWebViewVersion !== 91) process.exit(1);
+  if (config.android?.minWebViewVersion !== 109) process.exit(1);
   if (config.server?.errorPath !== "webview-update.html") process.exit(1);
 ' "$config" || fail "The oldest WebView or its page is not set."
 [ "$(unzip -l "$apk" | grep -c "assets/public/webview-update.html" || true)" -eq 1 ] ||

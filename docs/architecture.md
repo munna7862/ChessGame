@@ -136,7 +136,7 @@ graph TD
 - **Role:** The Android app: Capacitor 9 serves the same Vite build to Android's System WebView from inside the package ([ADR-006](adr/ADR-006-capacitor-for-android.md)).
 - **Responsibilities:**
   - `android/`: the Gradle project, icon, colours and manifest. It holds no version of its own; `versionName` and `versionCode` come from `package.json`.
-  - `capacitor.config.ts`: app id, dark start colour, and WebView 91 as the oldest that runs the engine (WebAssembly SIMD). An older one shows `public/webview-update.html`.
+  - `capacitor.config.ts`: app id, dark start colour, and WebView 109 as the oldest it accepts, which the emulator tests play on. An older one shows `public/webview-update.html`.
   - `src/platform/`: the only folder that imports `@capacitor/*`. The rest of the code asks it questions such as `isPhoneApp()` and never learns which shell is running, so the shell can be replaced.
 - **Test app:** `vite build --mode phone-test` adds a measuring page (`src/features/phoneTest/`). The normal build does not contain it, and CI checks that.
 
