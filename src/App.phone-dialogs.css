@@ -346,3 +346,13 @@
 .app-container--phone .promotion-choices-grid {
   gap: 4px;
 }
+
+/* A phone has no keys to name. */
+.app-container--phone [role="dialog"] .hotkey-badge {
+  display: none;
+}
+
+.app-container--phone [role="dialog"] .pgn-export-summary {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
