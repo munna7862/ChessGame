@@ -1,0 +1,61 @@
+name: ProbeKey
+on:
+  push:
+    branches: [claude/p14-probe]
+permissions:
+  contents: read
+jobs:
+  key:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: make a throwaway key with Windows PowerShell
+        shell: powershell
+        run: |
+          $p = ConvertTo-SecureString "throwaway-Probe-1234" -AsPlainText -Force
+          .\scripts\android\create_release_key.ps1 -Folder "$env:RUNNER_TEMP\k" -Password $p
+          Get-ChildItem "$env:RUNNER_TEMP\k"
+          try { .\scripts\android\create_release_key.ps1 -Folder "$env:RUNNER_TEMP\k" -Password $p; exit 1 } catch { "refused: $_" }
+          try { .\scripts\android\create_release_key.ps1 -Folder "$env:RUNNER_TEMP\k2" -Password (ConvertTo-SecureString "short" -AsPlainText -Force); exit 1 } catch { "refused: $_" }
+          exit 0
+      - name: and with PowerShell 7
+        shell: pwsh
+        run: |
+          .\scripts\android\create_release_key.ps1 -Folder "$env:RUNNER_TEMP\k3" -Password (ConvertTo-SecureString "throwaway-Probe-1234" -AsPlainText -Force) *>&1 | Tee-Object out.txt
+          Copy-Item out.txt "$env:RUNNER_TEMP\k3\out.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: throwaway
+          path: ${{ runner.temp }}/k3
+  sign:
+    needs: key
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/download-artifact@v4
+        with:
+          name: throwaway
+          path: k
+      - run: npm ci && npm run build && npx cap sync android
+      - name: sign
+        env:
+          ANDROID_KEYSTORE_PASSWORD: throwaway-Probe-1234
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/r.keystore
+        run: |
+          base64 --decode < k/ANDROID_KEYSTORE_BASE64.txt > "$ANDROID_KEYSTORE_FILE"
+          ./android/gradlew -p android :app:assembleRelease --no-daemon
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          fp=$(tr -d '\0\r' < k/out.txt | grep -oE '[0-9a-f]{64}')
+          echo "fingerprint $fp"
+          scripts/android/check_apk.sh $apk release "$fp"
+          if scripts/android/check_apk.sh $apk release; then echo "BAD: accepted as test key"; exit 1; fi
+          if scripts/android/check_apk.sh $apk release 0000; then echo "BAD: wrong key"; exit 1; fi
+          echo ALL GOOD
