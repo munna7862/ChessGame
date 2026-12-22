@@ -1,0 +1,51 @@
+# Android Packaging Guide
+
+How the Android app is built, checked and tried on a phone. Why it is built this way: [ADR-006](../adr/ADR-006-capacitor-for-android.md).
+
+## 1. The Two Packages
+
+| Package           | Built from                                  | App id                                 | For                                                        |
+| :---------------- | :------------------------------------------ | :------------------------------------- | :--------------------------------------------------------- |
+| **Test app**      | `npm run build:phone-test`, `assembleDebug` | `io.github.munna7862.chessforge.debug` | Phones. Named "ChessForge Test"; has a measuring page      |
+| **Release shape** | `npm run build`, `assembleRelease`          | `io.github.munna7862.chessforge`       | CI only, to check what a release will be. Never handed out |
+
+Both are signed with the public test key. A real release is built in Sprint 6 with the owner's key.
+
+## 2. Building
+
+CI (`.github/workflows/android.yml`) builds and checks both on every pull request, then plays a move in each on an emulator with the network off.
+
+On your own computer you need Node.js 24, Java 21 and the Android SDK (platform 37):
+
+```bash
+npm run android:sync                          # web build, then copy it into android/
+./android/gradlew -p android assembleDebug    # android\gradlew.bat on Windows
+```
+
+The APK is in `android/app/build/outputs/apk/debug/`. For the measuring page, run `npm run build:phone-test`, set `CHESSFORGE_WEB_DIR=dist-phone-test`, then `npx cap sync android` in place of the first line.
+
+With an emulator running, or a phone connected with USB debugging:
+
+```bash
+node scripts/android/smoke.mjs <path to the APK> test
+```
+
+It turns on airplane mode and leaves it on.
+
+## 3. Trying It on a Phone (CHK-P14-01)
+
+About 30 minutes. The phone needs Android 8 or newer.
+
+1. **Get it.** On the phone, signed in to GitHub, open the newest green run of the **Android** workflow, and download **ChessForge-Test** under Artifacts. It is a zip; open it in the Files app and tap `ChessForge-Test.apk`.
+2. **Allow it.** Android asks to allow installs from that app, and may warn that it does not know the developer. That is expected for an app that is not from a store.
+3. **Turn on flight mode,** then open **ChessForge Test**. The board should appear within a few seconds.
+4. **Measure.** Tap the version number beside the name five times, then **Run the measurement**, then **Copy**. Paste it in a note.
+5. **Turn on the evaluation bar:** Settings, then Gameplay, then the evaluation bar switch.
+6. **Play for about 15 minutes** against Level 3 with the sound on, to the end of the game if you can. Every reply should come, and moves, captures and checks should make a sound. Note whether the board stutters, or the app closes by itself.
+7. **Play ten moves** against Elo 1600, with the bar still on.
+8. **Close it.** Make a move, wait ten seconds, close the app from the recent apps list, and open it again. It should offer the game with that move.
+9. **Look at Back and export.** Press Back inside Settings: it leaves the app instead of closing Settings. Export PGN saves nothing. Both are expected; Sprint 4 adds them.
+
+Send back the measurement, the phone's model and Android version, and anything that looked wrong. The buttons are small and the page scrolls: that is Sprints 2 and 3.
+
+A later test build installs over this one and keeps its games.

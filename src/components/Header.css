@@ -9,6 +9,16 @@
   border-bottom: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.15));
 }
 
+/* On a phone the buttons go below the name, or the page would be wider than
+   the screen. */
+@media (max-width: 640px) {
+  .app-header,
+  .app-header__actions {
+    flex-wrap: wrap;
+    row-gap: 0.4rem;
+  }
+}
+
 .app-header__brand-group {
   display: flex;
   align-items: center;

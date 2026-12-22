@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The dark theme's page colour (surface base). -->
+    <color name="page_background">#0F172A</color>
+    <!-- Behind the icon, close to the edge colour of its own background. -->
+    <color name="ic_launcher_background">#2B2766</color>
+</resources>

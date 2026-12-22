@@ -2,7 +2,7 @@
 
 **Document Version:** `1.0.0`  
 **Status:** `Approved Baseline`  
-**Target Platform:** Windows 10/11 x64 Desktop  
+**Target Platforms:** Windows 10/11 x64 desktop; Android 8.0 and newer phones from v1.5.0 ([Phase 14](../planning/phases/14-phase-android-app.md))  
 **Architecture Model:** Local-First Desktop (Tauri v2 + React + TypeScript + Stockfish WASM)
 
 ---
@@ -281,7 +281,7 @@ To ensure high product quality and reliable desktop delivery, the following feat
 3. **No Central Database / Cloud Infrastructure:** No remote databases, Redis, Docker clusters, or REST APIs.
 4. **No Chess Variants:** No Chess960 (Fischer Random), King of the Hill, 3-Check, Bughouse, or Crazyhouse.
 5. **No Speculative Complex Analytics:** No real-time cloud engine evaluation graphs, blunder analytics graphs, or opening book database explorer in v1 (reserved for future release phases).
-6. **No Mobile / Web Deployments:** Build and distribution targets Windows 10/11 x64 desktop exclusively.
+6. **No Web Deployments:** Builds are distributed for Windows 10/11 x64 and, from v1.5.0, for Android phones. The game is not published as a website, and there is no iPhone app.
 
 ---
 
@@ -294,12 +294,18 @@ To ensure high product quality and reliable desktop delivery, the following feat
 - **Memory Footprint:** Application total memory $< 200\text{MB}$ during active gameplay; no memory leaks during multi-hour sessions.
 - **Engine Worker CPU Bounds:** AI calculations must not freeze the OS or cause stutter in audio/animations.
 
+On an Android phone (Phase 14) the limits are:
+
+- **Engine:** at least 100,000 positions a second on the owner's phone; below that the phone shows one engine line and keeps the evaluation bar off by default, and below 30,000 the engine build is reconsidered.
+- **Memory:** the app and its WebView renderer together under 600 MB while the engine thinks.
+
 ### 9.2 Desktop Integration & Display
 
 - **Windows High-DPI:** Crisp, vector-based board and piece rendering on 100%, 125%, 150%, and 200% Windows display scaling.
 - **Frameless/Native Window:** Clean native Windows frame with standard minimize, maximize, and close controls.
 - **Keyboard Navigation & Accessibility:** Full board navigation using arrow keys + Enter/Space for square selection; ARIA announcements for screen readers.
 - **Distribution Package:** Offline standalone Windows Installer (`.msi` / `.exe` via NSIS) with uninstaller and clean registry footprint.
+- **Android Package:** One APK that installs from a file, works in flight mode and asks for no permission.
 
 ---
 

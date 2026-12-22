@@ -23,9 +23,13 @@
     "test:visual:update": "playwright test -c playwright.visual.config.ts --update-snapshots",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
-    "tauri:build": "tauri build"
+    "tauri:build": "tauri build",
+    "android:sync": "npm run build && cap sync android",
+    "build:phone-test": "tsc -b && vite build --mode phone-test --outDir dist-phone-test"
   },
   "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/core": "9.2.0",
     "@tauri-apps/api": "2.13.0",
     "chess.js": "1.4.0",
     "clsx": "^2.1.1",
@@ -35,6 +39,7 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@capacitor/cli": "9.2.0",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.62.1",
     "@tauri-apps/cli": "2.13.0",

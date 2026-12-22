@@ -1,4 +1,6 @@
 import React, {
+  lazy,
+  Suspense,
   useState,
   useEffect,
   useCallback,
@@ -132,6 +134,16 @@ import { soundService } from "./services/sound";
 import type { SettingsService } from "./domain/persistence/settings";
 import "./App.css";
 
+/**
+ * The phone test app's measuring page (P14-S01). Vite replaces the mode at
+ * build time, so the normal build has neither the page nor the import.
+ */
+const PhoneTestPage =
+  import.meta.env.MODE === "phone-test"
+    ? lazy(() => import("./features/phoneTest/PhoneTestPage"))
+    : null;
+const PHONE_TEST_TAPS = 5;
+
 export interface AppProps {
   readonly timeProvider?: TimeProvider | undefined;
   readonly persistenceService?: PersistenceService | undefined;
@@ -258,6 +270,15 @@ const AppContent: React.FC<AppContentProps> = ({
   const [isAboutModalOpen, setIsAboutModalOpen] = useState<boolean>(false);
   const blindfold = useBlindfold();
   const [isTrainerOpen, setIsTrainerOpen] = useState<boolean>(false);
+  const [isPhoneTestOpen, setIsPhoneTestOpen] = useState<boolean>(false);
+  const versionTapsRef = useRef(0);
+  const handleVersionTap = useCallback(() => {
+    versionTapsRef.current += 1;
+    if (versionTapsRef.current >= PHONE_TEST_TAPS) {
+      versionTapsRef.current = 0;
+      setIsPhoneTestOpen(true);
+    }
+  }, []);
   const [isEndgameTrainerOpen, setIsEndgameTrainerOpen] =
     useState<boolean>(false);
   const [solvedDrillIds, setSolvedDrillIds] = useState<readonly string[]>([]);
@@ -1980,6 +2001,7 @@ const AppContent: React.FC<AppContentProps> = ({
         onOpenSettings={() => setIsSettingsModalOpen(true)}
         onOpenShortcuts={() => setIsShortcutsModalOpen(true)}
         onOpenAbout={() => setIsAboutModalOpen(true)}
+        onVersionTap={PhoneTestPage ? handleVersionTap : undefined}
       />
       <main className="main-content">
         <div className="board-section" data-testid="board-section">
@@ -2701,6 +2723,12 @@ const AppContent: React.FC<AppContentProps> = ({
           isOpen={isShortcutsModalOpen}
           onClose={() => setIsShortcutsModalOpen(false)}
         />
+
+        {PhoneTestPage && isPhoneTestOpen && (
+          <Suspense fallback={null}>
+            <PhoneTestPage onClose={() => setIsPhoneTestOpen(false)} />
+          </Suspense>
+        )}
 
         <AboutModal
           isOpen={isAboutModalOpen}

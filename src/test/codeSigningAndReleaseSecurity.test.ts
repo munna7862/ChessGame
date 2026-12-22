@@ -113,6 +113,12 @@ describe("Phase 11 · Sprint 03: Code Signing and Release Security", () => {
       "test-results",
     ]);
 
+    // The public key of Android test builds (docs/security-model.md, §12): the
+    // one key file allowed, and only while it is this exact file.
+    const testKey = path.join(rootDir, "android/app/chessforge-test.keystore");
+    const testKeySha256 =
+      "f71714e33400de711c8ae59f011be4396c6f6f405b5fad1f3235c8de0e29347b";
+
     function scanDir(dir: string) {
       const entries = fs.readdirSync(dir, { withFileTypes: true });
       for (const entry of entries) {
@@ -123,6 +129,15 @@ describe("Phase 11 · Sprint 03: Code Signing and Release Security", () => {
         if (entry.isDirectory()) {
           scanDir(fullPath);
         } else if (entry.isFile()) {
+          if (fullPath === testKey) {
+            expect(
+              crypto
+                .createHash("sha256")
+                .update(fs.readFileSync(fullPath))
+                .digest("hex")
+            ).toBe(testKeySha256);
+            continue;
+          }
           const ext = path.extname(entry.name).toLowerCase();
           expect(
             forbiddenExtensions.includes(ext),

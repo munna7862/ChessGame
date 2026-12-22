@@ -1,0 +1,59 @@
+apply plugin: 'com.android.application'
+
+// One version for Windows and Android: versionName is package.json's, and
+// versionCode, which must grow with every release, is
+// major * 10000 + minor * 100 + patch (1.4.0 is 10400).
+def appVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version as String
+def (vMajor, vMinor, vPatch) = appVersion.tokenize('.-')[0..2].collect { it as int }
+
+android {
+    namespace = "io.github.munna7862.chessforge"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "io.github.munna7862.chessforge"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode vMajor * 10000 + vMinor * 100 + vPatch
+        versionName appVersion
+        aaptOptions {
+            // Files left out of the packaged web build (Capacitor's default).
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        // A fixed key for test builds, kept in the repository on purpose. It
+        // protects nothing: without it every CI build would be signed
+        // differently and could not install over the last one.
+        testKey {
+            storeFile file('chessforge-test.keystore')
+            storePassword 'chessforge-test'
+            keyAlias 'chessforge-test'
+            keyPassword 'chessforge-test'
+        }
+    }
+    buildTypes {
+        // The test app: installs beside the released one, under its own name.
+        debug {
+            applicationIdSuffix ".debug"
+            signingConfig signingConfigs.testKey
+        }
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // CI checks the shape of a release with -PtestSigned. Without it
+            // the build is unsigned and cannot be installed by accident.
+            if (project.hasProperty('testSigned')) {
+                signingConfig signingConfigs.testKey
+            }
+        }
+    }
+}
+
+dependencies {
+    implementation "androidx.appcompat:appcompat:$rootProject.ext.androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$rootProject.ext.androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$rootProject.ext.coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+}
+
+apply from: 'capacitor.build.gradle'

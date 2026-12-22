@@ -43,6 +43,10 @@ npm run tauri:dev    # desktop app
 npm run tauri:build  # Windows .exe (NSIS) and .msi bundles
 ```
 
+### Android (in development, Phase 14)
+
+The Android app is the same web build inside Capacitor. CI builds it, so nothing extra is needed to try it: see the [Android packaging guide](docs/release/android_packaging_guide.md). To build it yourself: Node.js 24, Java 21 and the Android SDK, then `npm run android:sync` and `android\gradlew.bat -p android assembleDebug`.
+
 ## Tests
 
 ```powershell
@@ -65,6 +69,7 @@ The test pyramid and golden FEN fixtures are described in [docs/testing-strategy
   - `frontend-checks`: format, lint, typecheck, unit tests, Vite build
   - `e2e-tests`: Playwright in headless Chromium, traces kept on failure
   - `desktop-windows-build`: `cargo test`, `cargo clippy -D warnings` and a release `cargo check` on Windows
+- **Android** (`android.yml`, every push and pull request to `main`): builds the Android test app and a release-shaped app, checks both and plays a move in each on an emulator. The test app is kept for 30 days as the run's `ChessForge-Test` artifact.
 - **Release Automation** (`release.yml`, on a `v*` tag or manual dry run): re-runs the checks, builds the NSIS and MSI bundles on Windows and publishes them to GitHub Releases with checksums.
 
 See the [CI workflow guide](docs/guides/ci_workflow_guide.md) for details.

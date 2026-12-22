@@ -6,6 +6,8 @@ coverage
 playwright-report
 test-results
 src-tauri/target
+android
+dist-phone-test
 .tauri
 *.tsbuildinfo
 package-lock.json

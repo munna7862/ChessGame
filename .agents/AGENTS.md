@@ -6,9 +6,10 @@ These rules apply universally to all tasks, workflows, and projects within the *
 
 ## 1. The Core Engineering & Local-First Mandates
 
-- **Local-First Windows Desktop Application:** ChessForge v1 is a 100% local Windows desktop application. Agents **MUST NOT** introduce backend services, databases, cloud infrastructure, authentication servers, microservices, message queues, Redis, Kubernetes, or remote telemetry platforms.
+- **Local-First Application for Windows and Android:** ChessForge is a 100% local application: a Windows desktop app and, from Phase 14, an Android phone app from the same source ([ADR-006](docs/adr/ADR-006-capacitor-for-android.md)). Agents **MUST NOT** introduce backend services, databases, cloud infrastructure, authentication servers, microservices, message queues, Redis, Kubernetes, or remote telemetry platforms.
 - **Budget & Resource Discipline:** Default to zero-cost, open-source infrastructure (Stockfish WASM, local Rust/Tauri v2 toolchain, GitHub Actions).
 - **Hardware & Desktop Guardrails:** Enforce strict memory bounds ($< 150\text{ MB}$ total application footprint), non-blocking UI threads, 60fps rendering frame budgets, and CPU throttling controls for AI engine evaluation (Stockfish WASM worker concurrency limits) to prevent system degradation or UI freezes on Windows 10/11.
+- **Phone Guardrails (Android):** The phone app has its own memory budget: the app and its WebView renderer together stay under $600\text{ MB}$, and CI reports a build that goes over. The app declares no permission, `INTERNET` included.
 
 ---
 
@@ -20,6 +21,7 @@ These rules apply universally to all tasks, workflows, and projects within the *
   - **UI Presentation Layer:** React 19 + Vite, board rendering, drag-and-drop gestures, animations, and transient UI state. No chess rule validation in components.
   - **Engine Bridge:** Non-blocking WebWorker interface communicating with Stockfish via UCI protocol. The engine is an advisor, not the authority.
   - **Desktop Platform Layer:** Tauri v2 / Rust IPC for OS file dialogs, native window frame, settings storage, and clipboard.
+  - **Phone Platform Layer:** Capacitor on Android. Only `src/platform/` may import `@capacitor/*`; the chess domain never imports `src/platform/`.
 - **Single Authoritative State:** Avoid duplicate mutable state. The Chess Domain / Game Session is the single runtime source of truth. Persistence is a snapshot; engine state is ephemeral; UI state is transient.
 - **Strict Type Safety:** `any` is strictly prohibited. Utilize TypeScript in `strict: true` mode and Rust's strong type system. All untrusted external/persisted boundary inputs (Tauri IPC commands, WebWorker messages, local persistence, imported PGN/FEN) must be validated at runtime using Zod in TypeScript and Serde in Rust.
 - **Centralized Error Handling:** Never leak unformatted raw stack traces or internal engine panics to the desktop UI. All IPC and domain operations must return standardized `Result<T, AppError>` error contracts.
@@ -188,13 +190,13 @@ A sprint feature is complete and ready for release only when:
 
 To ensure codebase integrity and prevent accidental regressions or unauthorized system modifications during autonomous execution, files are categorized into protected zones:
 
-| Protection Tier                               | Workspace Paths & Files                                                                                                            | Modification Rules                                                                                                                 |
-| :-------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
-| **Tier 1: Core Tooling & Lockfiles**          | `package.json`, `package-lock.json`, `tsconfig*.json`, `vite.config.ts`, `playwright.config.ts`, `eslint.config.js`, `.prettierrc` | Modified ONLY when dependency additions or tooling changes are explicitly authorized in the active sprint plan.                    |
-| **Tier 2: Core Architecture & Security**      | `docs/adr/`, `docs/architecture.md`, `docs/security-model.md`, `src-tauri/capabilities/`, `src-tauri/tauri.conf.json`              | Requires explicit sign-off from **Dev Architect** and **Security Officer**. Native capability changes must remain least-privilege. |
-| **Tier 3: CI/CD Workflows**                   | `.github/workflows/ci.yml`, `.github/pull_request_template.md`                                                                     | Modified ONLY by **DevOps Engineer** or **Dev Architect** with full YAML validation and action pinning.                            |
-| **Tier 4: Agent Governance & Rules**          | `AGENTS.md`, `.agents/AGENTS.md`, `.agents/skills/`                                                                                | Synced and maintained across canonical locations. Changes must be verified against the workspace operating contract.               |
-| **Tier 5: Version Control & System Metadata** | `.git/`, `.gitignore`                                                                                                              | Agents must never directly edit files inside `.git/` directory.                                                                    |
+| Protection Tier                               | Workspace Paths & Files                                                                                                                                  | Modification Rules                                                                                                                 |
+| :-------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
+| **Tier 1: Core Tooling & Lockfiles**          | `package.json`, `package-lock.json`, `tsconfig*.json`, `vite.config.ts`, `playwright.config.ts`, `eslint.config.js`, `.prettierrc`                       | Modified ONLY when dependency additions or tooling changes are explicitly authorized in the active sprint plan.                    |
+| **Tier 2: Core Architecture & Security**      | `docs/adr/`, `docs/architecture.md`, `docs/security-model.md`, `src-tauri/capabilities/`, `src-tauri/tauri.conf.json`, `android/`, `capacitor.config.ts` | Requires explicit sign-off from **Dev Architect** and **Security Officer**. Native capability changes must remain least-privilege. |
+| **Tier 3: CI/CD Workflows**                   | `.github/workflows/`, `.github/pull_request_template.md`                                                                                                 | Modified ONLY by **DevOps Engineer** or **Dev Architect** with full YAML validation and action pinning.                            |
+| **Tier 4: Agent Governance & Rules**          | `AGENTS.md`, `.agents/AGENTS.md`, `.agents/skills/`                                                                                                      | Synced and maintained across canonical locations. Changes must be verified against the workspace operating contract.               |
+| **Tier 5: Version Control & System Metadata** | `.git/`, `.gitignore`                                                                                                                                    | Agents must never directly edit files inside `.git/` directory.                                                                    |
 
 ---
 
@@ -206,6 +208,7 @@ Agents may autonomously execute standard non-destructive development, testing, a
 
 - **Testing & Quality:** `npm test`, `npm run test:unit`, `npm run test:e2e`, `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run format`, `npm run build`, `cargo test`, `cargo check`, `cargo clippy`.
 - **Application Execution:** `npm run dev`, `npm run tauri:dev`, `npm run tauri:build`, `npx playwright test`.
+- **Android:** `npm run android:sync`, `npm run build:phone-test`, `npx cap sync android`, `./android/gradlew -p android assembleDebug`, and `scripts/android/*` against an emulator or a phone its owner connected for it.
 - **Git & Version Control:** `git status`, `git diff`, `git log`, `git branch`, `git checkout -b <branch>`, `git checkout <branch>`, `git add <files>`, `git commit -m "<message>"`, `git push -u origin <branch>`.
 - **GitHub CLI:** `gh pr create`, `gh pr view`, `gh pr status`, `gh pr list`, `gh run list`.
 

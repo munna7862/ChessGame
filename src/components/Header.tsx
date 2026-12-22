@@ -7,12 +7,15 @@ export interface HeaderProps {
   readonly onOpenSettings?: (() => void) | undefined;
   readonly onOpenShortcuts?: (() => void) | undefined;
   readonly onOpenAbout?: (() => void) | undefined;
+  /** Set only in the phone test app, whose measuring page it opens. */
+  readonly onVersionTap?: (() => void) | undefined;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   onOpenSettings,
   onOpenShortcuts,
   onOpenAbout,
+  onVersionTap,
 }) => {
   return (
     <header className="app-header" data-testid="app-header">
@@ -20,7 +23,11 @@ export const Header: React.FC<HeaderProps> = ({
         <span className="app-header__brand" data-testid="app-brand">
           Chess<span className="app-header__brand-accent">Forge</span>
         </span>
-        <span className="app-header__version" data-testid="app-version">
+        <span
+          className="app-header__version"
+          data-testid="app-version"
+          onClick={onVersionTap}
+        >
           v1.4.0
         </span>
       </div>
