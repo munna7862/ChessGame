@@ -114,6 +114,7 @@ export class Phone {
     while (Date.now() < until) {
       const nodes = readScreen();
       labels = nodes.map((n) => n.label);
+      if (this.closeOtherAppsError(nodes)) continue;
       const found = nodes.find((n) => n.visible && pattern.test(n.label));
       if (gone ? nodes.length > 0 && !found : found) return found;
       await pause(500);
@@ -122,6 +123,26 @@ export class Phone {
     throw new Error(
       `${gone ? "Still there" : "Not found"} after ${seconds} s: ${pattern}\nOn the screen:\n  ${labels.join("\n  ")}`
     );
+  }
+
+  /**
+   * A slow emulator can report that its own launcher does not respond, and
+   * that dialog lies over the app under test. Only another app's is closed.
+   */
+  closeOtherAppsError(nodes) {
+    const error = nodes.find((n) => /isn't responding$/.test(n.label));
+    if (!error) return false;
+    if (/chessforge/i.test(error.label)) {
+      this.screenshot("not-responding");
+      throw new Error(error.label);
+    }
+    const wait = nodes.find((n) => n.label === "Wait");
+    if (!wait) return false;
+    console.info(`${error.label}: another app, choosing Wait`);
+    const x = Math.round((wait.left + wait.right) / 2);
+    const y = Math.round((wait.top + wait.bottom) / 2);
+    shell(`input tap ${x} ${y}`);
+    return true;
   }
 
   /** Taps the middle of the element, which must be on the screen. */
