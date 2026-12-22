@@ -1,0 +1,27 @@
+# Temporary, on this branch only: the phone tests alone, without retries.
+name: Probe
+on:
+  push:
+    branches: [claude/p14-probe]
+permissions:
+  contents: read
+concurrency:
+  group: probe
+  cancel-in-progress: true
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/e2e/phone-licences tests/e2e/app-launch tests/e2e/phone-touch --retries=0 --workers=2 --timeout=20000 --reporter=list
