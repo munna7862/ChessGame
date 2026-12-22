@@ -1,0 +1,111 @@
+/* The More menu of the phone layout (P14-S02): a sheet from the bottom. */
+.phone-menu-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(2, 6, 23, 0.6);
+}
+
+.phone-menu {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 560px;
+  max-height: 100%;
+  box-sizing: border-box;
+  background: var(--surface-dialog, #1e293b);
+  border: 1px solid var(--border-default, rgba(148, 163, 184, 0.2));
+  border-radius: 16px 16px 0 0;
+  color: var(--text-primary, #f8fafc);
+}
+
+.phone-menu__header {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  flex-shrink: 0;
+  padding: 0 4px 0 16px;
+}
+
+.phone-menu__title {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.phone-menu__version {
+  padding: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary, #94a3b8);
+}
+
+.phone-menu__close {
+  width: 48px;
+  height: 48px;
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.phone-menu__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 12px 12px;
+  overflow-y: auto;
+}
+
+.phone-menu .game-action-dock {
+  padding: 0;
+  gap: 8px;
+  background: none;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.phone-menu .game-action-dock__primary,
+.phone-menu .game-action-dock__utilities,
+.phone-menu .game-action-dock__util-pair,
+.phone-menu__app {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.phone-menu
+  .game-action-dock__util-pair--three
+  > .game-action-dock__util-btn:is(*, [data-wide]) {
+  grid-column: auto;
+}
+
+.phone-menu .game-action-dock__utilities {
+  padding-top: 0;
+  border-top: none;
+}
+
+.phone-menu .btn-control {
+  justify-content: flex-start;
+  height: 48px;
+  padding: 0 12px;
+  font-size: 0.85rem;
+}
+
+@media (orientation: landscape) {
+  .phone-menu {
+    max-width: 720px;
+  }
+
+  .phone-menu .game-action-dock__primary,
+  .phone-menu .game-action-dock__utilities,
+  .phone-menu .game-action-dock__util-pair,
+  .phone-menu__app {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import packageInfo from "../../../package.json";
+import { version as appVersion } from "../../../package.json";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import {
   createDefaultStockfishWorker,
@@ -51,7 +51,7 @@ export const PhoneTestPage: React.FC<PhoneTestPageProps> = ({
       });
       const info = await describePhone();
       if (measurement.signal.aborted) return;
-      setReport(formatBenchmark(results, info, packageInfo.version));
+      setReport(formatBenchmark(results, info, appVersion));
       setStatus("done");
     } catch (error) {
       if (measurement.signal.aborted) return;

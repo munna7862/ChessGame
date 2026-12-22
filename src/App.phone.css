@@ -1,0 +1,371 @@
+/*
+ * The phone layout (P14-S02). Every rule hangs on .app-container--phone, which
+ * only phone-sized windows get (hooks/usePhoneLayout.ts), so nothing here can
+ * change the Windows app.
+ *
+ * The first screen is exactly the window's height: the board takes the width,
+ * the move strip takes what is left over, and when bars need room the board
+ * gives way. The full move list and the analysis are below it.
+ */
+.app-container--phone {
+  --phone-gap: 4px;
+  --phone-height: 100vh;
+  /* The evaluation bar and its gap, when it is shown. */
+  --phone-eval: 0px;
+}
+
+@supports (height: 100dvh) {
+  .app-container--phone {
+    --phone-height: 100dvh;
+  }
+}
+
+.app-container--phone .main-content {
+  display: block;
+  max-width: none;
+  padding: 0;
+}
+
+.app-container--phone .board-section {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  height: var(--phone-height);
+  padding: var(--phone-gap);
+  gap: var(--phone-gap);
+  box-sizing: border-box;
+}
+
+.app-container--phone .board-section > * {
+  flex-shrink: 0;
+}
+
+/* The board: a square of the full width that shrinks when bars need room.
+   Its height decides, and the width follows. */
+.app-container--phone .board-with-eval {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+  flex: 0 1 calc(100vw - 2 * var(--phone-gap) - var(--phone-eval));
+  min-height: 0;
+}
+
+.app-container--phone .board-section--eval {
+  --phone-eval: 20px;
+}
+
+.app-container--phone .board-with-eval > .chess-board-wrapper {
+  flex: 0 0 auto;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+}
+
+.app-container--phone .evaluation-bar {
+  width: 14px;
+  min-height: 0;
+}
+
+.app-container--phone .evaluation-bar__label {
+  display: none;
+}
+
+/* Whose turn it is shows on the players' panels, so this bar appears only
+   when it has more to say. Screen readers always have it. */
+.app-container--phone .board-status-bar--quiet {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.app-container--phone .last-move-indicator,
+.app-container--phone .selected-square-indicator {
+  display: none;
+}
+
+/* The review and side-line buttons stay on one line, which can be swiped. */
+.app-container--phone .board-status-bar {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+
+.app-container--phone .history-review-indicator--wrap {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.app-container--phone .status-group {
+  flex-shrink: 0;
+  max-width: none;
+}
+
+.app-container--phone
+  .board-status-bar:not(.board-status-bar--alert):not(.board-status-bar--quiet)
+  .turn-badge {
+  display: none;
+}
+
+.app-container--phone .history-review-indicator {
+  font-family: inherit;
+}
+
+.app-container--phone .history-review-indicator__live-btn {
+  min-height: 32px;
+  padding: 0 0.6rem;
+}
+
+.app-container--phone .player-panel {
+  grid-template-columns: minmax(0, max-content) minmax(min-content, 1fr);
+  height: 44px;
+  padding: 0 0.5rem;
+}
+
+/* The name says who is the computer, the frame whose turn it is and which
+   clock runs. "Untimed" would only take room from the captured pieces. */
+.app-container--phone .player-panel__type-badge,
+.app-container--phone .player-panel__turn-indicator,
+.app-container--phone .clock-display--untimed,
+.app-container--phone .clock-display__active-badge {
+  display: none;
+}
+
+/* The panel's red frame says check in words' place, and a dot that the
+   computer thinks: neither may push the clock out. */
+.app-container--phone .player-panel__check-indicator {
+  padding: 0 0.35rem;
+  font-size: 0;
+}
+
+.app-container--phone .player-panel__check-indicator::before {
+  content: "+";
+  font-size: 1rem;
+}
+
+.app-container--phone .player-panel__thinking-indicator {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--accent-primary, #38bdf8);
+  font-size: 0;
+  overflow: hidden;
+}
+
+/* Room for a whole army of captured pieces beside a clock. */
+.app-container--phone .player-panel__main {
+  gap: 0.4rem;
+}
+
+.app-container--phone .player-panel__avatar {
+  width: 1.5rem;
+  height: 1.5rem;
+  font-size: 0.75rem;
+}
+
+.app-container--phone .player-panel__name {
+  min-width: 2.25rem;
+}
+
+.app-container--phone .captured-pieces-tray {
+  gap: 4px;
+}
+
+/* Captured pieces overlap a little. */
+.app-container--phone .captured-pieces-tray__glyph {
+  width: 14px;
+  height: 14px;
+  margin-right: -4px;
+}
+
+.app-container--phone .captured-pieces-tray__list {
+  min-width: calc(var(--captured-columns, 1) * 11px + 4px);
+  padding-right: 4px;
+}
+
+/* The clock on one line. */
+.app-container--phone .clock-display {
+  min-width: 0;
+  height: 34px;
+  padding: 0 0.5rem;
+}
+
+.app-container--phone .clock-display__inner {
+  flex-direction: row;
+  gap: 0.35rem;
+}
+
+.app-container--phone .clock-display__indicators {
+  min-height: 0;
+}
+
+.app-container--phone .clock-display__indicators:empty {
+  display: none;
+}
+
+/* In a puzzle or a drill the bar above the board says who plays. */
+.app-container--phone .board-section--training > .player-panel {
+  display: none;
+}
+
+.app-container--phone .puzzle-bar,
+.app-container--phone .drill-goal-bar {
+  padding: 6px 8px;
+  gap: 4px 8px;
+}
+
+.app-container--phone .puzzle-bar__details {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-container--phone .engine-playback-bar {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+}
+
+.app-container--phone .engine-playback-bar__toggle {
+  min-width: 0;
+  height: 40px;
+}
+
+.app-container--phone .engine-playback-bar__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.app-container--phone .engine-playback-bar__speeds {
+  flex: 1;
+}
+
+.app-container--phone .engine-playback-bar__speed {
+  height: 40px;
+}
+
+/* The lines give way before the board does, down to one of them. */
+.app-container--phone .engine-lines {
+  flex: 0 20 auto;
+  width: 100%;
+  min-height: 32px;
+  max-height: 84px;
+  padding: 6px 8px;
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+@media (max-height: 700px) {
+  .app-container--phone .engine-lines__header {
+    display: none;
+  }
+}
+
+/* Studying a game with engine lines on a short phone: the players' panels
+   leave their room to the board. */
+@media (max-height: 700px) {
+  .app-container--phone .board-section--studying > .player-panel {
+    display: none;
+  }
+}
+
+/* An engine error waits for an answer, so it lies over the board and pushes
+   nothing off the screen. It stands above the bottom bar, clear of messages. */
+.app-container--phone .engine-error-banner {
+  position: absolute;
+  bottom: calc(54px + 2 * var(--phone-gap));
+  left: var(--phone-gap);
+  right: var(--phone-gap);
+  z-index: 30;
+  max-height: calc(100% - 54px - 3 * var(--phone-gap));
+  margin: 0;
+  padding: 12px;
+  background: #0f172a;
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+.app-container--phone .engine-error-banner .btn-engine-action {
+  min-height: 44px;
+}
+
+/* The moves take the room that is left, and never less than one line. */
+.app-container--phone .move-strip {
+  flex: 1 1 46px;
+  min-height: 46px;
+}
+
+.app-container--phone .phone-bottom {
+  position: relative;
+  width: 100%;
+}
+
+/* The hint covers the strip for as long as it is shown, so the board does
+   not change size when a hint arrives. */
+.app-container--phone .hint-card {
+  position: absolute;
+  bottom: calc(100% + var(--phone-gap));
+  z-index: 20;
+  background: var(--surface-dialog, #0f172a);
+  box-sizing: border-box;
+}
+
+.app-container--phone .hint-card__tooltip {
+  top: auto;
+  bottom: calc(100% + 0.45rem);
+}
+
+.app-container--phone .hint-card__close {
+  width: 44px;
+  height: 44px;
+  margin: -0.55rem -0.6rem -0.55rem 0;
+}
+
+.app-container--phone .sidebar-section:focus {
+  outline: none;
+}
+
+.app-container--phone .sidebar-section {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.5rem var(--phone-gap) 1rem;
+  box-sizing: border-box;
+}
+
+.app-container--phone .move-history-panel {
+  max-height: calc(var(--phone-height) - 5rem);
+}
+
+/* A phone on its side: the board on the left at full height, the rest beside
+   it. The board leaves the flow, so the rest is one column. */
+@media (orientation: landscape) {
+  .app-container--phone .board-section {
+    --phone-board: min(
+      calc(var(--phone-height) - 2 * var(--phone-gap)),
+      calc(100vw - 260px)
+    );
+    padding-left: calc(
+      var(--phone-board) + var(--phone-eval) + 2 * var(--phone-gap)
+    );
+  }
+
+  .app-container--phone .board-with-eval {
+    position: absolute;
+    top: var(--phone-gap);
+    left: var(--phone-gap);
+    width: calc(var(--phone-board) + var(--phone-eval));
+    height: var(--phone-board);
+  }
+}

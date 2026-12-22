@@ -1,0 +1,90 @@
+/* Shown only in the phone layout (P14-S02). */
+.move-strip {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--surface-card, rgba(15, 23, 42, 0.85));
+  border: 1px solid var(--border-default, rgba(51, 65, 85, 0.8));
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.move-strip__step {
+  flex: 0 0 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-primary, #f8fafc);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.move-strip__step:disabled {
+  color: var(--text-muted, #64748b);
+  opacity: 0.5;
+}
+
+.move-strip__moves {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: center;
+  height: 100%;
+  min-width: 0;
+  min-height: 44px;
+  overflow-y: auto;
+  font-size: 0.9rem;
+}
+
+.move-strip__empty {
+  padding: 0 0.5rem;
+  line-height: 44px;
+  color: var(--text-secondary, #94a3b8);
+}
+
+.move-strip__numbered {
+  display: inline-flex;
+  align-items: center;
+}
+
+.move-strip__number {
+  padding-left: 0.4rem;
+  color: var(--text-secondary, #94a3b8);
+  font-variant-numeric: tabular-nums;
+}
+
+.move-strip__move {
+  height: 44px;
+  padding: 0 0.35rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary, #f8fafc);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.move-strip__move--active {
+  background: var(--state-active-bg, rgba(56, 189, 248, 0.2));
+  color: var(--accent-primary, #38bdf8);
+}
+
+/* The move that the side line on the board replaces. */
+.move-strip__move--branch {
+  outline: 1px dashed var(--accent-primary, #38bdf8);
+  outline-offset: -3px;
+}
+
+@media (forced-colors: active) {
+  .move-strip__move--active {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

@@ -11,6 +11,13 @@
   max-width: min(360px, calc(100vw - 2.5rem));
 }
 
+.toast-container--top {
+  top: 8px;
+  right: 8px;
+  bottom: auto;
+  max-width: calc(100vw - 16px);
+}
+
 .toast {
   pointer-events: auto;
   display: flex;

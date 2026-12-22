@@ -66,6 +66,10 @@ import {
   NewGameModal,
   MoveHistoryPanel,
   GameActionDock,
+  type GameActionDockProps,
+  MoveStrip,
+  PhoneActionBar,
+  PhoneMenu,
   HintCard,
   EnginePlaybackBar,
   DEFAULT_ENGINE_PLAYBACK_SPEED,
@@ -132,7 +136,10 @@ import {
 import type { PgnDrawings } from "./domain/chess/pgnCommentCommands";
 import { soundService } from "./services/sound";
 import type { SettingsService } from "./domain/persistence/settings";
+import { version as appVersion } from "../package.json";
+import { usePhoneLayout } from "./hooks/usePhoneLayout";
 import "./App.css";
+import "./App.phone.css";
 
 /**
  * The phone test app's measuring page (P14-S01). Vite replaces the mode at
@@ -270,6 +277,12 @@ const AppContent: React.FC<AppContentProps> = ({
   const [isAboutModalOpen, setIsAboutModalOpen] = useState<boolean>(false);
   const blindfold = useBlindfold();
   const [isTrainerOpen, setIsTrainerOpen] = useState<boolean>(false);
+  const isPhone = usePhoneLayout();
+  const [isPhoneMenuOpen, setIsPhoneMenuOpen] = useState<boolean>(false);
+  const closePhoneMenu = useCallback(() => setIsPhoneMenuOpen(false), []);
+  const phoneMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const showMovesButtonRef = useRef<HTMLButtonElement>(null);
+  const sidebarRef = useRef<HTMLDivElement>(null);
   const [isPhoneTestOpen, setIsPhoneTestOpen] = useState<boolean>(false);
   const versionTapsRef = useRef(0);
   const handleVersionTap = useCallback(() => {
@@ -1934,7 +1947,7 @@ const AppContent: React.FC<AppContentProps> = ({
       : sessionState.players.w.name;
   const offeringColorLabel = sessionState.turn === "w" ? "White" : "Black";
 
-  const isAnyModalOpen =
+  const isDialogOpen =
     isNewGameModalOpen ||
     isRestartModalOpen ||
     isResignModalOpen ||
@@ -1952,14 +1965,124 @@ const AppContent: React.FC<AppContentProps> = ({
     isPuzzlesOpen ||
     isLibraryOpen ||
     pendingLibraryGame !== null;
+  // The phone's menu gives way to any dialog that opens by itself, such as
+  // the result, and does not come back when a folding phone is opened.
+  const isPhoneMenuShown = isPhone && isPhoneMenuOpen && !isDialogOpen;
+  if (isPhoneMenuOpen && !isPhoneMenuShown) setIsPhoneMenuOpen(false);
+  const isAnyModalOpen = isDialogOpen || isPhoneMenuShown;
 
+  const isInCheck =
+    gameStatus.isCheck &&
+    gameStatus.state !== "checkmate" &&
+    !gameStatus.isOver;
   const hasCriticalStatus =
-    (gameStatus.isCheck &&
-      gameStatus.state !== "checkmate" &&
-      !gameStatus.isOver) ||
+    isInCheck ||
     gameStatus.state === "checkmate" ||
     gameStatus.state === "resigned" ||
     gameStatus.inDraw;
+
+  // On a phone the full move list is below the first screen.
+  const phoneScroll: ScrollBehavior =
+    settings.reducedMotion || prefersReducedMotion ? "auto" : "smooth";
+  // The focus goes along, for people who do not see the page scroll.
+  const showMovesOnPhone = () => {
+    sidebarRef.current?.focus({ preventScroll: true });
+    sidebarRef.current?.scrollIntoView({ behavior: phoneScroll });
+  };
+  const showBoardOnPhone = () => {
+    if (!isPhone) return;
+    showMovesButtonRef.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: phoneScroll });
+  };
+
+  // The same parts for both layouts: beside the board on a desktop, around it
+  // on a phone.
+  const playbackBar = isEngineVsEngine && (
+    <EnginePlaybackBar
+      paused={isEnginePlaybackPaused}
+      isGameOver={sessionState.isGameOver}
+      speed={enginePlaybackSpeed}
+      onPause={handlePauseEnginePlayback}
+      onResume={handleResumeEnginePlayback}
+      onSpeedChange={setEnginePlaybackSpeed}
+    />
+  );
+  const libraryBannerBar = libraryBanner && (
+    <div className="library-banner" role="status" data-testid="library-banner">
+      <span>From your library: {libraryBanner.label}</span>
+      <button
+        type="button"
+        className="btn-control"
+        data-testid="btn-close-library-banner"
+        onClick={closeLibraryGame}
+        title="Close this game and start a new two-player game"
+      >
+        Close
+      </button>
+    </div>
+  );
+  const hintCard = hintExplanation && (
+    <HintCard
+      explanation={hintExplanation}
+      explain={settings.explainHints}
+      onDismiss={moveHint.clearHint}
+    />
+  );
+  const engineLines = showEngineLines && (
+    <EngineLinesPanel
+      fen={
+        reviewSnapshot ? reviewSnapshot.position.fen : sessionState.position.fen
+      }
+      lines={evaluation.lines}
+      status={evaluation.status}
+      lineCount={settings.engineLines}
+    />
+  );
+  const dockProps: GameActionDockProps = {
+    orientation: orientation,
+    isGameOver: sessionState.isGameOver,
+    canUndo: sessionState.moveHistory.length > 0,
+    reducedMotion: settings.reducedMotion || prefersReducedMotion,
+    activeResigningPlayer: activeResigningPlayer,
+    targetPlayerName: targetPlayerName,
+    onNewGame: handleOpenNewGame,
+    onUndo: handleUndo,
+    onOfferDraw: handleOfferDraw,
+    onResign: () => setIsResignModalOpen(true),
+    onFlipBoard: toggleOrientation,
+    onRestart: () => setIsRestartModalOpen(true),
+    onExportPgn: () => setIsExportModalOpen(true),
+    onImportPgn: () => setIsImportModalOpen(true),
+    onOpenFen: () => setIsFenModalOpen(true),
+    onToggleMotion: () => {
+      const nextMotion = !(settings.reducedMotion || prefersReducedMotion);
+      toggleReducedMotion();
+      setReducedMotion(nextMotion);
+    },
+    onViewResult: isPuzzleActive
+      ? undefined
+      : () => setHasDismissedResultModal(false),
+    blindfold: blindfold.enabled,
+    onToggleBlindfold: blindfold.toggle,
+    onOpenTraining: () => setIsTrainerOpen(true),
+    onOpenEndgameTraining: handleOpenEndgameTrainer,
+    onOpenPuzzles: handleOpenPuzzles,
+    onOpenLibrary: openLibrary,
+    hidePlayerActions: isEngineVsEngine || isPuzzleActive,
+    hideDrawOffer: isDrillInProgress,
+    hint: isHintGame
+      ? {
+          onHint: moveHint.toggleHint,
+          disabledReason: hintDisabledReason,
+          searching: moveHint.searching,
+          shown: moveHint.hint !== null,
+          explanation:
+            settings.explainHints && hintExplanation
+              ? hintExplanation.sentences.join(" ")
+              : null,
+        }
+      : undefined,
+  };
 
   useGlobalShortcuts({
     enabled: !isAnyModalOpen,
@@ -1986,7 +2109,7 @@ const AppContent: React.FC<AppContentProps> = ({
 
   return (
     <div
-      className="app-container"
+      className={`app-container${isPhone ? " app-container--phone" : ""}`}
       data-testid="chessforge-app"
       data-ui-theme={settings.uiTheme}
     >
@@ -1997,14 +2120,27 @@ const AppContent: React.FC<AppContentProps> = ({
       >
         Skip to chessboard
       </a>
-      <Header
-        onOpenSettings={() => setIsSettingsModalOpen(true)}
-        onOpenShortcuts={() => setIsShortcutsModalOpen(true)}
-        onOpenAbout={() => setIsAboutModalOpen(true)}
-        onVersionTap={PhoneTestPage ? handleVersionTap : undefined}
-      />
+      {!isPhone && (
+        <Header
+          onOpenSettings={() => setIsSettingsModalOpen(true)}
+          onOpenShortcuts={() => setIsShortcutsModalOpen(true)}
+          onOpenAbout={() => setIsAboutModalOpen(true)}
+          onVersionTap={PhoneTestPage ? handleVersionTap : undefined}
+        />
+      )}
       <main className="main-content">
-        <div className="board-section" data-testid="board-section">
+        <div
+          className={`board-section${
+            activeDrill || activePuzzle ? " board-section--training" : ""
+          }${showEvalBar ? " board-section--eval" : ""}${
+            showEngineLines && isReviewingHistory
+              ? " board-section--studying"
+              : ""
+          }`}
+          data-testid="board-section"
+        >
+          {isPhone && playbackBar}
+          {isPhone && libraryBannerBar}
           {engineError && (
             <EngineErrorBanner
               error={engineError}
@@ -2042,6 +2178,12 @@ const AppContent: React.FC<AppContentProps> = ({
           <div
             className={`board-status-bar ${
               hasCriticalStatus ? "board-status-bar--alert" : ""
+            }${
+              // On a phone a check shows on the player's panel and the board,
+              // so that the board does not move under the finger.
+              (hasCriticalStatus && !isInCheck) || isReviewingHistory
+                ? ""
+                : " board-status-bar--quiet"
             }`}
             data-testid="board-status-bar"
           >
@@ -2393,109 +2535,56 @@ const AppContent: React.FC<AppContentProps> = ({
             timeControl={reviewClocks ? undefined : clock.timeControl}
             isGameOver={sessionState.isGameOver}
           />
+
+          {isPhone && (
+            <>
+              {engineLines}
+              <MoveStrip
+                moveHistory={sessionState.moveHistory}
+                activePlyIndex={reviewPlyIndex ?? undefined}
+                onSelectMove={handleSelectHistoryPly}
+                onJumpToLive={handleJumpToLive}
+                activeSideLine={activeSideLine?.path}
+                onSideLineStep={handleSideLineStep}
+                canStepSideLineForward={canStepSideLineForward}
+                onShowAll={showMovesOnPhone}
+                showAllButtonRef={showMovesButtonRef}
+                reducedMotion={settings.reducedMotion || prefersReducedMotion}
+              />
+              <div className="phone-bottom">
+                {hintCard}
+                <PhoneActionBar
+                  canUndo={dockProps.canUndo}
+                  isGameOver={dockProps.isGameOver}
+                  hidePlayerActions={dockProps.hidePlayerActions}
+                  hint={dockProps.hint}
+                  onNewGame={dockProps.onNewGame}
+                  onUndo={dockProps.onUndo}
+                  onFlipBoard={dockProps.onFlipBoard}
+                  onOpenMenu={() => setIsPhoneMenuOpen(true)}
+                  menuButtonRef={phoneMenuButtonRef}
+                />
+              </div>
+            </>
+          )}
         </div>
 
-        <div className="sidebar-section" data-testid="sidebar-section">
-          {isEngineVsEngine && (
-            <EnginePlaybackBar
-              paused={isEnginePlaybackPaused}
-              isGameOver={sessionState.isGameOver}
-              speed={enginePlaybackSpeed}
-              onPause={handlePauseEnginePlayback}
-              onResume={handleResumeEnginePlayback}
-              onSpeedChange={setEnginePlaybackSpeed}
-            />
-          )}
-          {libraryBanner && (
-            <div
-              className="library-banner"
-              role="status"
-              data-testid="library-banner"
-            >
-              <span>From your library: {libraryBanner.label}</span>
-              <button
-                type="button"
-                className="btn-control"
-                data-testid="btn-close-library-banner"
-                onClick={closeLibraryGame}
-                title="Close this game and start a new two-player game"
-              >
-                Close
-              </button>
-            </div>
-          )}
-
-          <GameActionDock
-            orientation={orientation}
-            isGameOver={sessionState.isGameOver}
-            canUndo={sessionState.moveHistory.length > 0}
-            reducedMotion={settings.reducedMotion || prefersReducedMotion}
-            activeResigningPlayer={activeResigningPlayer}
-            targetPlayerName={targetPlayerName}
-            onNewGame={handleOpenNewGame}
-            onUndo={handleUndo}
-            onOfferDraw={handleOfferDraw}
-            onResign={() => setIsResignModalOpen(true)}
-            onFlipBoard={toggleOrientation}
-            onRestart={() => setIsRestartModalOpen(true)}
-            onExportPgn={() => setIsExportModalOpen(true)}
-            onImportPgn={() => setIsImportModalOpen(true)}
-            onOpenFen={() => setIsFenModalOpen(true)}
-            onToggleMotion={() => {
-              const nextMotion = !(
-                settings.reducedMotion || prefersReducedMotion
-              );
-              toggleReducedMotion();
-              setReducedMotion(nextMotion);
-            }}
-            onViewResult={
-              isPuzzleActive
-                ? undefined
-                : () => setHasDismissedResultModal(false)
-            }
-            blindfold={blindfold.enabled}
-            onToggleBlindfold={blindfold.toggle}
-            onOpenTraining={() => setIsTrainerOpen(true)}
-            onOpenEndgameTraining={handleOpenEndgameTrainer}
-            onOpenPuzzles={handleOpenPuzzles}
-            onOpenLibrary={openLibrary}
-            hidePlayerActions={isEngineVsEngine || isPuzzleActive}
-            hideDrawOffer={isDrillInProgress}
-            hint={
-              isHintGame
-                ? {
-                    onHint: moveHint.toggleHint,
-                    disabledReason: hintDisabledReason,
-                    searching: moveHint.searching,
-                    shown: moveHint.hint !== null,
-                    explanation:
-                      settings.explainHints && hintExplanation
-                        ? hintExplanation.sentences.join(" ")
-                        : null,
-                  }
-                : undefined
-            }
-          />
-
-          {hintExplanation && (
-            <HintCard
-              explanation={hintExplanation}
-              explain={settings.explainHints}
-              onDismiss={moveHint.clearHint}
-            />
-          )}
-
-          {showEngineLines && (
-            <EngineLinesPanel
-              fen={
-                reviewSnapshot
-                  ? reviewSnapshot.position.fen
-                  : sessionState.position.fen
-              }
-              lines={evaluation.lines}
-              status={evaluation.status}
-              lineCount={settings.engineLines}
-            />
+        <div
+          ref={sidebarRef}
+          className="sidebar-section"
+          data-testid="sidebar-section"
+          tabIndex={isPhone ? -1 : undefined}
+          role={isPhone ? "group" : undefined}
+          aria-label={isPhone ? "All moves and analysis" : undefined}
+        >
+          {!isPhone && (
+            <>
+              {playbackBar}
+              {libraryBannerBar}
+              <GameActionDock {...dockProps} />
+              {hintCard}
+              {engineLines}
+            </>
           )}
 
           <MoveHistoryPanel
@@ -2505,13 +2594,17 @@ const AppContent: React.FC<AppContentProps> = ({
             players={sessionState.players}
             activePlyIndex={reviewPlyIndex ?? undefined}
             onSelectMove={handleSelectHistoryPly}
+            onMoveTapped={showBoardOnPhone}
             onJumpToLive={handleJumpToLive}
             opening={openingClassification.opening}
             bookMoves={bookMoves}
             moveMarks={moveMarks}
             annotations={annotationsByMove}
             activeSideLine={activeSideLine?.path}
-            onSelectSideLineMove={handleSelectSideLineMove}
+            onSelectSideLineMove={(path, node, label) => {
+              handleSelectSideLineMove(path, node, label);
+              showBoardOnPhone();
+            }}
             onSideLineStep={handleSideLineStep}
             canStepSideLineForward={canStepSideLineForward}
             reducedMotion={settings.reducedMotion || prefersReducedMotion}
@@ -2529,7 +2622,10 @@ const AppContent: React.FC<AppContentProps> = ({
               activePlyIndex={reviewPlyIndex ?? undefined}
               onStart={gameAnalysis.start}
               onCancel={gameAnalysis.cancel}
-              onSelectPly={handleSelectHistoryPly}
+              onSelectPly={(ply) => {
+                handleSelectHistoryPly(ply);
+                showBoardOnPhone();
+              }}
             />
           )}
         </div>
@@ -2723,6 +2819,18 @@ const AppContent: React.FC<AppContentProps> = ({
           isOpen={isShortcutsModalOpen}
           onClose={() => setIsShortcutsModalOpen(false)}
         />
+
+        {isPhoneMenuShown && (
+          <PhoneMenu
+            dock={dockProps}
+            version={`v${appVersion}`}
+            onOpenSettings={() => setIsSettingsModalOpen(true)}
+            onOpenAbout={() => setIsAboutModalOpen(true)}
+            onClose={closePhoneMenu}
+            onVersionTap={PhoneTestPage ? handleVersionTap : undefined}
+            returnFocusRef={phoneMenuButtonRef}
+          />
+        )}
 
         {PhoneTestPage && isPhoneTestOpen && (
           <Suspense fallback={null}>

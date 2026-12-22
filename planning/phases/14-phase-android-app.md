@@ -78,7 +78,7 @@ Measured on 2026-12-22 on `main` at `5704c95`, in Chromium with touch at 360×64
 
 ## Architectural & Guardrail Constraints
 
-- **The Windows app does not change.** Its reference screenshots stay identical; phone styles apply only up to 640 px wide or, in landscape, below 500 px high, and larger touch targets only at those sizes or inside the phone app. A touch-screen Windows PC keeps today's layout.
+- **The Windows app does not change.** Its reference screenshots stay identical; phone styles apply only up to 720 px wide (an unfolded phone is 673) or up to 500 px high, and the smallest Windows window is 800×600, and larger touch targets only at those sizes or inside the phone app. A touch-screen Windows PC keeps today's layout.
 - **One door to the phone.** Everything native goes through `src/platform/`. No component, domain or service file imports `@capacitor/*`; a test checks this, as `dependencyInversion.test.ts` does for the domain.
 - **No network.** The Android app declares no `INTERNET` permission in release builds if the WebView works without it (checked in Sprint 1). Otherwise the plan's review says why it stays.
 - **Least privilege.** No storage, location, camera or notification permission. Files leave through Android's share sheet.
@@ -132,11 +132,11 @@ Only a "no-go for this engine build" would change the scope, by adding a native 
 
 ### P14-S02: Phone Play Screen
 
-- A compact header: logo and one menu button that holds Settings, About and the utilities.
+- No header: the board needs its room. Settings, About and the utilities are in the bottom bar's More menu.
 - Portrait, top to bottom: opponent and clock, board across the full width, player and clock, a one-line move strip, and a bottom bar with New Game, Undo, Hint and More.
 - Landscape: board at full height on the left, clocks, moves and buttons on the right.
 - Evaluation bar, engine lines, review and puzzle bars fit the same slots.
-- Room for the camera cut-out and the gesture bar (`viewport-fit=cover`, safe-area insets).
+- Room for the camera cut-out and the gesture bar. Capacitor 9 already keeps the page clear of both, so the page needs nothing for it.
 - **Tests:** layout guards for a new game, a 60-ply game, review, a puzzle and a drill at the four phone sizes, at 640×360 and at 673×841 (an unfolded phone), and at 360×568, which is 360×640 less the status and navigation bars.
 
 ### P14-S03: Dialogs and Touch

@@ -39,13 +39,14 @@ About 30 minutes. The phone needs Android 8 or newer.
 1. **Get it.** On the phone, signed in to GitHub, open the newest green run of the **Android** workflow, and download **ChessForge-Test** under Artifacts. It is a zip; open it in the Files app and tap `ChessForge-Test.apk`.
 2. **Allow it.** Android asks to allow installs from that app, and may warn that it does not know the developer. That is expected for an app that is not from a store.
 3. **Turn on flight mode,** then open **ChessForge Test**. The board should appear within a few seconds.
-4. **Measure.** Tap the version number beside the name five times, then **Run the measurement**, then **Copy**. Paste it in a note.
-5. **Turn on the evaluation bar:** Settings, then Gameplay, then the evaluation bar switch.
+4. **Measure.** Tap **More**, then the version number at the top of the menu five times, then **Run the measurement**, then **Copy**. Paste it in a note.
+5. **Turn on the evaluation bar:** More, then Settings, then Gameplay, then the evaluation bar switch.
 6. **Play for about 15 minutes** against Level 3 with the sound on, to the end of the game if you can. Every reply should come, and moves, captures and checks should make a sound. Note whether the board stutters, or the app closes by itself.
 7. **Play ten moves** against Elo 1600, with the bar still on.
 8. **Close it.** Make a move, wait ten seconds, close the app from the recent apps list, and open it again. It should offer the game with that move.
-9. **Look at Back and export.** Press Back inside Settings: it leaves the app instead of closing Settings. Export PGN saves nothing. Both are expected; Sprint 4 adds them.
+9. **Turn the phone** on its side during a game and back. The board and the buttons should all be on the screen both ways.
+10. **Look at Back and export.** Press Back inside Settings: it leaves the app instead of closing Settings. Export PGN saves nothing. Both are expected; Sprint 4 adds them.
 
-Send back the measurement, the phone's model and Android version, and anything that looked wrong. The buttons are small and the page scrolls: that is Sprints 2 and 3.
+Send back the measurement, the phone's model and Android version, and anything that looked wrong. Some buttons inside dialogs are still small: that is Sprint 3.
 
 A later test build installs over this one and keeps its games.

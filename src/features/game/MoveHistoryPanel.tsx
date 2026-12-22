@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import type { Move } from "../../domain/chess/types";
 import type { PieceSet } from "../../domain/persistence/schema";
 import type { BookMove, OpeningInfo } from "../../domain/openings";
@@ -15,6 +15,7 @@ import {
   pgnCommentText,
 } from "../../domain/chess/pgnCommentCommands";
 import { SideLineView } from "./SideLineView";
+import { useMoveNavigation } from "./useMoveNavigation";
 import { scrollRowIntoContainer } from "./scrollRowIntoContainer";
 import "./MoveHistoryPanel.css";
 
@@ -58,6 +59,8 @@ export interface MoveHistoryPanelProps {
   readonly onSideLineStep?: ((direction: -1 | 1) => void) | undefined;
   /** Whether the shown side line has a next move. */
   readonly canStepSideLineForward?: boolean | undefined;
+  /** A move in the list was chosen, as opposed to stepped to. */
+  readonly onMoveTapped?: (() => void) | undefined;
   readonly className?: string | undefined;
   /** Scroll the list instantly instead of smoothly (reduced motion). */
   readonly reducedMotion?: boolean | undefined;
@@ -174,6 +177,7 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
   onSelectSideLineMove,
   onSideLineStep,
   canStepSideLineForward = false,
+  onMoveTapped,
   className = "",
   reducedMotion = false,
 }) => {
@@ -227,44 +231,31 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
 
   const movePairs = groupMovesIntoPairs(moveHistory);
   const totalMoves = moveHistory.length;
-  const currentPly = activePlyIndex ?? (totalMoves > 0 ? totalMoves - 1 : -1);
   const isReviewing = activePlyIndex !== undefined;
-  const canNavigate = Boolean(onSelectMove) && totalMoves > 0;
-  const canGoBack = canNavigate && currentPly > -1;
-  const canGoForward = canNavigate && isReviewing;
-  // While a side line is shown, Previous and Next step through it.
-  const inSideLine =
-    activeSideLine !== undefined && onSideLineStep !== undefined;
-  const canStepBack = inSideLine ? canNavigate : canGoBack;
-  const canStepForward = inSideLine
-    ? canNavigate && canStepSideLineForward
-    : canGoForward;
-  const canGoToStart = canGoBack || (inSideLine && canNavigate);
-  const canGoLive = canGoForward || (inSideLine && canNavigate);
+  const {
+    currentPly,
+    canNavigate,
+    canStepBack,
+    canStepForward,
+    canGoToStart,
+    canGoLive,
+    goToPly,
+    stepBack,
+    stepForward,
+  } = useMoveNavigation({
+    totalMoves,
+    activePlyIndex,
+    onSelectMove,
+    onJumpToLive,
+    activeSideLine,
+    onSideLineStep,
+    canStepSideLineForward,
+  });
 
-  const goToPly = useCallback(
-    (targetPly: number) => {
-      if (!onSelectMove || totalMoves === 0) return;
-      if (targetPly >= totalMoves - 1) {
-        if (onJumpToLive) {
-          onJumpToLive();
-        } else {
-          onSelectMove(totalMoves - 1);
-        }
-        return;
-      }
-      onSelectMove(Math.max(targetPly, -1));
-    },
-    [onSelectMove, onJumpToLive, totalMoves]
-  );
-
-  const stepBack = () => {
-    if (inSideLine) onSideLineStep(-1);
-    else goToPly(currentPly - 1);
-  };
-  const stepForward = () => {
-    if (inSideLine) onSideLineStep(1);
-    else goToPly(currentPly + 1);
+  const handleTapMove = (plyIndex: number | undefined) => {
+    if (plyIndex === undefined) return;
+    onSelectMove?.(plyIndex);
+    onMoveTapped?.();
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
@@ -564,10 +555,7 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
                           data-ply={pair.whitePlyIndex}
                           data-active={isWhiteActive}
                           aria-current={isWhiteActive ? "step" : undefined}
-                          onClick={() =>
-                            pair.whitePlyIndex !== undefined &&
-                            onSelectMove?.(pair.whitePlyIndex)
-                          }
+                          onClick={() => handleTapMove(pair.whitePlyIndex)}
                           aria-label={`Move ${pair.moveNumber}, White, ${pair.white.san}${nagLabel(annotations, pair.whitePlyIndex)}${markLabel(moveMarks, pair.whitePlyIndex)}${clockLabel(annotations, pair.whitePlyIndex)}`}
                         >
                           {pair.white.san}
@@ -593,10 +581,7 @@ export const MoveHistoryPanel: React.FC<MoveHistoryPanelProps> = ({
                           data-ply={pair.blackPlyIndex}
                           data-active={isBlackActive}
                           aria-current={isBlackActive ? "step" : undefined}
-                          onClick={() =>
-                            pair.blackPlyIndex !== undefined &&
-                            onSelectMove?.(pair.blackPlyIndex)
-                          }
+                          onClick={() => handleTapMove(pair.blackPlyIndex)}
                           aria-label={`Move ${pair.moveNumber}, Black, ${pair.black.san}${nagLabel(annotations, pair.blackPlyIndex)}${markLabel(moveMarks, pair.blackPlyIndex)}${clockLabel(annotations, pair.blackPlyIndex)}`}
                         >
                           {pair.black.san}
