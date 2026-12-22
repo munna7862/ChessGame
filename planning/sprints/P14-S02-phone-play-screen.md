@@ -20,7 +20,7 @@ Put a whole game on one phone screen: the board, both players and clocks, the mo
 4. **Move strip** under the board: the moves as running text, a step back and forward, and a button to the full list. It shows one line on a short phone and more on a tall one. It shares its stepping rules with the desktop's move list (`useMoveNavigation`).
 5. **Bottom bar:** New Game, Undo, Hint (Flip when there is no hint) and More. **More** is a sheet with the desktop's other buttons (`GameActionDock`, not a copy of it), Settings and About.
 6. **Below the first screen:** the full move list and the game analysis. Choosing a move there brings the board back.
-7. **The bars that come and go** (error, puzzle, drill, Computer vs Computer, library game, blindfold, review, side line, engine lines) stand on the first screen. In a puzzle or a drill the players' panels are left out, because the bar says who plays. The hint card lies over the moves, so the board does not jump when a hint arrives.
+7. **The bars that come and go** (error, puzzle, drill, Computer vs Computer, library game, blindfold, review, side line, engine lines) stand on the first screen. In a puzzle or a drill the players' panels are left out, because the bar says who plays. The hint card lies over the moves, so the board does not jump when a hint arrives, and a check shows on the player's panel instead of a bar. An engine error lies over the board until it is answered. On a short phone, studying a game with engine lines leaves the players' panels out.
 
 ## Out of Scope
 

@@ -16,4 +16,15 @@
 
 ## Review Log
 
-Filled in below as reviews come in.
+**Independent review (2026-12-22, `44ee93e`)** by a separate Claude reviewer that did not write the code and was given only the branch and the plan: nothing blocking, 8 non-blocking, 7 suggestions.
+
+- [Reviewer] -> [SDE]: NON-BLOCKING - The game's shortcuts stayed active behind the More menu, and Escape did two things. **Fixed** (TC-P14S02-07).
+- [Reviewer] -> [SDE]: NON-BLOCKING - The menu came back by itself after the layout changed, and covered a result that arrived while it was open. **Fixed** (TC-P14S02-07).
+- [Reviewer] -> [SDE]: NON-BLOCKING - Engine lines with a second bar did not fit, the engine error had no phone styles, and no test covered either. **Fixed**: the lines shrink first; the error lies over the board (E2E-10, E2E-11).
+- [Reviewer] -> [SDE]: NON-BLOCKING - Every check moved the board under the finger. **Fixed**: a check shows on the player's panel and the board (E2E-13).
+- [Reviewer] -> [SDE]: NON-BLOCKING - Captures, a clock and "Thinking..." overflowed a panel. **Fixed**: a dot, smaller pieces and avatar (E2E-12).
+- [Reviewer] -> [SDE]: NON-BLOCKING - In a side line the strip lost its place and could jump to the first move. **Fixed**: the move that the line replaces stays marked and in view.
+- [Reviewer] -> [SDE]: NON-BLOCKING - The full list's own steps left the list, side-line steps did not. **Fixed**: only tapping a move brings the board back.
+- [Reviewer] -> [SDET]: NON-BLOCKING - Catalog and tests differed in four places. **Fixed**; Flip is no longer in two places, and squares are measured without the board's border.
+- [Reviewer] -> [SDE]: SUGGESTIONS - Taken: the evaluation bar's width on wide phones, the focus follows to the list and back, the bottom bar's role, the reason for a disabled Hint, the colour of an active Hint, the strip's smooth scrolling, no phone layout inside the Windows app whatever its text size, the note on folding phones, the header's unused wrap rule. Review buttons grow in Sprint 3.
+- [Reviewer] -> [SDE]: SUGGESTION - A tall hint card can cover part of the lower player's panel on a tall phone. **Kept**: it closes with one tap, and moving the board would be worse.

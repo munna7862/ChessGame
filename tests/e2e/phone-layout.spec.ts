@@ -1,7 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
+import { seedLibrary, seededLibrary } from "./helpers/libraryFixtures";
 import {
   P1_PGN,
   S1_MOVES,
+  S1_SAVED_AT,
   openSavedEngineGame,
   pageMetrics,
   isInWindow,
@@ -50,6 +52,14 @@ async function boardWidth(page: Page): Promise<number> {
   const box = await page.getByTestId("chess-board-wrapper").boundingBox();
   if (!box) throw new Error("the board is not rendered");
   expect(Math.abs(box.width - box.height)).toBeLessThanOrEqual(1);
+  return box.width;
+}
+
+/** A square itself, without the board's border. */
+async function squareWidth(page: Page): Promise<number> {
+  await boardWidth(page);
+  const box = await page.getByTestId("board-square-d4").boundingBox();
+  if (!box) throw new Error("the board is not rendered");
   return box.width;
 }
 
@@ -164,6 +174,42 @@ async function openLongGame(
   await expect(page.getByTestId("strip-move-59")).toBeVisible();
 }
 
+/** The app's settings, with no saved game. */
+async function seedSettings(
+  page: Page,
+  settings: Readonly<Record<string, unknown>>
+): Promise<void> {
+  await seedSavedGame(
+    page,
+    JSON.stringify({
+      version: 1,
+      updatedAt: S1_SAVED_AT,
+      settings,
+      metadata: {},
+    })
+  );
+}
+
+/** 59 plies against the computer, continued on the computer's move. */
+async function openSavedGameAgainstComputer(
+  page: Page,
+  minutesLeft?: number
+): Promise<void> {
+  await seedSavedGame(
+    page,
+    savedGameState({
+      id: "phone-engine-game",
+      mode: "human_vs_engine",
+      moves: S1_MOVES.slice(0, 59),
+      white: { name: "Player", type: "human" },
+      black: { name: "Stockfish", type: "engine" },
+      minutesLeft,
+    })
+  );
+  await page.goto("/");
+  await page.getByTestId("btn-continue-game").tap();
+}
+
 test.describe("Phone play screen (P14-S02)", () => {
   for (const size of SIZES) {
     const at = `${size.width}×${size.height}`;
@@ -181,7 +227,7 @@ test.describe("Phone play screen (P14-S02)", () => {
         // The board takes the width, so the squares are finger-sized.
         const most = Math.min(size.width - 8, size.height - 212);
         expect(width).toBeGreaterThanOrEqual(most - 4);
-        expect(width / 8).toBeGreaterThanOrEqual(43);
+        expect(await squareWidth(page)).toBeGreaterThanOrEqual(42);
       } else {
         expect(width).toBeGreaterThanOrEqual(size.height - 12);
       }
@@ -204,7 +250,7 @@ test.describe("Phone play screen (P14-S02)", () => {
         "Reviewing ply 59 of 60"
       );
       await expectOnFirstScreen(page, [...PLAY_SCREEN, "board-status-bar"]);
-      expect((await boardWidth(page)) / 8).toBeGreaterThanOrEqual(35);
+      expect(await squareWidth(page)).toBeGreaterThanOrEqual(34);
       await page.getByTestId("strip-btn-next").tap();
       await expect(page.getByTestId("history-review-banner")).toHaveCount(0);
     });
@@ -224,7 +270,7 @@ test.describe("Phone play screen (P14-S02)", () => {
         "move-strip",
         "btn-open-phone-menu",
       ]);
-      expect((await boardWidth(page)) / 8).toBeGreaterThanOrEqual(36);
+      expect(await squareWidth(page)).toBeGreaterThanOrEqual(35);
     });
 
     test(`TC-P14S02-E2E-04: a puzzle and a drill fit at ${at}`, async ({
@@ -241,7 +287,7 @@ test.describe("Phone play screen (P14-S02)", () => {
         "move-strip",
         "btn-open-phone-menu",
       ]);
-      expect((await boardWidth(page)) / 8).toBeGreaterThanOrEqual(40);
+      expect(await squareWidth(page)).toBeGreaterThanOrEqual(39);
 
       await page.getByTestId("btn-puzzle-exit").tap();
       await page.getByTestId("btn-open-phone-menu").tap();
@@ -254,7 +300,7 @@ test.describe("Phone play screen (P14-S02)", () => {
         "move-strip",
         "btn-open-phone-menu",
       ]);
-      expect((await boardWidth(page)) / 8).toBeGreaterThanOrEqual(40);
+      expect(await squareWidth(page)).toBeGreaterThanOrEqual(39);
     });
   }
 
@@ -328,7 +374,7 @@ test.describe("Phone play screen (P14-S02)", () => {
     await expect(page.getByTestId("move-cell-59")).toBeVisible();
   });
 
-  test("TC-P14S02-E2E-08: bars for an imported game and engine lines share the first screen", async ({
+  test("TC-P14S02-E2E-08: an imported game played blindfold fits at 360×800", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 360, height: 800 });
@@ -342,5 +388,95 @@ test.describe("Phone play screen (P14-S02)", () => {
     await page.getByTestId("btn-toggle-blindfold").tap();
     await expect(page.getByTestId("blindfold-bar")).toBeVisible();
     await expectOnFirstScreen(page, [...PLAY_SCREEN, "blindfold-bar"]);
+  });
+
+  for (const size of [
+    { width: 360, height: 568 },
+    { width: 412, height: 915 },
+    { width: 640, height: 360 },
+  ]) {
+    const at = `${size.width}×${size.height}`;
+
+    test(`TC-P14S02-E2E-10: a library game studied with engine lines fits at ${at}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      await seedLibrary(page, seededLibrary(1));
+      await seedSettings(page, { engineLines: 3, showEvalBar: true });
+      await page.goto("/");
+      await page.getByTestId("btn-open-phone-menu").tap();
+      await page.getByTestId("btn-open-library").tap();
+      await page.getByTestId("library-open-seed-0").tap();
+      await expect(page.getByTestId("library-banner")).toBeVisible();
+      await page.getByTestId("strip-btn-prev").tap();
+      await expect(page.getByTestId("history-review-banner")).toBeVisible();
+      await expect(page.locator(".engine-lines__row").first()).toBeVisible({
+        timeout: 15_000,
+      });
+      await expectOnFirstScreen(page, [
+        "library-banner",
+        "board-status-bar",
+        "chess-board-wrapper",
+        "engine-lines-panel",
+        "move-strip",
+        "btn-open-phone-menu",
+      ]);
+      expect(await squareWidth(page)).toBeGreaterThanOrEqual(30);
+    });
+
+    test(`TC-P14S02-E2E-11: an engine error can be answered at ${at}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      await page.route("**/vendor/stockfish/**", (route) => route.abort());
+      await openSavedGameAgainstComputer(page);
+      await expect(page.getByTestId("engine-error-banner")).toBeVisible({
+        timeout: 20_000,
+      });
+      for (const id of [
+        "btn-engine-restart",
+        "btn-engine-fallback-2p",
+        "btn-engine-dismiss-error",
+        "btn-open-phone-menu",
+      ]) {
+        expect(await isInWindow(page, id), id).toBe(true);
+      }
+      await page.getByTestId("btn-engine-fallback-2p").tap();
+      await expect(page.getByTestId("engine-error-banner")).toHaveCount(0);
+      await expectOnFirstScreen(page, PLAY_SCREEN);
+    });
+  }
+
+  test("TC-P14S02-E2E-12: the panel holds many captures, a clock and a computer that thinks at 360×568", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 568 });
+    // The engine never answers, so it is thinking for as long as this looks.
+    await page.route("**/vendor/stockfish/*.wasm", () => undefined);
+    await openSavedGameAgainstComputer(page, 85);
+    await expect(page.getByTestId("player-thinking-b")).toBeVisible();
+    await expect(page.getByTestId("clock-display-b")).toBeVisible();
+    for (const color of ["w", "b"] as const) {
+      expect(await troubleInPanel(page, color)).toEqual([]);
+    }
+  });
+
+  test("TC-P14S02-E2E-13: a check does not move the board", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 568 });
+    await page.goto("/");
+    const play = async (from: string, to: string) => {
+      await page.getByTestId(`board-square-${from}`).tap();
+      await page.getByTestId(`board-square-${to}`).tap();
+    };
+    await play("e2", "e4");
+    await play("f7", "f6");
+    const board = page.getByTestId("chess-board-wrapper");
+    const before = await board.boundingBox();
+    await play("d1", "h5");
+    await expect(page.getByTestId("player-check-b")).toBeVisible();
+    expect(await board.boundingBox()).toEqual(before);
+    expect(await troubleInPanel(page, "b")).toEqual([]);
   });
 });

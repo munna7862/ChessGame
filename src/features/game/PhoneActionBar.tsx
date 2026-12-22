@@ -35,7 +35,8 @@ export const PhoneActionBar: React.FC<PhoneActionBarProps> = ({
 }) => {
   const showHint = hint !== undefined && !hidePlayerActions;
   return (
-    <nav
+    <div
+      role="group"
       className="phone-action-bar"
       data-testid="phone-action-bar"
       aria-label="Game controls"
@@ -70,6 +71,7 @@ export const PhoneActionBar: React.FC<PhoneActionBarProps> = ({
           data-testid="btn-hint"
           onClick={hint.onHint}
           disabled={hint.disabledReason !== null}
+          title={hint.disabledReason ?? undefined}
           aria-pressed={hint.shown}
           aria-busy={hint.searching}
         >
@@ -108,6 +110,6 @@ export const PhoneActionBar: React.FC<PhoneActionBarProps> = ({
         </span>
         <span>More</span>
       </button>
-    </nav>
+    </div>
   );
 };
