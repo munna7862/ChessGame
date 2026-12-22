@@ -17,7 +17,10 @@ for (const [width, height] of [
       ["third-party", "react (MIT)"],
     ] as const) {
       const button = page.getByTestId(`btn-${id}`);
-      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+      // The dialog grows into its size while it opens.
+      await expect
+        .poll(async () => (await button.boundingBox())!.height)
+        .toBeGreaterThanOrEqual(48);
       await button.tap();
       await expect(page.getByTestId(`${id}-text`)).toContainText(words);
     }
