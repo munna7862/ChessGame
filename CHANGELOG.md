@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- While a clock ran, the keyboard focus jumped back to a dialog's first button ten times a second, so nothing else in it could be reached.
 - A pawn's promotion was read out as a letter.
 
 ## [1.4.0] - 2026-12-20

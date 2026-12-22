@@ -17,7 +17,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Never one that may be publishing.
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 jobs:
   verify-frontend-quality-gates:
@@ -170,11 +171,27 @@ jobs:
     name: Build & Sign Android Release
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # The owner's key is a secret of this environment, which GitHub opens to
+    # main and to version tags only. A dry run of another branch goes without.
+    environment: ${{ (!inputs.dry_run || github.ref == 'refs/heads/main') && 'android-release' || '' }}
     env:
       IS_DRY_RUN: ${{ inputs.dry_run }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check that the tag is this version's
+        if: github.ref_type == 'tag'
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but the app here is $version."
+            exit 1
+          fi
+          if ! grep -qxF "# ChessForge $version Release Notes" RELEASE_NOTES.md; then
+            echo "::error::RELEASE_NOTES.md has no section for $version."
+            exit 1
+          fi
 
       - name: Check that the owner's key is there
         env:
@@ -288,6 +305,12 @@ jobs:
         run: |
           node scripts/release_checksums.mjs --verify release-bundle/checksums.txt --dir release-bundle
           node scripts/release_checksums.mjs --dir release-bundle --output release-bundle/checksums.txt
+          for kind in exe msi apk; do
+            if [ "$(grep -c "\.$kind$" release-bundle/checksums.txt)" -ne 1 ]; then
+              echo "::error::The release needs exactly one .$kind file."
+              exit 1
+            fi
+          done
 
       - name: Extract Version Release Notes
         run: |
@@ -309,5 +332,6 @@ jobs:
             release-bundle/checksums.txt
           draft: false
           prerelease: false
+          fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

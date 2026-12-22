@@ -27,6 +27,13 @@ export function useFocusTrap({
 }: UseFocusTrapOptions): void {
   const previousActiveElementRef = useRef<HTMLElement | null>(null);
 
+  // Callers pass a new function on every render, ten a second while a clock
+  // runs. The trap must not start again for that: it would take the focus back.
+  const onEscapeRef = useRef(onEscape);
+  useEffect(() => {
+    onEscapeRef.current = onEscape;
+  });
+
   // The dialog opened last is in front, whichever re-renders after it.
   const trapRef = useRef<symbol>(Symbol("focus trap"));
   useEffect(() => {
@@ -70,10 +77,10 @@ export function useFocusTrap({
     const handleKeyDown = (e: KeyboardEvent) => {
       // All traps listen on the window; only the front dialog's answers.
       if (openTraps[openTraps.length - 1] !== trapRef.current) return;
-      if (e.key === "Escape" && onEscape) {
+      if (e.key === "Escape" && onEscapeRef.current) {
         e.preventDefault();
         e.stopPropagation();
-        onEscape();
+        onEscapeRef.current();
         return;
       }
 
@@ -132,7 +139,7 @@ export function useFocusTrap({
         }
       }
     };
-  }, [isOpen, containerRef, initialFocusRef, onEscape, restoreFocusOnClose]);
+  }, [isOpen, containerRef, initialFocusRef, restoreFocusOnClose]);
 }
 
 export default useFocusTrap;

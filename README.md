@@ -22,9 +22,11 @@ ChessForge is an offline chess app for Windows and Android, built with React 19,
 
 ## Licence
 
-ChessForge is free software under the [GNU General Public License, version 3](LICENSE). It comes with no warranty. The other software in the app and its licences: [third-party.txt](public/licences/third-party.txt).
+Copyright © 2026 ChessForge Team. ChessForge is free software under the [GNU General Public License, version 3](LICENSE) (`GPL-3.0-only`). It comes with no warranty. The other software in the app and its licences: [third-party.txt](public/licences/third-party.txt).
 
 ## Credits
+
+The standard pieces are by Colin M.L. Burnett (GPL-2.0-or-later). The opening names are from [Lichess's list](https://github.com/lichess-org/chess-openings), released under CC0.
 
 The engine is [Stockfish](https://stockfishchess.org) 19 Lite in Nathan Rugg's [stockfish.js](https://github.com/nmrugg/stockfish.js), under the GNU GPL v3 (`public/vendor/stockfish/Copying.txt`).
 

@@ -4,7 +4,7 @@
   "license": "GPL-3.0-only",
   "version": "1.5.0",
   "type": "module",
-  "description": "ChessForge - High-performance, local-first chess desktop application built with Tauri v2, React 19, and Stockfish",
+  "description": "ChessForge - High-performance, local-first chess app for Windows and Android, built with React 19 and Stockfish",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

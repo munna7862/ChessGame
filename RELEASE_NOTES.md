@@ -31,6 +31,11 @@
 2. Android asks whether your browser or file app may install apps. Allow it, go back, and tap **Install**. You can take the permission away again afterwards.
 3. Android may warn that it does not know the developer, because the app is not from Google Play.
 
+If the installation is blocked:
+
+- **On a Samsung phone,** Auto Blocker stops apps from outside the stores. Turn it off for the installation in **Settings**, **Security and privacy**, **Auto Blocker**.
+- **In some countries** Android lets only developers whom Google has verified hand out apps, and ChessForge is not verified. It began with Brazil, Indonesia, Singapore and Thailand in September 2026.
+
 If the app says that Android System WebView is too old, update **Android System WebView** and **Chrome** in the Play Store. Later versions install over this one and keep your games.
 
 ## Installing on Windows
@@ -48,6 +53,7 @@ It includes Stockfish 19 under the same licence. Its source is at https://github
 
 ## Known Limitations
 
+- The Android app was played through on emulators with Android 13 and 16. On Android 8 to 12 it starts once Android System WebView is version 109 or newer, and says so when it is not.
 - Games stay on the device they were played on. Move one between phone and computer as a PGN file.
 - There is no iPhone app.
 - At the highest levels a phone thinks less far ahead than a computer in the same time, so the engine plays a little weaker there.

@@ -78,24 +78,29 @@ You need Java 17 or newer. Check with `java -version`; if it is missing, install
    powershell -ExecutionPolicy Bypass -File scripts\android\create_release_key.ps1
    ```
 
-   It asks twice for a password of at least 12 characters. Make a new one in your password manager. The key is made in the folder `ChessForge-signing` in your user folder. Nothing is sent anywhere.
+   It asks twice for a password of at least 12 characters. Make a new one in your password manager, without spaces. Nothing shows while you type or paste; to paste, click the right mouse button. The key is made in the folder `ChessForge-signing` in your user folder. Nothing is sent anywhere.
+
+   If something fails later, run it again: it keeps the key, asks for its password, and writes the text file and the fingerprint once more.
 
 2. **Back it up now.** Copy `chessforge-release.keystore` to two safe places, such as the password manager and a USB stick, and keep the password with it. If the key or the password is lost, nobody who installed the app can be given an update.
-3. On GitHub open the repository, then **Settings**, **Secrets and variables**, **Actions**, **New repository secret**, twice:
+3. On GitHub open the repository, then **Settings**, **Environments**. Open `android-release`, or make it with **New environment**. Under **Deployment branches and tags** choose **Selected branches and tags** and add two rules: the branch `main` and the tag `v*`. Only runs of those can then read the key.
+4. In the same place, under **Environment secrets**, add two:
+   - `ANDROID_KEYSTORE_BASE64`: the whole text of the file. This copies it:
 
-   | Name                        | Value                                                                                                                            |
-   | :-------------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
-   | `ANDROID_KEYSTORE_BASE64`   | The whole text of the file. `Get-Content "$HOME\ChessForge-signing\ANDROID_KEYSTORE_BASE64.txt" -Raw \| Set-Clipboard` copies it |
-   | `ANDROID_KEYSTORE_PASSWORD` | The password                                                                                                                     |
+     ```powershell
+     Get-Content "$HOME\ChessForge-signing\ANDROID_KEYSTORE_BASE64.txt" -Raw | Set-Clipboard
+     ```
 
-4. Delete the text file and clear the clipboard:
+   - `ANDROID_KEYSTORE_PASSWORD`: the password.
+
+5. Delete the text file and overwrite the clipboard. If you use the clipboard history (Windows key and V), clear it there too:
 
    ```powershell
    Remove-Item "$HOME\ChessForge-signing\ANDROID_KEYSTORE_BASE64.txt"
-   Set-Clipboard -Value " "
+   Set-Clipboard -Value "done"
    ```
 
-5. The script's last line is the key's fingerprint, 64 letters and digits. It is public. It goes into `android/release-certificate.sha256` through a pull request, and the release stops if an APK carries any other key.
+6. The script's last code line is the key's fingerprint, 64 letters and digits. It is public. It goes into `android/release-certificate.sha256` through a pull request, which also sets the release date in `CHANGELOG.md` and `RELEASE_NOTES.md`. The release stops if an APK carries any other key.
 
 ### 5.2 The release
 

@@ -100,7 +100,6 @@ src-tauri/gen/
 # Rust build artifacts
 target/
 **/*.rs.bk
-Cargo.lock
 
 # OS metadata
 .DS_Store

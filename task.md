@@ -121,7 +121,7 @@ Branch: `claude/p14-s06-release-v1.5.0`. Plan: `planning/sprints/P14-S06-release
 
 - [x] **DO-1461**: [DevOps Engineer] `release.yml` builds, signs, checks and publishes the APK; `create_release_key.ps1`.
 - [x] **SDE-1462**: [Senior SDE] Version 1.5.0; GPL-3.0; both licences and the notices in About.
-- [x] **SDET-1463**: [SDET Architect] TC-P14S06-01 to -08, E2E-01, and the key and dry-run checks.
+- [x] **SDET-1463**: [SDET Architect] TC-P14S06-01 to -09, E2E-01, and the key and dry-run checks.
 - [x] **SM-1464**: [Scrum Master] Changelog, release notes, README, signing and release steps.
 - [ ] **SM-1465**: [Scrum Master] Independent review; fixes; CI green; merge.
 - [ ] **PO-1466**: [Product Owner] The signing key with two copies, the two secrets, the fingerprint.

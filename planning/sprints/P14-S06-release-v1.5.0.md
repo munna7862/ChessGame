@@ -11,7 +11,8 @@ One tag builds the Windows installers and a signed Android APK from the same com
 - `release.yml` builds and publishes only the Windows installers. The Android build shape for a release exists since Sprint 1, signed with the public test key.
 - The repository is public without a licence, while the app includes Stockfish under GPL-3.0. The Windows installer's metadata says "All rights reserved".
 - Nothing in the app shows Stockfish's licence or where its source is.
-- The npm packages in the app ask for their notices to go with it, and none do.
+- `docs/security-model.md` says `Cargo.lock` is committed, but `.gitignore` leaves it out, so two builds of one commit can hold different crates.
+- The npm packages, the Rust crates and the standard chess pieces in the app ask for their notices to go with it, and none do.
 
 ## Scope
 
@@ -28,11 +29,11 @@ One tag builds the Windows installers and a signed Android APK from the same com
 
 ## Protected Files Changed
 
-`package.json`, `package-lock.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`: version, licence and copyright fields only. `.github/workflows/release.yml`, as the phase plan names. No dependency, capability or content security policy changes.
+`package.json`, `package-lock.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`: version, licence and copyright fields only. `.github/workflows/release.yml`, as the phase plan names. No dependency, capability or content security policy changes. `src-tauri/Cargo.lock` is committed as it resolves today, which is what CI built with.
 
 ## Expected Files
 
-- New: `LICENSE`, `public/licences/third-party.txt`, `scripts/third_party_notices.mjs`, `scripts/android/create_release_key.ps1`, `src/components/Licences.tsx`
+- New: `LICENSE`, `src-tauri/Cargo.lock`, `public/licences/third-party.txt`, `scripts/third_party_notices.mjs`, `scripts/android/create_release_key.ps1`, `src/components/Licences.tsx`
 - Later, from the owner's key: `android/release-certificate.sha256`, one line that is public
 
 ## Acceptance Criteria
@@ -46,7 +47,7 @@ One tag builds the Windows installers and a signed Android APK from the same com
 
 **Before the tag (owner):**
 
-- [ ] The key exists in two safe places, both secrets are set, and `android/release-certificate.sha256` is merged.
+- [ ] The key exists in two safe places, both secrets are in the GitHub environment `android-release`, which only `main` and `v*` tags may use, and `android/release-certificate.sha256` is merged.
 - [ ] CHK-P14-01 to -05 are recorded, or the owner has said to release without the missing ones.
 - [ ] A dry run on `main` passes with the owner's key.
 

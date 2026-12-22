@@ -59,9 +59,9 @@ const LicenceText: React.FC<LicenceTextProps> = ({
 export const Licences: React.FC = () => (
   <section className="licences" data-testid="licences">
     <p className="about-modal__credit">
-      ChessForge is free software under the GNU General Public License version
-      3. You may share and change it under that licence. It comes with no
-      warranty. Its source is at{" "}
+      Copyright © 2026 ChessForge Team. ChessForge is free software under the
+      GNU General Public License version 3. You may share and change it under
+      that licence. It comes with no warranty. Its source is at{" "}
       <span className="licences__address">github.com/munna7862/ChessGame</span>.
     </p>
     <p className="about-modal__credit">
