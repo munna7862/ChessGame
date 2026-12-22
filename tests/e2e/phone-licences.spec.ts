@@ -24,7 +24,7 @@ for (const [width, height] of [
     const isTooWide = await page
       .getByTestId("about-modal")
       .evaluate((dialog) =>
-        [dialog, ...dialog.querySelectorAll("*")].some(
+        [dialog, ...Array.from(dialog.querySelectorAll("*"))].some(
           (part) => part.scrollWidth > part.clientWidth + 1 && part.clientWidth
         )
       );
