@@ -93,9 +93,10 @@ jobs:
       matrix:
         include:
           # Its WebView is version 91, the oldest that can run the engine.
-          - kind: release
+          - kind: test
             android: "12"
             api-level: 31
+            options: --read-page
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -131,7 +132,7 @@ jobs:
       - name: Pictures in the log
         if: always()
         run: |
-          which convert magick || sudo apt-get install -y -q imagemagick >/dev/null
+          which convert magick || (sudo apt-get update -q >/dev/null; sudo apt-get install -y -q imagemagick >/dev/null)
           for f in android-report/*.png; do echo "PIC $f"; convert "$f" -resize 360x -quality 45 jpg:- | base64 -w 0; echo; done
           grep -iE 'chromium|console|capacitor' android-report/logcat.txt | tail -40
 
