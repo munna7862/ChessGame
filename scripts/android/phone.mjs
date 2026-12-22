@@ -162,7 +162,9 @@ export class Phone {
     let labels = [];
     while (Date.now() < until) {
       const nodes = readScreen();
-      labels = nodes.map((n) => n.label);
+      labels = nodes.map(
+        (n) => `${n.label} (${n.left},${n.top} to ${n.right},${n.bottom})`
+      );
       if (await this.closeOtherAppsError(nodes)) continue;
       const found = nodes.find((n) => n.visible && pattern.test(n.label));
       if (gone ? nodes.length > 0 && !found : found) return found;
