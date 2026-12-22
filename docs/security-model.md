@@ -10,7 +10,7 @@
 
 ## 1. Executive Summary & Security Principles
 
-ChessForge is a **local-first Windows desktop application** built with Tauri v2, Rust, React, and Stockfish WASM. Because ChessForge executes natively on Windows 10/11 with local filesystem and hardware access, security cannot rely on generic web application assumptions.
+ChessForge is a **local-first application**: a Windows desktop app built with Tauri v2, Rust, React, and Stockfish WASM, and an Android app from the same web build (section 12). Because the desktop app executes natively on Windows 10/11 with local filesystem and hardware access, security cannot rely on generic web application assumptions.
 
 This document establishes the **authoritative desktop security model** for ChessForge, enforcing the following core security principles:
 
@@ -19,7 +19,7 @@ This document establishes the **authoritative desktop security model** for Chess
 3. **Strict Sandboxing & Process Isolation:** Stockfish AI evaluation executes strictly inside isolated WebWorkers without access to DOM, Tauri IPC, or operating system bridges.
 4. **Defense in Depth:** Enforce input validation across multiple tiers: UI boundary, Rust IPC deserialization, domain invariants, and filesystem canonicalization.
 5. **Zero Telemetry & 100% Offline Privacy:** ChessForge operates entirely offline. No user data, game telemetry, crash dumps, or telemetry payloads are transmitted to external servers.
-6. **Zero Secrets in Source Control:** Zero API keys, signing certificates, or private credentials exist in the codebase.
+6. **Zero Secrets in Source Control:** Zero API keys, release signing keys, or private credentials exist in the codebase. (The public key of Android test builds is not a secret; see section 12.)
 
 ```mermaid
 graph TD
@@ -307,3 +307,20 @@ Before any sprint involving native capabilities, file operations, or engine inte
 - [x] Error logs sanitize user paths and enforce a 10MB disk storage cap.
 - [x] Zero secrets or private keys exist in repository history or code.
 - [x] Dependency audit reports 0 critical/high vulnerabilities across `npm` and `cargo`.
+
+---
+
+## 12. Android App (Phase 14)
+
+The Android app is the same web build inside Capacitor ([ADR-006](adr/ADR-006-capacitor-for-android.md)). Sections 2 to 11 apply where they do not speak of Windows or Tauri; this section adds what differs.
+
+1. **No permissions:** The manifest declares none, `INTERNET` included, so Android itself stops any connection. AndroidX adds one permission that only the app can hold (`DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`). CI reads the finished APK and fails on any other.
+2. **The same content security policy** as Windows, from `index.html`. The page is served from inside the package, never from a server.
+3. **Private storage:** Games and settings are in the app's private data. Android's backup and device transfer are off, so they do not leave the phone.
+4. **One way to the phone:** Only `src/platform/` may import `@capacitor/*`; a test checks it. Each plugin added later is listed here with what it can reach.
+5. **Signing keys:** The release key is the owner's and exists only with them and in GitHub secrets. `android/app/chessforge-test.keystore` is a different, public key: it signs test builds only, its password is in `build.gradle`, and it protects nothing. It is there so one test build can install over the last. It is the only key file the repository may hold, and a test checks that it is this exact file. **Never sign a release with it:** anyone could then publish an update to it.
+6. **Test builds** have their own app id (`.debug`) and name, so they cannot replace the released app or read its data.
+
+- [x] No permission beyond the app-private one, checked on the built APK.
+- [x] Backup and device transfer off.
+- [x] `android.yml` is read-only, uses no secret, and pins every action to a commit.

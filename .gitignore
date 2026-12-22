@@ -90,6 +90,7 @@ __pycache__/
 # Vite build output
 dist
 dist-ssr
+dist-phone-test
 *.local
 
 # Tauri build artifacts
@@ -126,6 +127,8 @@ Desktop.ini
 *.der
 *.jks
 *.keystore
+# The fixed key of Android test builds; it protects nothing (docs/adr/ADR-006)
+!android/app/chessforge-test.keystore
 secrets/
 credentials/
 

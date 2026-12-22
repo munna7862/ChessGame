@@ -52,3 +52,17 @@ Branch: `claude/p14-mobile-plan`. Documents only, asked for by the owner on 2026
 - [x] **SM-1404**: [Scrum Master] Independent review by a separate Claude reviewer that did not write the plan: 5 blocking, 17 non-blocking and 6 suggestions, all answered in the plan.
 - [x] **PO-1405**: [Product Owner] The owner's yes.
 - [ ] **PO-1406**: [Product Owner] Decisions 1 (where it is released) and 2 (licence), before Sprint 6.
+
+---
+
+## Phase 14 · Sprint 01: Android Shell and Real Phone Check
+
+Branch: `claude/p14-s01-android-shell`. Plan: `planning/sprints/P14-S01-android-shell-and-phone-check.md`. PR record: `docs/pull_requests/pr_P14_S01_android_shell.md`.
+
+- [x] **DO-1411**: [DevOps Engineer] Capacitor 9 project, one version from `package.json`, public test key, `android.yml`.
+- [x] **SDE-1412**: [Senior SDE] `src/platform/`, the wrapping header, the test app's measuring page, the page for an old WebView.
+- [x] **SEC-1413**: [Security Officer] No permission, no backup, `docs/security-model.md` §12.
+- [x] **SDET-1414**: [SDET Architect] TC-P14S01-01 to -08, E2E-01 and -02, APK checks and the emulator smoke test.
+- [x] **SM-1415**: [Scrum Master] ADR-006, `AGENTS.md` and the other rule changes the plan names; packaging guide.
+- [ ] **SM-1416**: [Scrum Master] Independent review; fixes; CI green; merge.
+- [ ] **PO-1417**: [Product Owner] CHK-P14-01 on the owner's phone (the phone gate; it does not hold the merge).

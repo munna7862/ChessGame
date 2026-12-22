@@ -2,7 +2,7 @@
 
 **Document Version:** 1.0.0  
 **Status:** Approved Testing Standard  
-**Target Platform:** Windows 10/11 Desktop (Tauri v2 + React 19 + TypeScript + Vitest + fast-check + Playwright)
+**Target Platforms:** Windows 10/11 desktop (Tauri v2) and Android phones (Capacitor 9): React 19 + TypeScript + Vitest + fast-check + Playwright, and an Android emulator
 
 ---
 
@@ -49,6 +49,13 @@ graph TD
 | **4** | **UI Component & Gestures**      | Board rendering, square coordinate calculation, legal move highlight dots, drag-and-drop piece movement, pawn promotion modal picker, dual Fischer clock display.                 | `@testing-library/react` + `user-event` | $< 5$ seconds    | **Dev Architect & SDET**          |
 | **5** | **Desktop E2E & File Workflows** | Complete Human vs Human & Human vs Engine playouts, PGN file export & import dialogs, theme/settings persistence across window reloads, window resizing.                          | `Playwright` / Tauri WebDriver          | $< 30$ seconds   | **SDET & DevOps Engineer**        |
 | **6** | **Security & Schema Audit**      | Tauri capability allowlists, CSP headers, path traversal denial on file exports, untrusted FEN/PGN schema validation, zero network leakage tests.                                 | Static Audits + Zod Schema Tests        | $< 2$ seconds    | **Security Officer & SDET**       |
+
+**On Android** (`android.yml`), two more checks run on every pull request:
+
+- **Built packages:** `scripts/android/check_apk.sh` reads the finished APKs: identity, version, permissions, backup, signature, and that the measuring page is in the test app only.
+- **Emulator:** `scripts/android/smoke.mjs` installs each APK with the network off, plays a move against the engine, and closes, reopens and updates the app. It works through the screen's accessibility tree with `adb`, so it also runs on the release-shaped app, which cannot be debugged. It polls for what it expects; its one fixed wait is for Chromium to write `localStorage` to disk.
+
+An emulator says nothing about speed. The engine's speed is measured on a real phone, by its owner, and a phone check that has not been run is written down as not run.
 
 ---
 

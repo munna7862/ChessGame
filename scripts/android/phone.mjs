@@ -1,0 +1,173 @@
+/**
+ * Drives the Android app on an emulator or a phone through adb alone, the way
+ * a person does: it reads the screen's accessibility tree and taps it. So it
+ * works on the release-shaped build too, which cannot be debugged.
+ */
+import { execFileSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { setTimeout as pause } from "node:timers/promises";
+
+export const ACTIVITY = "io.github.munna7862.chessforge.MainActivity";
+
+export function adb(args, options = {}) {
+  return execFileSync("adb", args, {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+    timeout: 120_000,
+    ...options,
+  });
+}
+
+export const shell = (command) => adb(["shell", command]);
+
+const decode = (text) =>
+  text
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+
+/** Every labelled element on the screen, with its box in pixels. */
+export function parseScreen(xml) {
+  const nodes = [];
+  for (const [tag] of xml.matchAll(/<node\b[^>]*>/g)) {
+    const attribute = (name) =>
+      decode(new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1] ?? "");
+    const label = [attribute("text"), attribute("content-desc")]
+      .filter(Boolean)
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const box = attribute("bounds").match(/-?\d+/g)?.map(Number);
+    if (label === "" || !box) continue;
+    const [left, top, right, bottom] = box;
+    nodes.push({
+      label,
+      left,
+      top,
+      right,
+      bottom,
+      enabled: attribute("enabled") !== "false",
+      visible: right > left && bottom > top,
+    });
+  }
+  return nodes;
+}
+
+export function readScreen() {
+  // uiautomator fails while the screen is still moving; the caller retries.
+  try {
+    const out = shell(
+      "uiautomator dump /sdcard/window.xml >/dev/null 2>&1 && cat /sdcard/window.xml"
+    );
+    return parseScreen(out);
+  } catch {
+    return [];
+  }
+}
+
+export class Phone {
+  constructor({ appId, reportDir }) {
+    this.appId = appId;
+    this.reportDir = reportDir;
+    this.shots = 0;
+    mkdirSync(reportDir, { recursive: true });
+  }
+
+  install(apk) {
+    console.info(`install ${apk}`);
+    adb(["install", "-r", apk], { stdio: "inherit" });
+  }
+
+  launch() {
+    console.info(shell(`am start -W -n ${this.appId}/${ACTIVITY}`).trim());
+  }
+
+  home() {
+    shell("input keyevent KEYCODE_HOME");
+  }
+
+  back() {
+    shell("input keyevent KEYCODE_BACK");
+  }
+
+  forceStop() {
+    shell(`am force-stop ${this.appId}`);
+  }
+
+  isRunning() {
+    try {
+      return shell(`pidof ${this.appId}`).trim() !== "";
+    } catch {
+      return false;
+    }
+  }
+
+  /** Waits for an element whose label matches, and returns it. */
+  async see(pattern, { seconds = 60, gone = false } = {}) {
+    const until = Date.now() + seconds * 1000;
+    let labels = [];
+    while (Date.now() < until) {
+      const nodes = readScreen();
+      labels = nodes.map((n) => n.label);
+      const found = nodes.find((n) => n.visible && pattern.test(n.label));
+      if (gone ? nodes.length > 0 && !found : found) return found;
+      await pause(500);
+    }
+    this.screenshot("not-found");
+    throw new Error(
+      `${gone ? "Still there" : "Not found"} after ${seconds} s: ${pattern}\nOn the screen:\n  ${labels.join("\n  ")}`
+    );
+  }
+
+  /** Taps the middle of the element, scrolling down for it if needed. */
+  async tap(pattern, options = {}) {
+    const node = await this.see(pattern, options);
+    const x = Math.round((node.left + node.right) / 2);
+    const y = Math.round((node.top + node.bottom) / 2);
+    console.info(`tap ${node.label.slice(0, 60)} at ${x},${y}`);
+    shell(`input tap ${x} ${y}`);
+    return node;
+  }
+
+  screenshot(name) {
+    this.shots += 1;
+    const file = join(
+      this.reportDir,
+      `${String(this.shots).padStart(2, "0")}-${name}.png`
+    );
+    writeFileSync(
+      file,
+      execFileSync("adb", ["exec-out", "screencap", "-p"], {
+        maxBuffer: 64 * 1024 * 1024,
+      })
+    );
+    console.info(`screenshot ${file}`);
+  }
+
+  /**
+   * Memory in MB: the app's process and the WebView renderer, which runs the
+   * page and the engine in a process of its own.
+   */
+  memory() {
+    const total = (process) => {
+      const out = shell(`dumpsys meminfo ${process}`);
+      const kb = /TOTAL PSS:\s+(\d+)|^\s*TOTAL\s+(\d+)/m.exec(out);
+      return kb ? Math.round(Number(kb[1] ?? kb[2]) / 1024) : 0;
+    };
+    const renderers = shell("ps -A -o PID,NAME")
+      .split("\n")
+      .filter((line) => /webview.*sandboxed_process|sandboxed_process.*webview/i.test(line))
+      .map((line) => line.trim().split(/\s+/)[0]);
+    const app = total(this.appId);
+    const renderer = renderers.reduce((sum, pid) => sum + total(pid), 0);
+    return { app, renderer, sum: app + renderer };
+  }
+
+  saveLog() {
+    writeFileSync(join(this.reportDir, "logcat.txt"), adb(["logcat", "-d"]));
+  }
+}

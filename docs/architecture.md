@@ -2,7 +2,7 @@
 
 **Document Version:** 1.0.0  
 **Status:** Approved Architectural Baseline  
-**Target Platform:** Windows 10/11 Desktop (Tauri v2 + React 19 + TypeScript + Stockfish WASM)
+**Target Platforms:** Windows 10/11 desktop (Tauri v2) and Android phones (Capacitor 9), both around one React 19 + TypeScript + Stockfish WASM build
 
 ---
 
@@ -130,6 +130,15 @@ graph TD
   - Scoped native file dialogs (`dialog:open`, `dialog:save`) restricted to `.pgn` and `.fen` extensions.
   - Atomic configuration file reading/writing in the user's local app data directory (`%APPDATA%/ChessForge`).
   - System clipboard interaction for FEN/PGN copy-paste.
+
+### 2.6 Phone Platform Layer (`android/`, `src/platform/`)
+
+- **Role:** The Android app: Capacitor 9 serves the same Vite build to Android's System WebView from inside the package ([ADR-006](adr/ADR-006-capacitor-for-android.md)).
+- **Responsibilities:**
+  - `android/`: the Gradle project, icon, colours and manifest. It holds no version of its own; `versionName` and `versionCode` come from `package.json`.
+  - `capacitor.config.ts`: app id, dark start colour, and WebView 91 as the oldest that runs the engine (WebAssembly SIMD). An older one shows `public/webview-update.html`.
+  - `src/platform/`: the only folder that imports `@capacitor/*`. The rest of the code asks it questions such as `isPhoneApp()` and never learns which shell is running, so the shell can be replaced.
+- **Test app:** `vite build --mode phone-test` adds a measuring page (`src/features/phoneTest/`). The normal build does not contain it, and CI checks that.
 
 ---
 

@@ -11,6 +11,8 @@ export default tseslint.config(
       "node_modules/**",
       "public/**",
       "src-tauri/**",
+      "android/**",
+      "dist-phone-test/**",
       "coverage/**",
       "playwright-report/**",
       "test-results/**",
