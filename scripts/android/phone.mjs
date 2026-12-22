@@ -88,6 +88,8 @@ export class Phone {
   constructor({ appId, reportDir }) {
     this.appId = appId;
     this.reportDir = reportDir;
+    /** Whether the test left this app in front. */
+    this.isExpected = false;
     this.shots = 0;
     mkdirSync(reportDir, { recursive: true });
   }
@@ -98,14 +100,18 @@ export class Phone {
   }
 
   launch() {
+    this.isExpected = true;
     console.info(shell(`am start -W -n ${this.appId}/${ACTIVITY}`).trim());
   }
 
   home() {
+    this.isExpected = false;
     shell("input keyevent KEYCODE_HOME");
   }
 
-  back() {
+  /** Closes something in the app, or with `leaves` the app itself. */
+  back({ leaves = false } = {}) {
+    if (leaves) this.isExpected = false;
     shell("input keyevent KEYCODE_BACK");
   }
 
@@ -164,6 +170,7 @@ export class Phone {
       const nodes = readScreen();
       labels = nodes.map((n) => n.label);
       if (await this.closeOtherAppsError(nodes)) continue;
+      await this.comeBack();
       const found = nodes.find((n) => n.visible && pattern.test(n.label));
       if (gone ? nodes.length > 0 && !found : found) return found;
       await pause(500);
@@ -191,10 +198,19 @@ export class Phone {
     const x = Math.round((wait.left + wait.right) / 2);
     const y = Math.round((wait.top + wait.bottom) / 2);
     shell(`input tap ${x} ${y}`);
-    // The launcher can then come to the front, over the app under test.
-    await pause(2_000);
-    if (/launcher/i.test(this.front()) && this.isRunning()) this.launch();
     return true;
+  }
+
+  /**
+   * A slow launcher can come to the front late, over the app under test. The
+   * app is then brought back, if it still runs: a crash stays one.
+   */
+  async comeBack() {
+    if (!this.isExpected || !/launcher/i.test(this.front())) return;
+    await pause(2_000);
+    if (!/launcher/i.test(this.front()) || !this.isRunning()) return;
+    console.info("The launcher is in front: bringing the app back");
+    this.launch();
   }
 
   /** Taps the middle of the element, which must be on the screen. */

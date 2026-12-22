@@ -102,7 +102,7 @@ try {
   phone.back();
   await phone.see(/^Preferences & Settings$/, { gone: true });
   await phone.see(/^Square e4, .*White Pawn/i);
-  phone.back();
+  phone.back({ leaves: true });
   await phone.waitForFront(new RegExp(`^(?!${phone.appId.replaceAll(".", "\\.")}/)\\S`));
   if (!phone.isRunning()) throw new Error("Back ended the app.");
 
