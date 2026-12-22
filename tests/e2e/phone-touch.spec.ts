@@ -76,7 +76,8 @@ test.describe("Dialogs on a phone (P14-S03)", () => {
             })
           )
           .toBe(true);
-        expect(await smallControls(page, testId)).toEqual([]);
+        // Some dialogs grow into place as they open.
+        await expect.poll(() => smallControls(page, testId)).toEqual([]);
         // Nothing inside needs scrolling sideways, tabs aside.
         const wide = await dialog.evaluate((root) =>
           Array.from(root.querySelectorAll<HTMLElement>("*"))
