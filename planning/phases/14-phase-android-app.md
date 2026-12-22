@@ -217,7 +217,7 @@ Only a "no-go for this engine build" would change the scope, by adding a native 
 
 ## Owner Decisions
 
-Each lists the recommended answer first. The owner said yes to the plan without naming decisions 1 and 2, so both are asked again before Sprint 6. Decisions 3 to 6 take the recommendation.
+Each lists the recommended answer first. The owner said yes to the plan on 2026-12-22 without naming decisions 1 and 2, and answered both later that day with the recommendation: GitHub Releases first, and GPL-3.0. Decisions 3 to 6 take the recommendation.
 
 1. **Where the app is released:** a signed APK on GitHub Releases first, and Google Play decided after Sprint 6 (recommended). Or aim for Google Play from the start: then the account and 12 testers should be lined up during Sprint 5, because the 14-day test sets the date.
 2. **The licence:** the repository is public but has no licence file, while the app bundles Stockfish under GPL-3.0. Publish ChessForge under GPL-3.0 too (recommended: it is the clearest way to meet Stockfish's terms, and the source is already public). Or keep ChessForge's own code under other terms: the engine runs separately and is spoken to by text commands, which the GPL's authors describe as normal between separate programs, but that reading should be checked by someone qualified before a store release. Either way the app shows Stockfish's licence and where to get its source. GPL-3.0 allows charging or ads, and also lets anyone republish the app. This is needed before Sprint 6, and it applies to the Windows releases as well.

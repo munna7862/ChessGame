@@ -9,7 +9,7 @@ How the Android app is built, checked and tried on a phone. Why it is built this
 | **Test app**      | `npm run build:phone-test`, `assembleDebug` | `io.github.munna7862.chessforge.debug` | Phones. Named "ChessForge Test"; has a measuring page      |
 | **Release shape** | `npm run build`, `assembleRelease`          | `io.github.munna7862.chessforge`       | CI only, to check what a release will be. Never handed out |
 
-Both are signed with the public test key. A real release is built in Sprint 6 with the owner's key.
+Both are signed with the public test key. A real release is built by `release.yml` with the owner's key ([section 5](#5-releasing)). It is a different app from the test app for Android: both can be on one phone, and games do not move from one to the other.
 
 ## 2. Building
 
@@ -63,3 +63,57 @@ The phone does this alone. It shows whether 30 minutes of analysis heat the phon
 4. After 30 minutes tap **Copy** and paste the text on the pull request or to Claude.
 
 If the app closed by itself, open the same page and tap **Show the last long test**: it says how many minutes it reached. That is a result too.
+
+## 5. Releasing
+
+Android accepts an update only when it is signed with the same key as the installed app. The owner makes that key once and keeps it. It never goes into the repository, a pull request, an issue or a chat.
+
+### 5.1 The key (once, about 15 minutes, on Windows)
+
+You need Java 17 or newer. Check with `java -version`; if it is missing, install it with `winget install EclipseAdoptium.Temurin.21.JDK` and open a new PowerShell window.
+
+1. In PowerShell, in the repository's folder, with `main` up to date:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\android\create_release_key.ps1
+   ```
+
+   It asks twice for a password of at least 12 characters. Make a new one in your password manager, without spaces. Nothing shows while you type or paste; to paste, click the right mouse button. The key is made in the folder `ChessForge-signing` in your user folder. Nothing is sent anywhere.
+
+   If something fails later, run it again: it keeps the key, asks for its password, and writes the text file and the fingerprint once more.
+
+2. **Back it up now.** Copy `chessforge-release.keystore` to two safe places, such as the password manager and a USB stick, and keep the password with it. If the key or the password is lost, nobody who installed the app can be given an update.
+3. On GitHub open the repository, then **Settings**, **Environments**. Open `android-release`, or make it with **New environment**. Under **Deployment branches and tags** choose **Selected branches and tags** and add two rules: the branch `main` and the tag `v*`. Only runs of those can then read the key.
+4. In the same place, under **Environment secrets**, add two:
+   - `ANDROID_KEYSTORE_BASE64`: the whole text of the file. This copies it:
+
+     ```powershell
+     Get-Content "$HOME\ChessForge-signing\ANDROID_KEYSTORE_BASE64.txt" -Raw | Set-Clipboard
+     ```
+
+   - `ANDROID_KEYSTORE_PASSWORD`: the password.
+
+5. Delete the text file and overwrite the clipboard. If you use the clipboard history (Windows key and V), clear it there too:
+
+   ```powershell
+   Remove-Item "$HOME\ChessForge-signing\ANDROID_KEYSTORE_BASE64.txt"
+   Set-Clipboard -Value "done"
+   ```
+
+6. The script's last code line is the key's fingerprint, 64 letters and digits. It is public. It goes into `android/release-certificate.sha256` through a pull request, which also sets the release date in `CHANGELOG.md` and `RELEASE_NOTES.md`. The release stops if an APK carries any other key.
+
+### 5.2 The release
+
+1. **Try it.** On GitHub open **Actions**, **Release Automation**, **Run workflow**, choose `main`, tick **Dry run release**, and run it. When it is green, its page has the installers and the APK under Artifacts. This APK carries the owner's key, so what it installs can be updated by the real release.
+2. **Tag it.** This publishes the release as soon as the workflow is green:
+
+   ```powershell
+   git checkout main
+   git pull origin main
+   git tag -a v1.5.0 -m "Release ChessForge v1.5.0"
+   git push origin v1.5.0
+   ```
+
+3. **Install it** on the phone from the Releases page and play a game.
+
+Before the next release raise the version in `package.json` and the files the version tests name. Android refuses an update whose version is not higher.

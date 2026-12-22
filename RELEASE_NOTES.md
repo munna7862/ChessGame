@@ -1,3 +1,67 @@
+# ChessForge v1.5.0 Release Notes
+
+**Release Date:** December 22, 2026  
+**Product Version:** `1.5.0`  
+**Target Platforms:** Android 8 or newer; Windows 10 / Windows 11 (x64)
+
+---
+
+## What's New
+
+### ChessForge on Android
+
+- The whole game now runs on your phone: play a friend or Stockfish 19 by level or Elo, take hints, solve puzzles, train endgames, review games and keep them in the library.
+- It works without a network, asks for no permission, and has no accounts, ads or tracking.
+- The board takes the phone's full width, with both players, the moves and the main buttons on one screen, upright or on its side. Everything else is under **More**.
+- Rest a finger on a square to mark it, or move on to another square to draw an arrow.
+- When you leave the app, the clock stops and waits until you tap the board. Every move is saved at once.
+- **Export PGN** opens Android's share sheet, so a game can go to any app, or to ChessForge on your computer.
+
+### On Windows Too
+
+- Screen readers now say the computer's moves.
+- About shows the licences of ChessForge, Stockfish and the other software in the app.
+- An export that could not be saved says so.
+
+---
+
+## Installing on Android
+
+1. On the phone, download `ChessForge_1.5.0_android.apk` below and open it.
+2. Android asks whether your browser or file app may install apps. Allow it, go back, and tap **Install**. You can take the permission away again afterwards.
+3. Android may warn that it does not know the developer, because the app is not from Google Play.
+
+If the installation is blocked:
+
+- **On a Samsung phone,** Auto Blocker stops apps from outside the stores. Turn it off for the installation in **Settings**, **Security and privacy**, **Auto Blocker**.
+- **In some countries** Android lets only developers whom Google has verified hand out apps, and ChessForge is not verified. It began with Brazil, Indonesia, Singapore and Thailand in September 2026.
+
+If the app says that Android System WebView is too old, update **Android System WebView** and **Chrome** in the Play Store. Later versions install over this one and keep your games.
+
+## Installing on Windows
+
+- Download the setup `.exe` or the `.msi` below. As with earlier releases, the installers are not code signed, so Windows SmartScreen may warn on first launch.
+- Installing over v1.4.0 keeps your settings, your library and an unfinished game.
+
+You can check every download against `checksums.txt`.
+
+## Licence
+
+From this version on, ChessForge is free software under the GNU GPL v3: you may use, share and change it under that licence, and it comes with no warranty. The source of this version is at https://github.com/munna7862/ChessGame/tree/v1.5.0.
+
+It includes Stockfish 19 under the same licence. Its source is at https://github.com/nmrugg/stockfish.js (version 19.0.2).
+
+## Known Limitations
+
+- The Android app was played through on emulators with Android 13 and 16. On Android 8 to 12 it starts once Android System WebView is version 109 or newer, and says so when it is not.
+- Games stay on the device they were played on. Move one between phone and computer as a PGN file.
+- There is no iPhone app.
+- At the highest levels a phone thinks less far ahead than a computer in the same time, so the engine plays a little weaker there.
+- Stockfish still runs single-threaded with a fixed hash size.
+- The game library is kept with the app's other saved data; uninstalling the app deletes it. Export games you want to keep elsewhere.
+
+---
+
 # ChessForge v1.4.0 Release Notes
 
 **Release Date:** December 20, 2026  

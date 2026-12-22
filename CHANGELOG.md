@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.5.0] - 2026-12-22
+
+### Added
+
+- **Android app:** ChessForge for phones with Android 8 or newer, from the same source as the Windows app and with everything in it. It is one signed APK that asks for no permission and never uses the network (P14-S01, P14-S06).
+- **A phone's screen:** the board takes the phone's width, with both players, the moves and New Game, Undo and Hint around it on one screen, upright, on its side, on a folding phone and in half of a split screen. Everything else is in a More menu, and dialogs fill the screen with buttons at least 48 px high (P14-S02, P14-S03, P14-S05).
+- **Touch:** rest a finger on a square to mark it, or move on to draw an arrow. A tap on a hint explains it (P14-S03).
+- **A phone's ways:** Back closes what is in front, leaving the app stops the clock until you tap the board again, every move is saved at once, and exports open Android's share sheet (P14-S04).
+- **Screen readers** say the computer's moves, on Windows too, and name castling and promotion (P14-S05).
+- **Licence:** ChessForge is now free software under the GNU GPL version 3, the licence of its Stockfish engine. About shows the licence, where to get both sources, and the notices of the other software in the app, on Windows too (P14-S06).
+
+### Changed
+
+- A PGN or FEN export that could not be saved now says so.
+- A new game says it is waiting instead of starting the clock when the app was left with a running clock, on phones only.
+
+### Fixed
+
+- While a clock ran, the keyboard focus jumped back to a dialog's first button ten times a second, so nothing else in it could be reached.
+- A pawn's promotion was read out as a letter.
+
 ## [1.4.0] - 2026-12-20
 
 ### Added

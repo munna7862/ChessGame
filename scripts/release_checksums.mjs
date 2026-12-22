@@ -8,6 +8,9 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 
+/** What a release hands out. */
+const RELEASE_EXTENSIONS = [".exe", ".msi", ".apk", ".zip", ".tar.gz"];
+
 /**
  * Calculates SHA-256 hash of a file synchronously.
  * @param {string} filePath - Path to file.
@@ -35,13 +38,10 @@ export function formatChecksumLine(hash, filename) {
 /**
  * Scans a directory recursively for release bundle files.
  * @param {string} dirPath - Directory to scan.
- * @param {string[]} [extensions=['.exe', '.msi', '.zip', '.tar.gz']] - Target file extensions.
+ * @param {string[]} [extensions=RELEASE_EXTENSIONS] - Target file extensions.
  * @returns {string[]} - List of absolute file paths found.
  */
-export function scanReleaseFiles(
-  dirPath,
-  extensions = [".exe", ".msi", ".zip", ".tar.gz"]
-) {
+export function scanReleaseFiles(dirPath, extensions = RELEASE_EXTENSIONS) {
   const results = [];
   if (!fs.existsSync(dirPath)) {
     return results;
@@ -75,7 +75,7 @@ export function scanReleaseFiles(
  * @returns {{ entries: Array<{ filePath: string, filename: string, hash: string, line: string }>, content: string }}
  */
 export function generateChecksums(dirPath, options = {}) {
-  const extensions = options.extensions || [".exe", ".msi", ".zip", ".tar.gz"];
+  const extensions = options.extensions || RELEASE_EXTENSIONS;
   const useBasename = options.useBasename !== false;
   const files = scanReleaseFiles(dirPath, extensions);
 
@@ -228,7 +228,8 @@ Usage:
     console.log(
       `Summary: Total: ${result.total}, Passed: ${result.passed}, Failed: ${result.failed}, Missing: ${result.missing}`
     );
-    if (result.failed > 0 || result.missing > 0) {
+    // An empty list has checked nothing.
+    if (result.total === 0 || result.failed > 0 || result.missing > 0) {
       process.exit(1);
     }
   } else if (dir) {

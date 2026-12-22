@@ -43,7 +43,7 @@ The bundle configuration is defined in `src-tauri/tauri.conf.json`:
       "icons/icon.ico"
     ],
     "publisher": "ChessForge Team",
-    "copyright": "Copyright © 2026 ChessForge Team. All rights reserved.",
+    "copyright": "Copyright © 2026 ChessForge Team. Licensed under the GNU GPL v3.",
     "category": "Game",
     "shortDescription": "ChessForge Desktop Chess Application",
     "longDescription": "ChessForge is a high-performance, local-first chess desktop application built with Tauri v2, React 19, and Stockfish AI.",

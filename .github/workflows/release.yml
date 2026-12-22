@@ -17,7 +17,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Never one that may be publishing.
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 jobs:
   verify-frontend-quality-gates:
@@ -164,6 +165,107 @@ jobs:
             src-tauri/target/release/bundle/checksums.txt
           retention-days: 14
 
+  # Beside the Windows jobs, so that a missing key fails in the first minute.
+  # Nothing is published unless this passes.
+  build-android-release:
+    name: Build & Sign Android Release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # The owner's key is a secret of this environment, which GitHub opens to
+    # main and to version tags only. A dry run of another branch goes without.
+    environment: ${{ (!inputs.dry_run || github.ref == 'refs/heads/main') && 'android-release' || '' }}
+    env:
+      IS_DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check that the tag is this version's
+        if: github.ref_type == 'tag'
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but the app here is $version."
+            exit 1
+          fi
+          if ! grep -qxF "# ChessForge $version Release Notes" RELEASE_NOTES.md; then
+            echo "::error::RELEASE_NOTES.md has no section for $version."
+            exit 1
+          fi
+
+      - name: Check that the owner's key is there
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] &&
+            [ -f android/release-certificate.sha256 ]; then
+            echo "SIGNED_BY=owner" >> "$GITHUB_ENV"
+          elif [ "$IS_DRY_RUN" = "true" ]; then
+            echo "::warning::No release key: this dry run signs with the public test key."
+            echo "SIGNED_BY=test" >> "$GITHUB_ENV"
+          else
+            echo "::error::The Android signing key is not set up. See docs/release/android_packaging_guide.md, section 5."
+            exit 1
+          fi
+
+      # Capacitor 9's command-line tool needs Node.js 24.
+      - name: Setup Node.js 24.x
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.x
+          cache: npm
+
+      - name: Setup Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install dependencies deterministically
+        run: npm ci
+
+      - name: Build the page
+        run: npm run build
+
+      - name: Copy the page into the Android project
+        run: npx cap sync android
+
+      - name: Build with the public test key
+        if: env.SIGNED_BY == 'test'
+        run: ./android/gradlew -p android :app:assembleRelease -PtestSigned --no-daemon
+
+      - name: Build with the owner's key
+        if: env.SIGNED_BY == 'owner'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/chessforge-release.keystore
+        run: |
+          trap 'rm -f "$ANDROID_KEYSTORE_FILE"' EXIT
+          base64 --decode <<<"$ANDROID_KEYSTORE_BASE64" > "$ANDROID_KEYSTORE_FILE"
+          ./android/gradlew -p android :app:assembleRelease --no-daemon
+
+      - name: Check the APK
+        run: |
+          mkdir -p apk
+          apk="apk/ChessForge_$(node -p "require('./package.json').version")_android.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$apk"
+          if [ "$SIGNED_BY" = "owner" ]; then
+            scripts/android/check_apk.sh "$apk" release "$(tr -d '[:space:]' < android/release-certificate.sha256)"
+          else
+            scripts/android/check_apk.sh "$apk" release
+          fi
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          # With the test key it must not be mistaken for a release.
+          name: ${{ env.SIGNED_BY == 'owner' && 'chessforge-android-release' || 'release-shape-do-not-install' }}
+          path: apk/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
   publish-github-release:
     name: Publish Tagged GitHub Release
     needs:
@@ -171,6 +273,7 @@ jobs:
         verify-frontend-quality-gates,
         verify-rust-quality-gates,
         build-windows-release,
+        build-android-release,
       ]
     runs-on: ubuntu-latest
     permissions:
@@ -192,6 +295,23 @@ jobs:
           name: chessforge-windows-release-bundle
           path: release-bundle
 
+      - name: Download the Android App
+        uses: actions/download-artifact@v4
+        with:
+          name: chessforge-android-release
+          path: release-bundle/android
+
+      - name: List the Android App in checksums.txt
+        run: |
+          node scripts/release_checksums.mjs --verify release-bundle/checksums.txt --dir release-bundle
+          node scripts/release_checksums.mjs --dir release-bundle --output release-bundle/checksums.txt
+          for kind in exe msi apk; do
+            if [ "$(grep -c "\.$kind$" release-bundle/checksums.txt)" -ne 1 ]; then
+              echo "::error::The release needs exactly one .$kind file."
+              exit 1
+            fi
+          done
+
       - name: Extract Version Release Notes
         run: |
           node scripts/extract_release_notes.mjs --file RELEASE_NOTES.md --tag "${{ github.ref_name }}" --output extracted_release_notes.md
@@ -208,8 +328,10 @@ jobs:
           files: |
             release-bundle/**/*.exe
             release-bundle/**/*.msi
+            release-bundle/android/*.apk
             release-bundle/checksums.txt
           draft: false
           prerelease: false
+          fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -51,7 +51,7 @@ Branch: `claude/p14-mobile-plan`. Documents only, asked for by the owner on 2026
 - [x] **SM-1403**: [Scrum Master] Phase plan, first sprint plan and its test catalog; phase index.
 - [x] **SM-1404**: [Scrum Master] Independent review by a separate Claude reviewer that did not write the plan: 5 blocking, 17 non-blocking and 6 suggestions, all answered in the plan.
 - [x] **PO-1405**: [Product Owner] The owner's yes.
-- [ ] **PO-1406**: [Product Owner] Decisions 1 (where it is released) and 2 (licence), before Sprint 6.
+- [x] **PO-1406**: [Product Owner] Decisions 1 and 2: GitHub Releases first, GPL-3.0 (2026-12-22).
 
 ---
 
@@ -75,7 +75,7 @@ Branch: `claude/p14-s02-phone-play-screen`. Plan: `planning/sprints/P14-S02-phon
 
 - [x] **SDE-1421**: [Senior SDE] `usePhoneLayout`, first screen, move strip, bottom bar, More menu.
 - [x] **SDET-1422**: [SDET Architect] TC-P14S02-01 to -06, E2E-01 to -08, phone reference screenshots.
-- [ ] **SM-1423**: [Scrum Master] Independent review; fixes; CI green; merge.
+- [x] **SM-1423**: [Scrum Master] Independent review; fixes; CI green; merged as #122.
 - [ ] **PO-1424**: [Product Owner] CHK-P14-02 on the owner's phone (does not hold the merge).
 
 ---
@@ -86,7 +86,7 @@ Branch: `claude/p14-s03-dialogs-and-touch`. Plan: `planning/sprints/P14-S03-dial
 
 - [x] **SDE-1431**: [Senior SDE] Dialogs that fill the screen, 48 px controls, library cards, long press for marks and arrows.
 - [x] **SDET-1432**: [SDET Architect] TC-P14S03-01 to -04, E2E-01 to -08, dialog reference screenshots.
-- [ ] **SM-1433**: [Scrum Master] Independent review; fixes; CI green; merge.
+- [x] **SM-1433**: [Scrum Master] Independent review; fixes; CI green; merged as #123.
 - [ ] **PO-1434**: [Product Owner] CHK-P14-03 on the owner's phone (does not hold the merge).
 
 ---
@@ -98,7 +98,7 @@ Branch: `claude/p14-s04-android-behaviour`. Plan: `planning/sprints/P14-S04-beha
 - [x] **SDE-1441**: [Senior SDE] Back, leaving and returning, saves in files, share sheet, clipboard, screen on.
 - [x] **SEC-1442**: [Security Officer] Plugins and FileProvider listed in `docs/security-model.md` §12.
 - [x] **SDET-1443**: [SDET Architect] TC-P14S04-01 to -11 and the emulator tests AND-01 to -04.
-- [ ] **SM-1444**: [Scrum Master] Independent review; fixes; CI green; merge.
+- [x] **SM-1444**: [Scrum Master] Independent review; fixes; CI green; merged as #124.
 - [ ] **PO-1445**: [Product Owner] CHK-P14-04 on the owner's phone (does not hold the merge).
 
 ---
@@ -110,5 +110,19 @@ Branch: `claude/p14-s05-mobile-quality`. Plan: `planning/sprints/P14-S05-mobile-
 - [x] **SDE-1451**: [Senior SDE] Split-screen layout, large text, spoken moves, a phone's words, WebView 109 as the oldest.
 - [x] **SDE-1452**: [Senior SDE] The long test and its battery plugin, in the test app only.
 - [x] **SDET-1453**: [SDET Architect] TC-P14S05-01 to -05, E2E-01 to -08, the `phone` project, the emulator tests AND-01 to -05.
-- [ ] **SM-1454**: [Scrum Master] Independent review; fixes; CI green; merge.
+- [x] **SM-1454**: [Scrum Master] Independent review; fixes; CI green; merged as #125.
 - [ ] **PO-1455**: [Product Owner] CHK-P14-05, the long test on the owner's phone (does not hold the merge).
+
+---
+
+## Phase 14 · Sprint 06: Release v1.5.0
+
+Branch: `claude/p14-s06-release-v1.5.0`. Plan: `planning/sprints/P14-S06-release-v1.5.0.md`. PR record: `docs/pull_requests/pr_P14_S06_release_v1.5.0.md`.
+
+- [x] **DO-1461**: [DevOps Engineer] `release.yml` builds, signs, checks and publishes the APK; `create_release_key.ps1`.
+- [x] **SDE-1462**: [Senior SDE] Version 1.5.0; GPL-3.0; both licences and the notices in About.
+- [x] **SDET-1463**: [SDET Architect] TC-P14S06-01 to -09, E2E-01, and the key and dry-run checks.
+- [x] **SM-1464**: [Scrum Master] Changelog, release notes, README, signing and release steps.
+- [ ] **SM-1465**: [Scrum Master] Independent review; fixes; CI green; merge.
+- [ ] **PO-1466**: [Product Owner] The signing key with two copies, the two secrets, the fingerprint.
+- [ ] **PO-1467**: [Product Owner] CHK-P14-01 to -05, a dry run on `main`, then the tag `v1.5.0`.
