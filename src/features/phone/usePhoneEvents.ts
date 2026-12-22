@@ -26,13 +26,20 @@ export function usePhoneEvents(events: PhoneEvents): void {
   }, []);
 }
 
-/** The screen stays on while this is true, as when a clock runs. */
+/** How many parts of the app want the screen on: a clock, a long test. */
+let screenHolders = 0;
+
+/** The screen stays on while this is true anywhere, as when a clock runs. */
 export function useScreenOn(on: boolean): void {
   useEffect(() => {
     if (!on) return;
     const phone = getPhone();
-    phone?.keepScreenOn(true);
-    return () => phone?.keepScreenOn(false);
+    screenHolders += 1;
+    if (screenHolders === 1) phone?.keepScreenOn(true);
+    return () => {
+      screenHolders -= 1;
+      if (screenHolders === 0) phone?.keepScreenOn(false);
+    };
   }, [on]);
 }
 

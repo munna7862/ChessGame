@@ -407,4 +407,35 @@
     order: 1;
     height: 50px;
   }
+
+  /* Below the strip whose buttons start a review: above the board it would
+     push them away from under the finger. */
+  .app-container--phone .board-status-bar:not(.board-status-bar--quiet) {
+    order: 2;
+  }
+
+  /* Over the players' line, not over the board's lower half. */
+  .app-container--phone .phone-bottom {
+    position: static;
+  }
+
+  .app-container--phone .hint-card {
+    top: var(--phone-gap);
+    left: var(--phone-gap);
+    right: var(--phone-gap);
+    bottom: auto;
+    width: auto;
+  }
+
+  .app-container--phone .hint-card__tooltip {
+    top: calc(100% + 0.45rem);
+    bottom: auto;
+  }
+
+  /* At the top, clear of the buttons, which are not at the bottom here. */
+  .app-container--phone .engine-error-banner {
+    top: calc(44px + 2 * var(--phone-gap));
+    bottom: auto;
+    max-height: calc(var(--phone-height) - 98px - 4 * var(--phone-gap));
+  }
 }

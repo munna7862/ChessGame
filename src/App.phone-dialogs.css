@@ -293,7 +293,7 @@
 }
 
 /* On its side: the board on the right, at the height that the title leaves. */
-@media (orientation: landscape) {
+@media (orientation: landscape) and (min-width: 520px) {
   .app-container--phone [role="dialog"] .coordinate-trainer__body {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

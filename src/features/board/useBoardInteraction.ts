@@ -220,15 +220,7 @@ export function useBoardInteraction({
           san: executedMove.san,
         });
         setFocusedSquare(pendingPromotion.to);
-        const checkText = executedMove.isCheckmate
-          ? ", checkmate"
-          : executedMove.isCheck
-            ? ", check"
-            : "";
-        const colorName = pendingPromotion.color === "w" ? "White" : "Black";
-        setAnnouncement(
-          `${colorName} pawn promoted to ${pieceType} on ${pendingPromotion.to}${checkText}.`
-        );
+        setAnnouncement(describeMove(executedMove));
 
         setPendingPromotion(null);
         clearSelection(false);

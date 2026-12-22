@@ -295,7 +295,7 @@ for (const { name, testId, open } of DIALOGS) {
 
 /** Keys that a phone does not have, and words about a computer. */
 const NOT_FOR_A_PHONE =
-  /\b(ctrl|escape|esc|home\)|end\)|arrow\)|keyboard|click|mouse|desktop|tauri)\b|\([QRBN?]\)/i;
+  /\b(ctrl|escape|esc|keyboard|click|mouse|desktop|tauri)\b|\(([qrbn?]|home|end|(left|right|up|down) arrow)\)/i;
 
 /** Everything a screen reader is told, a control without a name included. */
 async function troubleForScreenReaders(page: Page): Promise<string[]> {
@@ -308,7 +308,7 @@ async function troubleForScreenReaders(page: Page): Promise<string[]> {
   return [
     ...[...spoken, ...titles].filter((line) => NOT_FOR_A_PHONE.test(line)),
     ...spoken.filter((line) =>
-      /^\s*- (button|link|checkbox|radio|switch|slider|combobox|textbox|tab|dialog)( \[[^\]]*\])*:?$/.test(
+      /^\s*- (button|link|checkbox|radio|switch|slider|combobox|textbox|tab|dialog)( \[[^\]]*\])*(:.*)?$/.test(
         line
       )
     ),

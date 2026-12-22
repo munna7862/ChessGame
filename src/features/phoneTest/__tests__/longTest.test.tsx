@@ -34,6 +34,7 @@ function fakeEngine(
       const command = String(message);
       const say = (data: string) => listener({ data } as MessageEvent<string>);
       if (command === "uci") say("uciok");
+      if (command === "isready") say("readyok");
       if (command.startsWith("go ")) {
         searches += 1;
         if (!onSearch(searches)) {
@@ -116,6 +117,7 @@ describe("The long test (TC-P14S05-04)", () => {
       plannedMinutes: 30,
       start: {},
       minutes: [minute, minute],
+      pausedSeconds: 0,
     };
     expect(formatLongTest(interrupted, INFO, "1.4.0")).toContain(
       "Ended by the phone: 2 of 30 minutes"
@@ -155,6 +157,50 @@ describe("The long test (TC-P14S05-04)", () => {
     expect(stopped.state).toBe("stopped");
   });
 
+  it("says that the phone paused the test, which then proves nothing", async () => {
+    const test = await runLongTest(
+      () =>
+        fakeEngine((searches) => {
+          clock += searches === 3 ? 28 * 60_000 : 5_000;
+          return true;
+        }).worker,
+      {
+        plannedMinutes: 2,
+        now: () => clock,
+        signal: new AbortController().signal,
+        readCondition: async () => ({}),
+        onMinute: () => undefined,
+      }
+    );
+    expect(formatLongTest(test, INFO, "1.4.0")).toContain(
+      "Paused by the phone for 1675 s"
+    );
+  });
+
+  it("ends as failed when the engine cannot start, also with full storage", async () => {
+    const full = {
+      ...localStorage,
+      setItem: () => {
+        throw new Error("QuotaExceededError");
+      },
+    } as unknown as Storage;
+    const seen: string[] = [];
+    const test = await runLongTest(
+      () => {
+        throw new Error("no worker");
+      },
+      {
+        plannedMinutes: 1,
+        signal: new AbortController().signal,
+        readCondition: async () => ({}),
+        onMinute: ({ state }) => seen.push(state),
+        storage: full,
+      }
+    );
+    expect(test.state).toBe("failed");
+    expect(seen).toEqual(["running", "failed"]);
+  });
+
   it("shows the last test again, also after the app was ended", async () => {
     localStorage.setItem(
       "chessforge_long_test",
@@ -171,6 +217,23 @@ describe("The long test (TC-P14S05-04)", () => {
       "Ended by the phone: 1 of 30 minutes"
     );
     expect(screen.getByTestId("btn-copy-benchmark")).toBeEnabled();
+    // A newer result, not the one from when the page opened.
+    localStorage.setItem(
+      "chessforge_long_test",
+      JSON.stringify({
+        state: "finished",
+        plannedMinutes: 30,
+        start: {},
+        minutes: [],
+        pausedSeconds: 0,
+      })
+    );
+    fireEvent.click(screen.getByTestId("btn-last-long-test"));
+    await waitFor(() =>
+      expect(screen.getByTestId("benchmark-report")).toHaveTextContent(
+        "Finished"
+      )
+    );
   });
 
   it("ends the engine when the page is closed during the test", async () => {

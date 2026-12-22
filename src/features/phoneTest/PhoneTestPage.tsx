@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { version as appVersion } from "../../../package.json";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
-import { getPhone } from "../../platform";
 import { readPhoneCondition } from "../../platform/phoneCondition";
+import { useScreenOn } from "../phone/usePhoneEvents";
 import {
   createDefaultStockfishWorker,
   type IWorkerLike,
@@ -35,7 +35,8 @@ export const PhoneTestPage: React.FC<PhoneTestPageProps> = ({
 }) => {
   const [status, setStatus] = useState<Status>("idle");
   const [report, setReport] = useState("");
-  const [lastLongTest] = useState(() => loadLongTest());
+  const [hasLastLongTest] = useState(() => loadLongTest() !== null);
+  useScreenOn(status === "long");
   const [copyResult, setCopyResult] = useState<"" | "copied" | "failed">("");
   const measurementRef = useRef<AbortController | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -85,8 +86,6 @@ export const PhoneTestPage: React.FC<PhoneTestPageProps> = ({
     setStatus("long");
     setCopyResult("");
     setReport("");
-    // Android would turn the screen off, and the test with it.
-    getPhone()?.keepScreenOn(true);
     const test = await runLongTest(createWorker, {
       readCondition: readPhoneCondition,
       signal: measurement.signal,
@@ -96,7 +95,6 @@ export const PhoneTestPage: React.FC<PhoneTestPageProps> = ({
         }
       },
     });
-    getPhone()?.keepScreenOn(false);
     if (!measurement.signal.aborted) await showLongTest(test);
   };
 
@@ -150,12 +148,15 @@ export const PhoneTestPage: React.FC<PhoneTestPageProps> = ({
         >
           {status === "long" ? "Testing…" : "Run the long test"}
         </button>
-        {lastLongTest && !isBusy && (
+        {hasLastLongTest && !isBusy && (
           <button
             type="button"
             className="btn-control"
             data-testid="btn-last-long-test"
-            onClick={() => void showLongTest(lastLongTest)}
+            onClick={() => {
+              const last = loadLongTest();
+              if (last) void showLongTest(last);
+            }}
           >
             Show the last long test
           </button>
