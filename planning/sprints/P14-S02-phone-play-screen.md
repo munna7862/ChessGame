@@ -11,6 +11,7 @@ Put a whole game on one phone screen: the board, both players and clocks, the mo
 - The page is as wide as the phone, but about 1,050 px long: the move list and most buttons need scrolling, and on its side the board (257 px) runs off the bottom.
 - The desktop puts the board and the players in `.board-section` and everything else in `.sidebar-section`, one below the other up to 1024 px.
 - Nothing in the app knows the size of the window; only style sheets do.
+- **Owner's phone, 2026-12-22, Sprint 1's test app:** it works, but the screen moves up and down as the turns change. Measured in Chromium at 360×640 to 412×860: the line above the board ("White to move", the last move, the chosen square) takes a second row when a piece is chosen and when the computer has moved, which pushes the board 28 px down and back, up to twice a turn. The phone layout has no such line during play.
 
 ## Scope
 
@@ -38,6 +39,7 @@ Put a whole game on one phone screen: the board, both players and clocks, the mo
 **Merge gate:**
 
 - [ ] At 360×568, 360×640, 360×800, 412×915, 673×841, 640×360 and 844×390 a new game, a 60-ply game, its review, Computer vs Computer with the evaluation bar, a puzzle and a drill fit one screen, with nothing over anything else.
+- [ ] Nothing on the first screen moves while turns are played.
 - [ ] A new game's board takes the phone's width upright and its height on its side.
 - [ ] Everything the desktop's dock and header offer can be reached, except the keyboard shortcuts.
 - [ ] Every Windows reference screenshot matches without being retaken.
