@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import {
   P1_PGN,
   S1_MOVES,
@@ -153,8 +153,62 @@ for (const [width, height] of [
     expect((players?.y ?? 999) + (players?.height ?? 0)).toBeLessThanOrEqual(
       board.y + 1
     );
-    await page.getByTestId("strip-btn-prev").tap();
-    await expect(page.getByTestId("history-review-banner")).toBeVisible();
+    // Two steps back at the same place: the review's bar moves nothing.
+    await play(page, "e7", "e5");
+    const back = page.getByTestId("strip-btn-prev");
+    await back.scrollIntoViewIfNeeded();
+    const at = await back.boundingBox();
+    if (!at) throw new Error("the strip is not rendered");
+    for (let i = 0; i < 2; i += 1) {
+      await page.touchscreen.tap(at.x + at.width / 2, at.y + at.height / 2);
+      await expect(page.getByTestId("history-review-banner")).toContainText(
+        i === 0 ? "ply 1 of 2" : /start/i
+      );
+    }
+    expect(await back.boundingBox()).toEqual(at);
+  });
+
+  test(`TC-P14S05-E2E-09: in half of a split screen an engine error leaves the buttons free at ${width}×${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.route("**/vendor/stockfish/**", (route) => route.abort());
+    await seedSavedGame(
+      page,
+      savedGameState({
+        id: "phone-half-error",
+        mode: "human_vs_engine",
+        moves: ["e4"],
+        white: { name: "Player", type: "human" },
+        black: { name: "Stockfish", type: "engine" },
+      })
+    );
+    await page.goto("/");
+    await page.getByTestId("btn-continue-game").tap();
+    const banner = page.getByTestId("engine-error-banner");
+    await expect(banner).toBeVisible({ timeout: 20_000 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const box = await banner.boundingBox();
+    const buttons = await page.getByTestId("phone-action-bar").boundingBox();
+    expect((box?.y ?? 0) + (box?.height ?? 999)).toBeLessThanOrEqual(
+      buttons?.y ?? 0
+    );
+    const answer = page.getByTestId("btn-engine-fallback-2p");
+    await answer.scrollIntoViewIfNeeded();
+    await answer.tap();
+    await expect(banner).toHaveCount(0);
+  });
+
+  test(`TC-P14S05-E2E-04: the menu fits with text at 130% at ${width}×${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await page.getByTestId("btn-open-phone-menu").tap();
+    await expect(page.getByTestId("phone-menu")).toBeVisible();
+    expect(await cutWords(page)).toEqual([]);
+    await enlargeText(page);
+    expect(await cutWords(page)).toEqual([]);
   });
 }
 
@@ -266,6 +320,22 @@ async function startGame(page: Page): Promise<void> {
   await play(page, "e2", "e4");
 }
 
+/** Boxes whose content runs out of them sideways. */
+function sidewaysIn(dialog: Locator): Promise<string[]> {
+  return dialog.evaluate((root) =>
+    [root, ...Array.from(root.querySelectorAll<HTMLElement>("*"))]
+      .filter(
+        (el) =>
+          !el.matches(".settings-tabs-nav, input, select, textarea, pre") &&
+          getComputedStyle(el).overflowX !== "visible" &&
+          getComputedStyle(el).textOverflow !== "ellipsis" &&
+          el.clientWidth > 1 &&
+          el.scrollWidth > el.clientWidth + 1
+      )
+      .map((el) => el.className)
+  );
+}
+
 for (const { name, testId, open } of DIALOGS) {
   test(`TC-P14S05-E2E-05: ${name} fits with text at 130%`, async ({ page }) => {
     await startGame(page);
@@ -273,29 +343,38 @@ for (const { name, testId, open } of DIALOGS) {
     const dialog = page.getByTestId(testId);
     await expect(dialog).toBeVisible();
     await enlargeText(page);
-    expect(await cutWords(page)).toEqual([]);
-    const wide = await dialog.evaluate((root) =>
-      [root, ...Array.from(root.querySelectorAll<HTMLElement>("*"))]
-        .filter(
-          (el) =>
-            !el.matches(".settings-tabs-nav, input, select, textarea, pre") &&
-            getComputedStyle(el).overflowX !== "visible" &&
-            getComputedStyle(el).textOverflow !== "ellipsis" &&
-            el.clientWidth > 1 &&
-            el.scrollWidth > el.clientWidth + 1
-        )
-        .map((el) => el.className)
-    );
-    expect(wide).toEqual([]);
-    const last = dialog.locator("button").last();
-    await last.scrollIntoViewIfNeeded();
-    await expect(last).toBeInViewport({ ratio: 0.9 });
+    for (const size of [
+      { width: 360, height: 640 },
+      { width: 422, height: 390 },
+    ]) {
+      await page.setViewportSize(size);
+      await expect.poll(() => cutWords(page)).toEqual([]);
+      expect(await sidewaysIn(dialog)).toEqual([]);
+      const last = dialog.locator("button").last();
+      await last.scrollIntoViewIfNeeded();
+      await expect(last).toBeInViewport({ ratio: 0.9 });
+    }
   });
 }
-
 /** Keys that a phone does not have, and words about a computer. */
 const NOT_FOR_A_PHONE =
   /\b(ctrl|escape|esc|keyboard|click|mouse|desktop|tauri)\b|\(([qrbn?]|home|end|(left|right|up|down) arrow)\)/i;
+
+test("TC-P14S05-E2E-06: the check knows the names that a phone must not have", () => {
+  for (const name of [
+    "Start (Home)",
+    "Previous (Left arrow)",
+    "Live (End)",
+    "Promote to Queen (Q)",
+    "Your finished games (Ctrl+L)",
+    "Hide the hint (Escape)",
+    "Click Start, then click each square named here",
+    "ChessForge Desktop",
+  ]) {
+    expect(name).toMatch(NOT_FOR_A_PHONE);
+  }
+  expect("Go to starting position").not.toMatch(NOT_FOR_A_PHONE);
+});
 
 /** Everything a screen reader is told, a control without a name included. */
 async function troubleForScreenReaders(page: Page): Promise<string[]> {

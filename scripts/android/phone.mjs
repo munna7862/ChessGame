@@ -85,76 +85,16 @@ export function readScreen() {
   }
 }
 
-/** What the page shows, as `parseScreen` tells it, but in the page's pixels. */
-function readPage() {
-  const isDrawn = (el) =>
-    el.checkVisibility?.() ?? getComputedStyle(el).visibility !== "hidden";
-  const dialogs = document.querySelectorAll('[aria-modal="true"]');
-  const scope = dialogs[dialogs.length - 1] ?? document.body;
-  return Array.from(scope.querySelectorAll("*"))
-    .filter(
-      (el) =>
-        el.hasAttribute("aria-label") ||
-        el.matches("button, h1, h2, h3, h4, p") ||
-        (el.childElementCount === 0 && el.textContent.trim() !== "")
-    )
-    .map((el) => {
-      const box = el.getBoundingClientRect();
-      return {
-        label: (el.getAttribute("aria-label") ?? el.innerText ?? "")
-          .replace(/\s+/g, " ")
-          .trim(),
-        left: Math.max(0, box.left) * devicePixelRatio,
-        top: Math.max(0, box.top) * devicePixelRatio,
-        right: Math.min(innerWidth, box.right) * devicePixelRatio,
-        bottom: Math.min(innerHeight, box.bottom) * devicePixelRatio,
-        enabled: !el.disabled,
-        isDrawn: isDrawn(el),
-      };
-    })
-    .filter((el) => el.isDrawn && el.label !== "");
-}
-
-/** Runs a function in the page of an app that can be debugged. */
-async function askPage(appId, question) {
-  const pid = shell(`pidof ${appId}`).trim();
-  adb(["forward", "tcp:9222", `localabstract:webview_devtools_remote_${pid}`]);
-  const pages = await (await fetch("http://127.0.0.1:9222/json")).json();
-  const page = pages.find((p) => p.type === "page");
-  if (!page) return [];
-  const socket = new WebSocket(page.webSocketDebuggerUrl);
-  try {
-    return await new Promise((resolve, reject) => {
-      const timer = globalThis.setTimeout(
-        () => reject(new Error("The page did not answer.")),
-        10_000
-      );
-      socket.onerror = () => reject(new Error("No connection to the page."));
-      socket.onopen = () =>
-        socket.send(
-          JSON.stringify({
-            id: 1,
-            method: "Runtime.evaluate",
-            params: { expression: `(${question})()`, returnByValue: true },
-          })
-        );
-      socket.onmessage = ({ data }) => {
-        globalThis.clearTimeout(timer);
-        const { result } = JSON.parse(data);
-        if (result?.exceptionDetails) {
-          reject(new Error(JSON.stringify(result.exceptionDetails)));
-        } else resolve(result.result.value);
-      };
-    });
-  } finally {
-    socket.close();
-  }
+/** Pixels per inch now, an override included. */
+export function density() {
+  return Number(shell("wm density").match(/\d+/g)?.at(-1));
 }
 
 export class Phone {
-  constructor({ appId, reportDir, readsPage = false }) {
+  constructor({ appId, reportDir }) {
     this.appId = appId;
-    this.readsPage = readsPage;
+    /** Whether the test left this app in front. */
+    this.isExpected = false;
     this.reportDir = reportDir;
     this.shots = 0;
     mkdirSync(reportDir, { recursive: true });
@@ -166,14 +106,18 @@ export class Phone {
   }
 
   launch() {
+    this.isExpected = true;
     console.info(shell(`am start -W -n ${this.appId}/${ACTIVITY}`).trim());
   }
 
   home() {
+    this.isExpected = false;
     shell("input keyevent KEYCODE_HOME");
   }
 
-  back() {
+  /** Closes something in the app, or with `leaves` the app itself. */
+  back({ leaves = false } = {}) {
+    if (leaves) this.isExpected = false;
     shell("input keyevent KEYCODE_BACK");
   }
 
@@ -224,47 +168,17 @@ export class Phone {
     }
   }
 
-  /**
-   * The labelled elements on the screen. With WebView 91 the accessibility
-   * tree that adb gets ends after about 50 elements; `readsPage` then takes
-   * the page's own from the page, at the place where the tree has the page.
-   */
-  async look() {
-    const nodes = readScreen();
-    const view = nodes.find((n) => n.isPage);
-    if (!this.readsPage || !view) return nodes;
-    let page = [];
-    try {
-      page = await askPage(this.appId, readPage);
-    } catch (error) {
-      console.info(`Page not read: ${error.message}`);
-    }
-    return page.map((el) => {
-      const left = Math.round(view.left + el.left);
-      const top = Math.round(view.top + el.top);
-      const right = Math.round(view.left + el.right);
-      const bottom = Math.round(view.top + el.bottom);
-      return {
-        ...el,
-        left,
-        top,
-        right,
-        bottom,
-        visible: right > left && bottom > top,
-      };
-    });
-  }
-
   /** Waits for an element whose label matches, and returns it. */
   async see(pattern, { seconds = 60, gone = false } = {}) {
     const until = Date.now() + seconds * 1000;
     let labels = [];
     while (Date.now() < until) {
-      const nodes = await this.look();
+      const nodes = readScreen();
       labels = nodes.map(
         (n) => `${n.label} (${n.left},${n.top} to ${n.right},${n.bottom})`
       );
       if (await this.closeOtherAppsError(nodes)) continue;
+      await this.comeBack();
       const found = nodes.find((n) => n.visible && pattern.test(n.label));
       if (gone ? nodes.length > 0 && !found : found) return found;
       await pause(500);
@@ -292,10 +206,19 @@ export class Phone {
     const x = Math.round((wait.left + wait.right) / 2);
     const y = Math.round((wait.top + wait.bottom) / 2);
     shell(`input tap ${x} ${y}`);
-    // The launcher can then come to the front, over the app under test.
-    await pause(2_000);
-    if (/launcher/i.test(this.front()) && this.isRunning()) this.launch();
     return true;
+  }
+
+  /**
+   * After such an error the launcher can come to the front, over the app under
+   * test. The app is then brought back, if it still runs: a crash stays one.
+   */
+  async comeBack() {
+    if (!this.isExpected || !/launcher/i.test(this.front())) return;
+    await pause(2_000);
+    if (!/launcher/i.test(this.front()) || !this.isRunning()) return;
+    console.info("The launcher is in front: bringing the app back");
+    this.launch();
   }
 
   /** Taps the middle of the element, which must be on the screen. */
@@ -309,19 +232,44 @@ export class Phone {
   }
 
   /**
-   * Fails unless every element is on the screen, at least so many dp each way,
-   * and none lies over another.
+   * Waits until the app's window has the expected shape and every element is
+   * in it, at least so many dp each way, none over another. All boxes are from
+   * one look at the screen, and two looks in a row must agree.
    */
-  async fits(name, patterns, leastDp) {
-    const density = Number(
-      shell("wm density").match(/\d+/g)?.at(-1) ?? Number.NaN
-    );
-    const boxes = [];
-    for (const pattern of patterns) boxes.push(await this.see(pattern));
+  async fits(name, patterns, { least, isWindow }) {
+    const until = Date.now() + 45_000;
+    let trouble = ["nothing read"];
+    let last = "";
+    while (Date.now() < until) {
+      const nodes = readScreen();
+      const boxes = patterns.map((pattern) =>
+        nodes.find((n) => n.visible && pattern.test(n.label))
+      );
+      trouble = this.troubleIn(nodes, patterns, boxes, { least, isWindow });
+      const now = JSON.stringify(boxes);
+      if (trouble.length === 0 && now === last) {
+        this.screenshot(name);
+        console.info(`${name}: ${boxes.length} parts fit`);
+        return;
+      }
+      last = now;
+      await pause(500);
+    }
     this.screenshot(name);
-    const least = (leastDp * density) / 160;
-    const trouble = boxes.flatMap((a, i) => [
-      ...(a.right - a.left < least || a.bottom - a.top < least
+    throw new Error(`${name}: ${trouble.join("; ")}`);
+  }
+
+  troubleIn(nodes, patterns, boxes, { least, isWindow }) {
+    const page = nodes.find((n) => n.isPage);
+    if (!page) return ["no page on the screen"];
+    const dp = (px) => (px * 160) / density();
+    const width = Math.round(dp(page.right - page.left));
+    const height = Math.round(dp(page.bottom - page.top));
+    if (!isWindow({ width, height })) return [`the page is ${width}x${height}`];
+    const missing = patterns.filter((_, i) => !boxes[i]);
+    if (missing.length > 0) return missing.map((p) => `${p} is missing`);
+    return boxes.flatMap((a, i) => [
+      ...(dp(a.right - a.left) < least || dp(a.bottom - a.top) < least
         ? [`${a.label} is small or cut off`]
         : []),
       ...boxes
@@ -335,8 +283,6 @@ export class Phone {
         )
         .map((b) => `${a.label} and ${b.label} overlap`),
     ]);
-    if (trouble.length > 0) throw new Error(`${name}: ${trouble.join("; ")}`);
-    console.info(`${name}: ${boxes.length} parts fit`);
   }
 
   screenshot(name) {
