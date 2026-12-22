@@ -1,6 +1,6 @@
 # Phase 14 · Sprint 01: Android Shell and Real Phone Check
 
-**Status:** Proposed. Waits for the owner's yes to [Phase 14](../phases/14-phase-android-app.md).
+**Status:** Approved by the owner on 2026-12-22 with [Phase 14](../phases/14-phase-android-app.md).
 
 ## Sprint Objective
 
@@ -12,9 +12,9 @@ First sprint of Phase 14, asked for by the owner on 2026-12-22. It comes first b
 
 ## Dependencies
 
-- `v1.4.0` is tagged and published.
-- The owner's yes to Phase 14, which authorizes the files named in its "Rules This Phase Changes".
-- An Android phone with Android 8 or newer, for the check at the end.
+- `v1.4.0` is tagged and published (done on 2026-12-22).
+- The owner's yes to Phase 14 (given), which authorizes the files named in its "Rules This Phase Changes".
+- For the phone gate only: a phone with Android 8 or newer and System WebView 91 or newer.
 
 ## Current State (verified on `main` at `5704c95`)
 
@@ -30,11 +30,15 @@ First sprint of Phase 14, asked for by the owner on 2026-12-22. It comes first b
 2. **Capacitor 9 project:** `capacitor.config.ts` (`webDir: "dist"`, the app id from decision 3, the dark page colour as background) and the generated `android/` folder. Versions pinned exactly, as `.npmrc` asks.
 3. **Version from one place:** `versionName` is read from `package.json`; `versionCode` is `major × 10000 + minor × 100 + patch`, as in Power. `releaseVersioning.test.ts` checks it.
 4. **App icon and splash** from `app-icon.svg`.
-5. **`src/platform/`:** `isPhoneApp()` and nothing else yet, with a test that no other folder imports `@capacitor/*`.
+5. **`src/platform/`:** `isPhoneApp()` and nothing else yet, with a test that no other folder imports `@capacitor/*`. The `app`, `filesystem` and `share` plugins wait for Sprint 4.
 6. **The header wraps** below 600 px, so every button can be reached. The real phone header is Sprint 2's.
-7. **CI:** `.github/workflows/android.yml` on pull requests: Node 24, Java from the runner, `npm run build`, `cap sync android`, `gradlew assembleDebug`, and the APK kept as an artifact for 7 days. Actions pinned to commit SHAs. No secrets.
-8. **A hidden measuring page** in debug builds only, opened by five taps on the version number: runs the three fixed positions below and shows depth, time and positions per second, with a Copy button.
-9. **The phone check** (CHK-P14-01) with a one-page script for the owner.
+7. **CI:** `.github/workflows/android.yml` on pull requests: Node 24, Java 21, the web build, `cap sync android`, then two APKs kept as artifacts for 30 days. Actions pinned to commit SHAs. No secrets.
+   - **Test app** (`assembleDebug`): app id with `.debug`, named "ChessForge Test", signed with the fixed test key, built from the web build's test mode (scope 8).
+   - **Release shape** (`assembleRelease`): shrunk by R8 as a real release is, from the normal web build, without the `INTERNET` permission, signed with the test key and never handed out.
+8. **A measuring page in the test app only,** opened by five taps on the version number: runs the three fixed positions below and shows depth, time, positions per second and the WebView version, with a Copy button. It is compiled in only by `vite build --mode phone-test`; CI checks that the normal build does not contain it.
+9. **Emulator smoke test in CI,** on both APKs, with the network off: the board appears, a move against the computer gets a reply, the app is closed and reopened, and the game is offered again.
+10. **WebView 91 or newer** (`minWebViewVersion`), with a page that says what to update. **Backup off** (`allowBackup="false"`).
+11. **The phone check** (CHK-P14-01) with a one-page script for the owner.
 
 ## Out of Scope
 
@@ -52,32 +56,43 @@ Recorded on the owner's phone, and compared with the server figures from 2026-12
 | `r2q1rk1/pp2bppp/2n1bn2/3p4/3N4/2N1B3/PPP1BPPP/R2Q1RK1 w - - 0 11` | 209 ms           | 0.63 million                 |
 | `8/5pk1/6p1/1p2P3/1P3P2/6K1/8/3r1B2 w - - 0 40`                    | 37 ms            | 1.15 million                 |
 
-- **Go:** the engine starts offline, reaches at least 100,000 positions a second in the first position, and the app's memory stays under 400 MB in Android's own figure during a game with the evaluation bar on.
-- **Go, with a change:** 30,000 to 100,000 positions a second, or 400 to 600 MB. Sprint 4 gets a smaller engine hash and a phone default without the evaluation bar.
+- **Go:** the engine starts offline, reaches at least 100,000 positions a second in the first position, and a 15-minute game with the evaluation bar on neither stutters nor is ended by Android.
+- **Go, with a change:** 30,000 to 100,000 positions a second, or a game that stutters. The phone gets the evaluation bar off by default and one engine line.
 - **No-go for this engine build:** worse than that. The owner chooses between a native engine sprint and stopping.
-- **No-go for Capacitor:** the worker, WebAssembly or storage does not work and one working session does not solve it. Then the same check is run with Tauri's Android build.
+- **No-go for Capacitor:** its bridge, local server or a plugin fails and one working session does not solve it. Then the same check is run with Tauri's Android build. A fault in the WebView itself would be the same there.
+
+**Memory** is recorded in CI from the emulator with `dumpsys meminfo`, as the sum of the app's process and its WebView renderer, with 600 MB as the point to look for a cause. Developer options on a phone show averages over hours, so the owner is not asked for a figure. The hash is already 16 MB, so making it smaller would save almost nothing.
 
 The limits are a judgement from the app's time limits, not a standard. The plan's review may change them before the build, not after the measurement.
 
 ## Expected Files
 
 - New: `capacitor.config.ts`, `android/`, `src/platform/`, `.github/workflows/android.yml`, `docs/adr/ADR-006-capacitor-for-android.md`, `docs/release/android_packaging_guide.md`
-- Changed: `package.json`, `package-lock.json`, `Header.css`, `releaseVersioning.test.ts`, `AGENTS.md`, `docs/product-requirements.md`, `docs/security-model.md`, `.gitignore` and `.prettierignore` (Android build output), `eslint.config.js` (ignore `android/`)
+- Changed: `package.json`, `package-lock.json`, `Header.css`, `releaseVersioning.test.ts`, `AGENTS.md` and `.agents/AGENTS.md`, `docs/product-requirements.md`, `docs/architecture.md`, `docs/security-model.md`, `docs/testing-strategy.md`, `vite.config.ts`, `.gitignore` and `.prettierignore` (Android build output), `eslint.config.js` (ignore `android/`)
 - `docs/testing/test_cases_catalog_P14_S01.md`, `task.md`, PR record
 
 ## Acceptance Criteria
 
-- [ ] CI builds a debug APK on the pull request from the same `dist` that the Windows app uses.
-- [ ] The APK installs and opens on the owner's phone, and in flight mode plays a full game against a level and one against an Elo.
-- [ ] The engine's speed and the app's memory are recorded in the catalog, and the go or no-go is written down with its reason.
-- [ ] A game in progress and the settings are still there after the app is closed and opened again.
-- [ ] Moves, captures and checks make their sounds.
+**Merge gate** (CI and review):
+
+- [ ] CI builds both APKs on the pull request from the same source and commit as the Windows app.
+- [ ] On an emulator with no network, both APKs show the board, answer a move, and offer the game again after being closed and reopened.
+- [ ] A second test build installs over the first and keeps its data.
+- [ ] The release-shaped APK has no permission except the app-private one that AndroidX adds, no `INTERNET`, and no backup.
+- [ ] The measuring page is in the test app and not in the normal web build.
 - [ ] At 360×640 the page is 360 px wide and every header button can be tapped.
 - [ ] The Windows reference screenshots are unchanged and the Windows build passes.
-- [ ] The debug APK's permission list is recorded; anything beyond `INTERNET` is removed, and whether the release build can drop `INTERNET` is answered.
 - [ ] No `@capacitor/*` import outside `src/platform/`.
+- [ ] An independent review is done and its findings are fixed.
 - [ ] All gates green: format, lint, typecheck, `npm test`, Playwright E2E, screenshot tests, build, Windows Tauri compilation, Android build.
+
+**Phone gate** (CHK-P14-01, the owner's; before v1.5.0 is released):
+
+- [ ] The test app installs and opens on the owner's phone, and in flight mode plays a full game against a level and ten moves against an Elo.
+- [ ] The engine's speed is recorded in the catalog, and the go or no-go is written down with its reason.
+- [ ] A game in progress is still there after the app is closed and opened again.
+- [ ] Moves, captures and checks make their sounds.
 
 ## Effort
 
-About 2 to 3 hours for us and 30 minutes for the owner: download the APK from the pull request, allow the install, follow the script and paste back the measurements.
+About 2 to 3 hours for us and 30 minutes for the owner: download the test app, allow the install, follow the script and paste back the measurements. GitHub hands artifacts over as a zip and only to someone signed in.

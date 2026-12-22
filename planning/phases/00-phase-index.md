@@ -82,7 +82,7 @@ eval bar
 phase file) game library, v1.1 to v1.4
 
 14 Android App The same app on Android
-(proposed) phones, v1.5.0
+phones, v1.5.0
 
 ---
 
