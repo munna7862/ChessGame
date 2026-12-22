@@ -8,7 +8,7 @@
  * is closed and after it is installed over itself.
  */
 import { setTimeout as pause } from "node:timers/promises";
-import { Phone, shell } from "./phone.mjs";
+import { Phone, shell, shellOnceReady } from "./phone.mjs";
 
 const [apk, kind, reportDir = "android-report"] = process.argv.slice(2);
 if (!apk || !["test", "release"].includes(kind)) {
@@ -37,8 +37,8 @@ async function offerIsShown(step) {
 }
 
 try {
-  shell("svc wifi disable; svc data disable");
-  shell("cmd connectivity airplane-mode enable");
+  await shellOnceReady("svc wifi disable && svc data disable");
+  await shellOnceReady("cmd connectivity airplane-mode enable");
   const airplaneMode = shell("settings get global airplane_mode_on").trim();
   if (airplaneMode !== "1") throw new Error("Airplane mode did not turn on.");
   // Keeps most dialogs about other apps away; see closeOtherAppsError() for

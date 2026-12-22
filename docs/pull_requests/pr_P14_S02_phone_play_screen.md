@@ -31,11 +31,11 @@
 
 ## Verification
 
-| Gate                          | Where | Result                                                                                                                         |
-| :---------------------------- | :---- | :----------------------------------------------------------------------------------------------------------------------------- |
-| Format, lint, typecheck, unit | Local | Pass (Node 22)                                                                                                                 |
-| Phone tests without retries   | CI    | Pass on the head before this record: all of `tests/e2e/phone-*`                                                                |
-| Screenshots                   | CI    | Phone references taken and looked at one by one; no Windows reference changed                                                  |
-| Emulator                      | CI    | Once stopped by "Pixel Launcher isn't responding" over the app; the test now chooses Wait for another app and fails on our own |
+| Gate                          | Where | Result                                                                                                                                                                                                                |
+| :---------------------------- | :---- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Format, lint, typecheck, unit | Local | Pass (Node 22)                                                                                                                                                                                                        |
+| Phone tests without retries   | CI    | Pass on the head before this record: all of `tests/e2e/phone-*`                                                                                                                                                       |
+| Screenshots                   | CI    | Phone references taken and looked at one by one; no Windows reference changed                                                                                                                                         |
+| Emulator                      | CI    | Plays its move on both packages. Twice the emulator itself was at fault, a launcher that stopped responding and a service that had not started; the test now waits for both, and still fails on the app's own trouble |
 
 **Owner's first trial (2026-12-22, Sprint 1's build):** works, but the screen moved with every turn. Reproduced and removed here (TC-P14S02-E2E-14). **CHK-P14-02: not run yet**, and it does not hold this merge.
