@@ -41,6 +41,9 @@ try {
   shell("cmd connectivity airplane-mode enable");
   const airplaneMode = shell("settings get global airplane_mode_on").trim();
   if (airplaneMode !== "1") throw new Error("Airplane mode did not turn on.");
+  // A slow emulator can report that its own launcher does not respond, and
+  // that dialog lies over the app. The app's own trouble is read from the log.
+  shell("settings put global hide_error_dialogs 1");
   shell("logcat -c");
 
   phone.install(apk);
@@ -75,6 +78,11 @@ try {
   phone.forceStop();
   phone.install(apk);
   await offerIsShown("after-update");
+
+  const trouble = phone.crashes();
+  if (trouble.length > 0) {
+    throw new Error(`The app crashed or hung:\n${trouble.join("\n")}`);
+  }
   console.info("Smoke test passed.");
 } catch (error) {
   console.error(`::error::${error.message}`);
